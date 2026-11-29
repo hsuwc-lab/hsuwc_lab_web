@@ -19,5 +19,26 @@
     "outcomes_zh": "",
     "outcomes_en": "",
     "member_ids": "m-2022-li-muheng-phd,m-2025-wu-hsinping-ms"
+  },
+  {
+    "id": "p-202308-ep",
+    "status": "completed",
+    "title_zh": "以雙因子觀點探討病患對創新醫療技術的接受與抗拒",
+    "title_en": "Exploring Patients' Acceptance and Resistance of Innovative Medical Technologies from a Dual-Factor Perspective",
+    "start": "2023-08",
+    "end": "2024-07",
+    "pi_zh": "許文錦",
+    "pi_en": "Wen Chin, Hsu",
+    "funder_zh": "國家科學及技術委員會",
+    "funder_en": "National Science and Technology Council",
+    "project_no": "",
+    "area": "hci,healthcare, consumer-behavior",
+    "summary_zh": "採用雙因子理論探討病患對創新醫療技術的使用意願與抗拒心理。研究核心區分促進因子（如知覺有用性與便利性）與抑制因子（如現狀偏好、隱私疑慮與醫病互動流失），旨在透過實證分析協助醫療體系與開發商排除病患的心理阻力。",
+    "summary_en": "This study adopts the dual-factor theory to explore patients' usage intentions and psychological resistance toward innovative medical technologies. At its core, the research distinguishes between enablers (such as perceived usefulness and convenience) and inhibitors (such as status quo bias, privacy concerns, and loss of patient-physician interaction). Through empirical analysis, it aims to help healthcare systems and technology developers overcome patients' psychological barriers.",
+    "description_zh": "",
+    "description_en": "",
+    "outcomes_zh": "",
+    "outcomes_en": "",
+    "member_ids": ""
   }
 ]
