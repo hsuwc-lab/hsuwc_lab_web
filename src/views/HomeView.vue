@@ -6,6 +6,7 @@ import HomeHonors from '../components/home/HomeHonors.vue'
 import HomeTeam from '../components/home/HomeTeam.vue'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { COLLAPSE_QUERY, collapseDistance } from '../utils/homeCollapse.js'
+import { startHomeSnap } from '../utils/homeSnap.js'
 
 // 收合進度超過這個值時，標語、職稱、照片與往下箭頭改為不可點擊（和 HomeHero 淡出結束的時間點相同）
 const HIDE_AT = 0.4
@@ -15,6 +16,7 @@ const stage = ref(null)
 let media = null
 let observer = null
 let frame = 0
+let stopHomeSnap = null   // 一區塊一頁的對齊（utils/homeSnap.js）；離開首頁時要移除監聽
 let start = 0      // 開始收合時的捲動位置（JS 備援用）
 let distance = 1   // 從開始到收合完成要捲動的距離（JS 備援用）
 // 瀏覽器支援 CSS scroll-driven animations 時，--progress 全部交給 CSS；不支援才用 JS 算
@@ -74,6 +76,8 @@ onMounted(() => {
   observer.observe(stage.value.querySelector('.hero-main'))
 
   if (needsFallback) window.addEventListener('scroll', onScroll, { passive: true })
+  // 依捲動方向對齊停靠點；啟用條件（COLLAPSE_QUERY）由 homeSnap 自己在每次處理時檢查，視窗縮放後會自動停用或恢復
+  stopHomeSnap = startHomeSnap()
 })
 
 onBeforeUnmount(() => {
@@ -82,6 +86,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   observer?.disconnect()
   cancelAnimationFrame(frame)
+  stopHomeSnap?.()
 })
 </script>
 

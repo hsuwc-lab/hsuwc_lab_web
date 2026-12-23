@@ -1,15 +1,17 @@
 <script setup>
 // 首頁「成就與榮譽」：一行統計數字＋精選獎項清單
-// 數字與清單的挑選規則寫在 src/utils/content.js（getHomeStats、getFeaturedAwards）
+// 數字與清單的挑選規則寫在 src/utils/content.js（getHomeStats、getFeaturedAwards、hasHomeHonors）
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getFeaturedAwards, getHomeStats, pick } from '../../utils/content.js'
+import { getFeaturedAwards, getHomeStats, hasHomeHonors, pick } from '../../utils/content.js'
+import ScrollHint from './ScrollHint.vue'
 
 const { t, locale } = useI18n()
 
 // 資料只在建置時決定，不會變，所以不用 computed
 const stats = getHomeStats()
 const awards = getFeaturedAwards()
+const visible = hasHomeHonors()
 
 // 學生的獎在標題前加小標籤；教授的獎不加
 const STUDENT_TAGS = ['undergrad', 'ms', 'phd']
@@ -26,7 +28,7 @@ const awardRows = computed(() =>
 
 <template>
   <!-- 數字和清單都沒有時，整個區塊不顯示 -->
-  <section v-if="stats.length || awards.length" id="honors" class="section honors">
+  <section v-if="visible" id="honors" class="section honors full-screen">
     <div class="container">
       <p class="eyebrow">Achievements</p>
       <h2 class="section-title">{{ t('home.honors') }}</h2>
@@ -55,6 +57,7 @@ const awardRows = computed(() =>
         </p>
       </template>
     </div>
+    <ScrollHint to="#team" />
   </section>
 </template>
 

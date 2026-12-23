@@ -2,10 +2,14 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import research from '../../data/research.json'
-import { getSetting, pick } from '../../utils/content.js'
+import { getSetting, hasHomeHonors, pick } from '../../utils/content.js'
 import ResearchIcon from '../ResearchIcon.vue'
+import ScrollHint from './ScrollHint.vue'
 
 const { t, locale } = useI18n()
+
+// 往下箭頭捲到下一個實際存在的區塊：④ 成就與榮譽沒有資料、不顯示時，直接到 ⑤
+const nextSection = hasHomeHonors() ? '#honors' : '#team'
 
 const areas = computed(() =>
   [...research]
@@ -46,6 +50,7 @@ const areas = computed(() =>
         </RouterLink>
       </div>
     </div>
+    <ScrollHint :to="nextSection" />
   </section>
 </template>
 

@@ -242,3 +242,9 @@ export function getFeaturedAwards() {
   if (honors.length) return honors.slice(0, 5)
   return awards.filter((item) => item.award_to === 'professor').slice(0, 3)
 }
+
+// 首頁「成就與榮譽」有沒有東西可以顯示：數字和精選獎項都沒有時，整個區塊不顯示
+// HomeHonors 決定要不要顯示，研究領域的往下箭頭靠它決定要捲到 ④ 還是 ⑤
+export function hasHomeHonors() {
+  return getHomeStats().length > 0 || getFeaturedAwards().length > 0
+}

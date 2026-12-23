@@ -27,7 +27,7 @@ Vite build → GitHub Pages
 src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow、AcademicLinks…；home/ 放首頁各區塊，research/ 放研究成果頁的兩個分頁）
 src/layouts/     MainLayout（導覽列＋Footer；Intro 是全螢幕，不用 layout）
 src/views/       各頁面（UndergradView 是專題研究頁，ResearchView 是研究成果頁）
-src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計；homeCollapse.js：首頁 Hero 收合的共用設定）
+src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計；homeCollapse.js：首頁 Hero 收合的共用設定；homeSnap.js：首頁一區塊一頁的依方向對齊）
 src/router/      路由（語言前綴、Intro 規則、改版前舊網址的轉址）
 src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
@@ -82,8 +82,15 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 - 收合效果的啟用條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，`HomeView`、`HomeHero`、`HomeProfile` 的 `<style>` media query 要和它一致
 - 收合距離固定為「畫面高度扣掉導覽列的 2/3」，CSS（`animation-range`）、JS 備援（`HomeView.vue`）、捲到 `#profile`（`router/index.js`）三處都用同一個距離
-- 首頁**不要加垂直 scroll-snap**：試過 `scroll-snap-type: y proximity`，Chrome 用滑鼠滾輪在對齊點附近往下滾 3 格會被拉回原位、捲不動，所以拿掉了（橫向的 `ScrollRow`、成員頭像的 scroll-snap 沒有這個問題）
-- 新增首頁區塊時：要佔滿一個畫面、內容垂直置中的加 class `full-screen`；高度依內容的不加
+- **移除首頁的捲動對齊或往下箭頭前，必須先取得維護者同意**
+- 「一區塊一頁」的對齊寫在 `src/utils/homeSnap.js`，**不要改用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，Chrome 用滑鼠滾輪在對齊點附近往下滾 3 格會被拉回原位、捲不動。JS 版只在記錄到捲動方向（滾輪、方向鍵、PageUp／PageDown、空白鍵）時才動作，捲動停止 150ms 後捲到下一個或上一個停靠點；沒有方向（拖曳捲軸、hash 連結、上一頁、切換語言）就不動。停靠點與自由捲動區見 CLAUDE.md「首頁捲動」
+- 不要改用 `scrollend` 事件：實測連續滑動時會跳過區塊
+- 觸控板慣性會在對齊後繼續送出同方向的滾輪事件，`homeSnap.js` 以「同一次滑動」（事件間隔小於 120ms）過濾；調整數值後要重測慣性滑動
+- 新增首頁區塊時：
+  - 要佔滿一個畫面、內容垂直置中的加 class `full-screen`；高度依內容的不加
+  - 在 `homeSnap.js` 的 `layout()` 加上它的停靠點，並在前一個區塊放 `ScrollHint`（`to` 填新區塊的 id）
+  - `ScrollHint` 的父層要是定位元素，區塊要有足夠的下內距放箭頭
+- 測試對齊：1440×900、1280×720 用滑鼠滾輪 1 格、連續 3 格與觸控板慣性，往下、往上都要能從頭走到尾；② 裡面要能自由停留
 - 收合時移動的是 `.hero-head`（中英文姓名），移動距離由 `HomeView.vue` 量測；Hero 加減元素時，要確認 `.hero-head` 以外的東西都有 `hero-fade`（收合時淡出）
 - 修改後在 1280×800、1440×900、1920×1080 看收合前、中、完成，並開啟「減少動態效果」確認內容都還在
 

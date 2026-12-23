@@ -15,7 +15,7 @@ import NotFoundView from '../views/NotFoundView.vue'
 import { hasSeenIntro } from '../utils/introSeen.js'
 import { preferredLanguage } from '../utils/language.js'
 import { getSetting } from '../utils/content.js'
-import { COLLAPSE_QUERY, collapseDistance, navHeight } from '../utils/homeCollapse.js'
+import { COLLAPSE_QUERY, collapsedTop } from '../utils/homeCollapse.js'
 
 const routes = [
   // 進站判斷：第一次到 Intro，之後直接到首頁
@@ -101,9 +101,7 @@ const router = createRouter({
       // 舞台頂端碰到導覽列下緣，再往下捲一段收合距離（姓名在上方 1/3，完整介紹在下方 2/3）
       // 收合效果沒啟用時（手機、減少動態效果）就照一般區塊處理，捲到區塊頂端
       if (to.hash === '#profile' && window.matchMedia(COLLAPSE_QUERY).matches) {
-        const stage = el.closest('.home-stage')
-        const stageTop = stage.getBoundingClientRect().top + window.scrollY
-        return { top: stageTop - navHeight() + collapseDistance(), behavior }
+        return { top: collapsedTop(), behavior }
       }
       return { el: to.hash, top: 80, behavior }       // 網址有 #join、#class-115：捲到該區塊（top 讓出固定導覽列的高度）
     }

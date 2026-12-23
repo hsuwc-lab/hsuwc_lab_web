@@ -89,7 +89,7 @@ src/
 ├── locales/      zh.json、en.json 介面文字
 ├── assets/       預設頭像等程式附帶的靜態資源
 ├── styles/       tokens.css（設計變數，含深色模式）、base.css、transitions.css
-└── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js）
+└── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js）
 public/images/    同步下載的照片（members/、professor/、columns/）
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id，schema.js 放欄位白名單）
 .github/workflows/deploy.yml  同步＋建置＋部署
@@ -203,7 +203,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 職稱（`roles`，多個以全形直線「｜」分隔，也接受半形「|」）：依語言；`roles` 空白時改顯示 `title`。上距 28px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`，不用斜體；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
 - 右欄：教授照片（`photo`），寬度 `min(內容寬度的 40%, (100vh - var(--nav-height)) * 0.6)`，直式 4:5、圓角 4px，右緣貼齊內容區、上下置中，不加分隔線；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
 - 720px 以下：照片在最上方、寬度滿版、高度 92vw（`object-fit: cover`、`object-position: 50% 20%`、無圓角），下方依序為姓名、標語、職稱
-- 底部有往下箭頭（`ScrollHint`），點擊捲到 `#profile`（見「首頁捲動」）
+- 底部有往下箭頭（`ScrollHint`），點擊捲到收合完成的位置（見「首頁捲動」）
 
 ### ② 完整介紹（`HomeProfile.vue`，section id 為 `profile`）
 
@@ -271,13 +271,44 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 首頁捲動
 
-只在電腦版大螢幕（`min-width: 961px` 且 `min-height: 640px`）啟用；手機與小視窗是一般的捲動頁面。
+首頁是「一區塊一頁」：每個區塊佔滿一個畫面，捲動停下時依方向對齊到下一個區塊，各區塊底部有往下箭頭。
 
-**版面**（`base.css` 第 11 節，首頁的 `<html>` 加上 class `home-page`）
+> **移除首頁的捲動對齊或往下箭頭前，必須先取得維護者同意。**（曾在未經同意下移除過，之後恢復）
 
-- ①、③、⑤ 佔滿一個畫面、內容垂直置中（class `full-screen`）；② 與 ④ 高度依內容
-- **不使用垂直 scroll-snap**：曾用 `scroll-snap-type: y proximity` 讓 Hero、③、⑤、Footer 對齊，但實測 Chrome 滑鼠滾輪，在 1440×900 從 Hero 頂端或 ③ 往下滾 3 格（每格 100px）都會被拉回原位，使用者捲不動；關掉之後就正常。捲動一律由使用者自己控制（橫向的 `ScrollRow`、成員頭像仍用 scroll-snap，不受影響）
+啟用條件：電腦版大螢幕（`min-width: 961px` 且 `min-height: 640px`）且沒有開啟「減少動態效果」，和 Hero 收合動畫相同（`src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`）。手機、小視窗、減少動態效果時是一般的捲動頁面，不對齊、不顯示箭頭。
+
+**版面**（`base.css` 第 11 節，首頁的 `<html>` 加上 class `home-page`；只看寬高，不看減少動態效果）
+
+- ① Hero、③ 研究領域、④ 成就與榮譽、⑤ 訪客導覽＋研究團隊：至少佔滿一個畫面（`100vh - var(--nav-height)`），內容垂直置中，內容比畫面高時自動長高（class `full-screen`）
+- ② 完整介紹高度依內容
+- ④ 沒有資料時整個不顯示，其他區塊照常運作
 - 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）
+
+**依方向對齊**（`src/utils/homeSnap.js`，`HomeView` 在 `onMounted` 啟用、`onBeforeUnmount` 移除所有監聽與計時器）
+
+- **不用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，實測 Chrome 滑鼠滾輪在 1440×900 從 Hero 頂端或 ③ 往下滾 3 格（每格 100px）都會被拉回原位，使用者捲不動。改用 JS：只在知道使用者想往哪個方向時才動作（橫向的 `ScrollRow`、成員頭像仍用 CSS scroll-snap，沒有這個問題）
+- 停靠點（位置都扣掉導覽列高度，每次停下時重新計算）：
+  1. Hero 頂端
+  2. 收合完成的位置（Hero 頂端＋收合距離）
+  3. ② 的底部對齊畫面底部
+  4. ③、④、⑤ 的頂端（④ 不顯示就沒有）
+  5. 頁面最底部（Footer）
+- 自由捲動區（停在哪裡就是哪裡）：從收合完成到 ② 底部對齊畫面底部；③④⑤ 比畫面高時，從它的頂端到底部對齊畫面底部也是自由捲動區，並多一個「底部對齊畫面底部」的停靠點
+- 記錄方向：
+  - 滾輪（`wheel`，`passive`，不 `preventDefault`）：`deltaY` 正負；按著 Ctrl（縮放）或以橫向為主時不算
+  - 按鍵：ArrowDown、PageDown、Space 往下；ArrowUp、PageUp、Shift＋Space 往上；焦點在輸入框、下拉選單、按鈕、連結或 `ScrollRow` 時不算
+  - 按下滑鼠或觸控（例如拖曳捲軸）時，之前記錄的方向作廢；超過 1.5 秒沒用到的方向也作廢
+- 捲動停止 150ms 後處理（**不用 `scrollend`**：實測連續滑動時會跳過區塊）：
+  - 沒有記錄到方向：不動作。所以拖曳捲軸、點 hash 連結、按上一頁、切換語言都不會被拉走
+  - 已在停靠點上（誤差 2px 內）或在自由捲動區內：不動作
+  - 其他情況：往下就平滑捲到目前位置的下一個停靠點，往上就捲到上一個；處理後清除方向
+- 觸控板慣性：同一次滑動（滾輪事件間隔小於 120ms）觸發對齊後，同方向的後續事件不再記錄，否則對齊完會再跳一個區塊；慣性把對齊打斷時，停下後補完這次對齊
+
+**往下箭頭**（`ScrollHint.vue`）
+
+- 放在 ①、②、③、④ 的底部，⑤ 不放；只在啟用條件成立時顯示
+- 點擊後捲到下一個實際存在的區塊：① → 收合完成的位置，② → ③，③ → ④（④ 不顯示時到 ⑤，由 `content.js` 的 `hasHomeHonors` 判斷），④ → ⑤；位置和停靠點相同，不改網址
+- 放在區塊的下內距裡，不蓋到內容；是 `<a href>`，有 `aria-label`，鍵盤可用 Tab 停下、Enter 觸發
 
 **Hero 收合動畫**（另外還要 `prefers-reduced-motion: no-preference`；條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，和各元件的 media query 一致）
 

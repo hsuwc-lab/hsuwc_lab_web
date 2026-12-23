@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getProfessorSection, getSetting } from '../../utils/content.js'
+import ScrollHint from './ScrollHint.vue'
 
 const { t, locale } = useI18n()
 
@@ -75,6 +76,7 @@ const mapUrl = computed(() => getSetting('map_url', locale.value))
         </div>
       </div>
     </div>
+    <ScrollHint to="#research" />
   </section>
 </template>
 

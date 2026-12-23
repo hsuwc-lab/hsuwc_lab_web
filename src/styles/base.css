@@ -116,10 +116,11 @@ img {
   .section { padding-top: 52px; padding-bottom: 52px; }
 }
 
-/* 11. 首頁全螢幕區塊與放大（只在大螢幕）
-   Hero、研究領域、訪客導覽＋研究團隊各佔滿一個畫面；完整介紹與成就與榮譽高度依內容
-   刻意不用垂直 scroll-snap：實測 Chrome 滑鼠滾輪，proximity 會在對齊點附近把捲動拉回原位，
-   從 Hero 頂端或研究領域往下滾 3 格都捲不動；關掉之後就正常（橫向的 ScrollRow、成員頭像仍用 scroll-snap） */
+/* 11. 首頁「一區塊一頁」的版面與放大（只在大螢幕）
+   Hero、研究領域、成就與榮譽、訪客導覽＋研究團隊至少佔滿一個畫面、內容垂直置中，內容較多時自動長高；
+   完整介紹高度依內容。捲動對齊由 utils/homeSnap.js 依捲動方向處理，
+   刻意不用垂直 CSS scroll-snap：實測 Chrome 滑鼠滾輪會在對齊點附近被拉回原位、捲不動
+   （橫向的 ScrollRow、成員頭像仍用 scroll-snap，沒有這個問題） */
 @media (min-width: 961px) and (min-height: 640px) {
   /* 佔滿一個畫面、內容垂直置中的區塊 */
   .home-page .full-screen {
@@ -127,7 +128,7 @@ img {
     flex-direction: column;
     justify-content: center;
     min-height: calc(100vh - var(--nav-height));
-    position: relative;                         /* 讓區塊底部的往下提示（ScrollHint）以區塊定位 */
+    position: relative;                         /* 讓區塊底部的往下箭頭（ScrollHint）以區塊定位 */
   }
   .home-page .full-screen > .container { width: 100%; }
 
