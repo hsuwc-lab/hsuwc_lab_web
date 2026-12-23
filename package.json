@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/static-pages.js",
     "preview": "vite preview",
     "sync": "node --env-file=.env scripts/sync/index.js",
     "sync:ci": "node scripts/sync/index.js"

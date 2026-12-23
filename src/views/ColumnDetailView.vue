@@ -112,6 +112,8 @@ const pageUrl = computed(() => window.location.origin + siteBase + route.fullPat
 .prose :deep(p) { margin: 0 0 1.2em; }
 .prose :deep(h2) { margin: 2em 0 0.6em; font-size: 1.4rem; font-weight: 400; }
 .prose :deep(h3) { margin: 1.6em 0 0.5em; font-size: 1.15rem; }
+/* h4：文件用了「標題 1」時整篇降一級（scripts/sync/columns.js），原本的「標題 3」會變成 h4 */
+.prose :deep(h4) { margin: 1.4em 0 0.4em; font-family: var(--font-sans); font-size: 1rem; font-weight: 600; }
 .prose :deep(ul), .prose :deep(ol) { margin: 0 0 1.2em; padding-left: 1.4em; }
 .prose :deep(img) { max-width: 100%; height: auto; margin: 1em 0; border-radius: var(--radius); }
 .prose :deep(blockquote) { margin: 1.5em 0; padding-left: 1em; color: var(--color-text-muted); border-left: 3px solid var(--color-rule); }

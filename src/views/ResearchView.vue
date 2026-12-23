@@ -1,20 +1,22 @@
 <!-- 研究成果頁：研究計畫與研究著作兩個分頁；左欄依本室研究領域與合作主題篩選，清單上方是研究領域介紹橫幅，最下方是分享列 -->
 
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import AcademicLinks from '../components/AcademicLinks.vue'
 import ShareBar from '../components/ShareBar.vue'
+import QrDialog from '../components/QrDialog.vue'
 import CopyButton from '../components/CopyButton.vue'
 import ResearchFilters from '../components/research/ResearchFilters.vue'
 import CollabFilter from '../components/research/CollabFilter.vue'
 import ResearchAreaBanner from '../components/research/ResearchAreaBanner.vue'
 import ProjectList from '../components/research/ProjectList.vue'
 import PublicationList from '../components/research/PublicationList.vue'
+import FeaturedPublications from '../components/research/FeaturedPublications.vue'
 import {
-  areaKeys, collabKeys, collabQuery, getCollabOptions, getProjects, getPublications, getResearchAreas,
+  areaKeys, collabKeys, collabQuery, getCollabOptions, getFeaturedPublications, getProjects, getPublications, getResearchAreas,
   getSetting, matchesSide, parseAreaQuery, parseCollabQuery, pick,
 } from '../utils/content.js'
 
@@ -75,7 +77,7 @@ watch(
     if (route.name !== 'research') return   // 正要離開這一頁時不動作
     const clean = { area: areaIds.value.length ? areaIds.value.join(',') : undefined, ...collabQuery(collab.value, areaIds.value.length) }
     if ((area ?? undefined) !== clean.area || (fields ?? undefined) !== clean.fields || (match ?? undefined) !== clean.match) {
-      router.replace({ query: { ...route.query, ...clean } })
+      router.replace({ query: { ...route.query, ...clean }, hash: route.hash })   // hash 也帶著（例如 /collaborate?…#x 轉進來時）
     }
   },
   { immediate: true },
@@ -154,6 +156,31 @@ const sideGroups = computed(() =>
 )
 const hasSideFilter = computed(() => sideGroups.value.length > 0)
 
+// 代表著作（研究著作分頁）：只在沒有任何篩選時顯示（領域、合作主題、年份、類型、我的領域不在這裡）
+// 有篩選時訪客是在找特定的東西，代表著作反而擋在結果前面；這些著作在下方的年份清單照常列出
+const featured = getFeaturedPublications()
+const showFeatured = computed(() =>
+  currentTab.value === 'pubs'
+  && !areaIds.value.length && !collab.value.ids.length && !collab.value.none
+  && !route.query.year && !route.query.type,
+)
+
+// 860px 以下：手機先看到成果。沒勾研究領域時不顯示研究領域介紹橫幅（元件不掛上去，輪播計時也不會跑）；
+// 勾了領域才顯示，讓訪客知道勾的是什麼。電腦版不變（一律顯示）
+const narrow = ref(false)
+let narrowMedia = null
+function onNarrowChange() { narrow.value = narrowMedia.matches }
+onMounted(() => {
+  narrowMedia = window.matchMedia('(max-width: 860px)')
+  onNarrowChange()
+  narrowMedia.addEventListener('change', onNarrowChange)
+})
+onBeforeUnmount(() => narrowMedia?.removeEventListener('change', onNarrowChange))
+const showBanner = computed(() => !narrow.value || areaIds.value.length > 0)
+
+// 標題帶「QR code」按鈕：和最下方分享列同一個網址、同一個對話框元件（QrDialog.vue）
+const qrDialog = ref(null)
+
 // 最後顯示的清單
 const rows = computed(() => byYearType.value.filter((row) => matchesSide(row, areaIds.value, collab.value.ids, collab.value.match)))
 // 「同時符合」零筆時，提示改看「符合任一」的筆數
@@ -181,6 +208,21 @@ const shareUrl = computed(() => {
   >
     <!-- 教授的學術連結：放在說明下方、分頁列上方，兩個分頁都看得到 -->
     <AcademicLinks class="research-links" />
+    <!-- 合作洽詢＋QR code：外領域學者一進來就看得到怎麼聯絡（最下方的分享列與洽詢文字也保留） -->
+    <div class="header-contact">
+      <i18n-t v-if="email" keypath="share.contact" tag="p" scope="global" class="header-contact-text">
+        <template #email>
+          <span class="contact-email">
+            <span class="selectable">{{ email }}</span>
+            <CopyButton :text="email" />
+          </span>
+        </template>
+      </i18n-t>
+      <button type="button" class="link-button header-qr" aria-haspopup="dialog" @click="qrDialog.open($event.currentTarget)">
+        {{ t('share.qr') }}
+      </button>
+    </div>
+    <QrDialog ref="qrDialog" :url="shareUrl" />
   </PageHeader>
 
   <div class="container content" :class="{ 'research-layout': hasSideFilter }">
@@ -196,14 +238,17 @@ const shareUrl = computed(() => {
 
     <div class="research-main">
       <!-- 研究領域介紹：沒勾領域時輪播全部，勾一個固定在那個領域，勾多個在勾選的領域之間輪播 -->
-      <ResearchAreaBanner :selected="areaIds" :tab="currentTab" />
+      <!-- 860px 以下沒勾領域時不顯示（見 showBanner） -->
+      <ResearchAreaBanner v-if="showBanner" :selected="areaIds" :tab="currentTab" />
 
       <ResearchFilters :tab="currentTab" :rows="allRows" :count="collab.none ? null : rows.length" />
 
       <!-- 選了「我的領域不在這裡」：清單換成說明與聯絡 Email -->
       <div v-if="collab.none" class="open-text">
         <p class="open-text-body">{{ openText }}</p>
-        <p v-if="email" class="open-text-email">{{ t('common.email') }}：<span class="selectable">{{ email }}</span></p>
+        <p v-if="email" class="open-text-email">
+          {{ t('common.email') }}：<span class="contact-email"><span class="selectable">{{ email }}</span><CopyButton :text="email" /></span>
+        </p>
       </div>
 
       <template v-else>
@@ -220,6 +265,7 @@ const shareUrl = computed(() => {
           </label>
         </fieldset>
 
+        <FeaturedPublications v-if="showFeatured" :items="featured" />
         <PublicationList v-if="currentTab === 'pubs'" :items="rows" />
         <ProjectList v-else :items="rows" />
 
@@ -252,6 +298,13 @@ const shareUrl = computed(() => {
 
 <style scoped>
 .research-links { margin-top: 16px; }
+
+/* 標題帶的合作洽詢＋QR code：一行，左邊洽詢、右邊 QR code；手機可以換行，字小一點不讓標題帶高出太多 */
+.header-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-top: 12px; font-size: 0.9rem; color: var(--color-text-muted); }
+/* display: contents：「合作洽詢：」、Email、QR code 各自是一段，手機放不下時 Email 和 QR code 一起換到第二行，
+   不會變成三行（不讓標題帶高出太多）；QR code 一律靠右 */
+.header-contact-text { display: contents; }
+.header-qr { flex: none; margin-left: auto; padding-left: 10px; font-size: 0.9rem; }
 
 /* 有左欄選項時：左欄篩選、右欄清單；沒有時維持單欄寬度 */
 .research-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: start; }
@@ -287,6 +340,7 @@ const shareUrl = computed(() => {
 .open-text { padding: 32px 0; border-top: 2px solid var(--color-navy); }
 .open-text-body { max-width: 40em; white-space: pre-line; }   /* 保留儲存格內的換行 */
 .open-text-email { margin-top: 16px; color: var(--color-text-muted); }
+.open-text-email .contact-email { color: var(--color-text-muted); }
 .selectable { user-select: all; }   /* 點一下就能全選，方便複製 Email */
 
 .research-share { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--color-rule); }

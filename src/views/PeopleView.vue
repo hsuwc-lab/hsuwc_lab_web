@@ -1,9 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PageHeader from '../components/PageHeader.vue'
 import MemberCard from '../components/MemberCard.vue'
 import ScrollRow from '../components/ScrollRow.vue'
+import CopyButton from '../components/CopyButton.vue'
 import defaultAvatar from '../assets/default-avatar.svg'
 import { classYear, getAlumniGroups, getMemberGroups, getSetting, getThesisGroups } from '../utils/content.js'
 
@@ -35,21 +36,15 @@ const avatar = (member) => (member.photo ?
 const joinText = computed(() => getSetting('join_text', locale.value))
 const email = computed(() => getSetting('email', locale.value))
 
-//複製 Email：成功後圖示換成打勾，2 秒後還原
-const copied = ref(false)
-async function copyEmail() {
-  try {
-    await navigator.clipboard.writeText(email.value)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 2000)
-  } catch {
-    // 瀏覽器不允許複製（例如不是 https）時就不動作，使用者仍可自行反白複製
-  }
-}
 </script>
 
 <template>
-  <PageHeader :title="t('nav.members')" eyebrow="Our People" :tabs="tabs" />
+  <PageHeader :title="t('nav.members')" eyebrow="Our People" :tabs="tabs">
+    <!-- 找得到加入方式：捲到最下方的「想加入實驗室？」（join_text 空白時那一區不顯示，這裡也不顯示） -->
+    <template v-if="joinText" #aside>
+      <RouterLink :to="{ hash: '#join' }" class="join-jump">{{ t('people.joinJump') }}</RouterLink>
+    </template>
+  </PageHeader>
 
   <div class="container content">
     <!-- 現任成員：格子排列 -->
@@ -101,35 +96,16 @@ async function copyEmail() {
       <p class="join-text">{{ joinText }}</p>
       <div v-if="email" class="join-email">
         <span>{{ email }}</span>
-        <button
-          type="button"
-          class="copy-btn"
-          :aria-label="copied ? t('people.emailCopied') : t('people.copyEmail')"
-          :title="copied ? t('people.emailCopied') : t('people.copyEmail')"
-          @click="copyEmail"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path v-if="copied" d="M5 12.5l4.5 4.5L19 7.5" />
-            <template v-else>
-              <rect x="9" y="9" width="11" height="11" rx="1.5" />
-              <path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15" />
-            </template>
-          </svg>
-        </button>
+        <CopyButton :text="email" />
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
+/* 標題帶右側的「想加入實驗室？↓」：文字連結（輔助藍＋底線） */
+.join-jump { font-size: 0.95rem; color: var(--color-blue); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.join-jump:hover { color: var(--color-navy); }
 .people-section + .people-section { margin-top: 64px; }
 .people-heading { margin-bottom: 8px; font-size: 1.6rem; font-weight: 400; }
 .group-title {
@@ -194,18 +170,6 @@ async function copyEmail() {
   color: var(--color-navy);
   font-size: 1.05rem;
 }
-.copy-btn {
-  display: inline-flex;
-  padding: 6px;
-  color: var(--color-blue);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.copy-btn:hover { background: var(--color-blue-soft); }
-.copy-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
-.copy-btn svg { width: 18px; height: 18px; }
 
 @media (max-width: 720px) {
   .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

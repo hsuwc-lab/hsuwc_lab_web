@@ -1,6 +1,7 @@
 <script setup>
 // 複製圖示按鈕：按下把 text 複製到剪貼簿，圖示換成打勾 2 秒後還原
-// 外觀同研究團隊頁「想加入實驗室？」的複製 Email 按鈕；研究成果頁的合作洽詢、首頁完整介紹的聯絡資訊共用
+// 全站顯示 Email 的地方都用它（研究團隊頁「想加入實驗室？」、研究成果頁、專題研究頁、首頁完整介紹、Footer）
+// 顏色用 --icon-btn-color、--icon-btn-hover 調整（深藍底的 Footer 要用淺色）；外觀和 MapButton.vue 一致
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -56,14 +57,15 @@ async function copy() {
   display: inline-flex;
   flex: none;
   padding: 6px;
-  color: var(--color-blue);
+  color: var(--icon-btn-color, var(--color-blue));
+  vertical-align: middle;
   background: transparent;
   border: 0;
   border-radius: var(--radius);
   cursor: pointer;
 }
-.copy-btn:hover { background: var(--color-blue-soft); }
-.copy-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+.copy-btn:hover { background: var(--icon-btn-hover, var(--color-blue-soft)); }
+.copy-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .copy-btn svg { width: 18px; height: 18px; }
 /* 只給螢幕閱讀器，畫面上不顯示 */
 .copy-status {

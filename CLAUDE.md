@@ -73,7 +73,8 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 - CSS 自行撰寫，以 CSS 變數管理設計 token；**不使用 Bootstrap 或其他 UI 框架**
 - 同步腳本：Node 22、google-auth-library（Service Account）、sharp（照片）、marked＋sanitize-html（專欄文件）
 - 部署：**GitHub Pages**，由 GitHub Actions 建置部署（`.github/workflows/deploy.yml`，不用手動部署）
-- Router 使用 history 模式，建置後複製 `index.html` 為 `404.html` 當 SPA fallback，讓重新整理與直接連結內頁不會 404
+- Router 使用 history 模式。建置後 `scripts/static-pages.js` 替每個正式網址產生一份 `<路徑>/index.html`（GitHub Pages 回 200，搜尋引擎與分享預覽讀得到各頁標題與描述，見「分頁標題與分享預覽」），並複製 `index.html` 為 `404.html` 當其他網址的 SPA fallback
+- 網址結尾的 `/`：GitHub Pages 對資料夾網址會補上 `/`（`/zh/news` → `/zh/news/`）；網站內的連結都不加 `/`，`router/index.js` 一進站就把結尾的 `/` 拿掉（replace，保留 query 與 hash），「只改篩選停在原位」等判斷才不會失準
 - 套件版本鎖定（`package-lock.json`，安裝用 `npm ci`）、Actions 內固定 Node 22、依賴越少越好
 - 字體：`@fontsource/noto-serif-tc`（思源宋體，版本固定 5.3.2，只用 500、700 字重），由 Vite 打包隨網站部署，只用在首頁的教授姓名（Hero 與完整介紹的標題）與標語（見「字體」）
 - QR code：`qrcode-generator`（版本固定 2.0.4，維護者已同意），只在分享列按下「QR code」時動態 import，不影響第一次載入
@@ -82,9 +83,9 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 
 ```
 src/
-├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、ThemeToggle…）
+├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、QrDialog、CopyButton、MapButton、ThemeToggle…）
 │   ├── home/     首頁各區塊（HomeHero、HeroTeam、HomeProfile、HomeHonors、HomeGuide、ScrollHint、ProfessorName）
-│   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、篩選列（ResearchFilters）、左欄篩選（CollabFilter）、研究領域介紹橫幅（ResearchAreaBanner）、合作主題標籤（CollabTags）
+│   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、代表著作（FeaturedPublications）、篩選列（ResearchFilters）、左欄篩選（CollabFilter）、研究領域介紹橫幅（ResearchAreaBanner）、合作主題標籤（CollabTags）
 ├── layouts/      MainLayout（導覽列＋Footer）
 ├── views/        各路由頁面（IntroView 為全螢幕，不用 MainLayout）
 ├── router/       路由設定（語言前綴、Intro 規則）
@@ -94,6 +95,8 @@ src/
 ├── styles/       tokens.css（設計變數，含深色模式）、base.css、transitions.css
 └── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js）
 public/images/    同步下載的照片（members/、professor/、columns/）
+public/favicon.svg 暫時的網站圖示（深藍底白色 H，之後有 Logo 再換）
+scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、sitemap.xml
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id，schema.js 放欄位白名單）
 .github/workflows/deploy.yml  同步＋建置＋部署
 docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference/（視覺參考稿）
@@ -108,14 +111,14 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `npm run dev` | 本機開發（只改版面不需要同步，repo 已有最新 JSON） |
 | `npm run sync` | 本機同步，讀 `.env` 的 `GOOGLE_APPLICATION_CREDENTIALS`（範例見 `.env.example`） |
 | `npm run sync:ci` | Actions 用，不讀 `.env`，金鑰由 workflow 從 Secret 寫入 |
-| `npm run build` | 建置 |
+| `npm run build` | 建置：`vite build && node scripts/static-pages.js`（後者產生各網址的靜態 HTML，見「分頁標題與分享預覽」） |
 
 ### deploy.yml 的行為
 
 - `push` 到 main：只建置與部署，**不同步**
 - `schedule`（cron `17 19 * * *`，UTC 19:17＝台灣 3:17）與 `workflow_dispatch`（手動 Run workflow）：同步 → 有變更才 commit → 建置 → 部署
 - 金鑰：GitHub Secret `GOOGLE_SERVICE_ACCOUNT_KEY`，執行時寫到 `secrets/service-account.json`（已在 `.gitignore`）
-- 建置後複製 `dist/index.html` 為 `404.html`（SPA fallback）與 `collaborate.html`（讓 `/collaborate` 短網址回 200，見「研究成果」；**不可移除**）
+- `npm run build` 的 `scripts/static-pages.js` 從原本的 `dist/index.html` 複製出 `404.html`（SPA fallback）與 `collaborate.html`（讓 `/collaborate` 短網址回 200，加 `noindex`，見「研究成果」；**不可移除**）；deploy.yml 不再另外 `cp`
 - `concurrency.cancel-in-progress: false`：不中途取消同步
 - 公開 repo 連續 60 天沒有活動，GitHub 會停用定時 workflow；到 Actions 按「Enable workflow」恢復
 
@@ -126,7 +129,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 有填但不是大學學群（前端歸到「其他」）
 - professor「基本資料」的 `tagline`、`roles` 與四個 `*_url` 都是選填，**不是**必要列
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
-- 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
+- 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾 → 文件有 h1 時整篇標題各降一級（h1→h2、h2→h3、h3→h4，h4 維持；文章頁的 h1 是專欄標題，避免一頁多個 h1；`columns.js` 的 `demoteHeadings`，下次同步才反映在資料上）；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
 - `members`、`undergrad_projects` 只輸出 `show` 勾選者；`columns` 只輸出 `publish` 勾選者
 - `src/data/undergrad_projects.json`、`src/data/collab_fields.json` 在 repo 內預先放了 `[]`，讓第一次同步前也能建置（「不手動編輯 `src/data/`」的唯一例外）
 - 舊 JSON 沒有新欄位（例如 `collab_fields`）時，前端把 `undefined` 當成空白，不能報錯
@@ -243,7 +246,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 右欄：**聯絡資訊**獨立成白底區塊（`--color-bg`、上緣輔助藍粗線；完整介紹本身是淺藍灰底），下方是**學術連結**（小標籤「學術連結」＋文字連結 ORCID、Google Scholar、Scopus、下載 CV，共用 `AcademicLinks.vue`，規則同研究成果頁：只顯示有填的、新分頁開啟，都沒填就整塊不顯示）
 - 每一項的名稱是小型藍色大寫標籤（h3）；同一項目內的細項只用間距分開，**不加分隔線**
 - 聯絡資訊區塊依序為：教授的聯絡資訊、Office Hours、地址（settings `address`）
-  - 有 `map_url` 時，地址旁邊放地圖圖示連結（細線定位圖示、輔助藍，同複製按鈕的大小；`aria-label`／`title` 為「在 Google 地圖開啟」，新分頁開啟），不放文字連結
+  - 有 `map_url` 時，地址旁邊放地圖圖示（共用元件 `MapButton.vue`，見「全站功能：Email 與地圖」）
   - 聯絡資訊每一列若是「名稱：內容」（全形或半形冒號），拆成小字名稱＋內容；內容是 Email 時旁邊加複製按鈕（共用元件 `CopyButton.vue`）
 - 學歷與經歷顯示期間（professor `period`）；整項都沒填期間時不留期間欄；720px 以下期間在上、內容在下
 - 矮螢幕（高度 800px 以下）縮小標題與間距，讓 1280×720 也放得進一個畫面
@@ -263,7 +266,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
   - 顯示哪些、什麼順序由 settings `home_stats` 決定（只填 `value_zh`，半形逗號分隔）；不認得的代碼略過
   - 數字為 0 的項目不顯示；`home_stats` 空白或全部為 0 時整行不顯示
-  - 一行小字橫排，數字用 `--font-display` 稍大一級，項目之間用間隔點，可自然換行；不用卡片、圖示、動畫
+  - 一行小字橫排，數字用 `--font-display` 稍大一級，項目之間用間隔點，可自然換行；換行時行首、行尾都不會出現間隔點（點畫在每項前面、整串左移由外層裁掉）；不用卡片、圖示、動畫
 - **精選獎項**（`getFeaturedAwards`）：news 中 `category = Award` 且 `honor` 勾選者，日期新到舊，最多 5 則；一則都沒有時改列最新 3 則 `award_to = professor` 的獎；還是沒有就不顯示清單
   - 每列：年份＋標題，細線分隔、不用圖片、不放摘要；有 `link` 才可點（新分頁）
   - 學生的獎在標題前加小標籤：`undergrad` 專題／Undergraduate、`ms` 碩士／M.S.、`phd` 博士／Ph.D.
@@ -287,7 +290,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### Footer（全站共用）
 
 - 深藍背景、淺色文字，簡潔正式
-- 品牌區（同導覽列，點擊回 `/intro`）、主要頁面連結（和導覽列同樣六項、同樣順序）、Email（以文字顯示）、地址與「在 Google 地圖開啟」
+- 品牌區（同導覽列，點擊回 `/intro`）、主要頁面連結（和導覽列同樣六項、同樣順序）、Email（文字＋複製圖示）、地址（＋地圖圖示）；圖示在深藍底上用淺色（`--color-footer-text`）
 - 最底部一行：Copyright（settings `copyright`，年份自動產生）與「最後更新：YYYY-MM-DD」（`meta.json`）
 - **只放有實際連結的圖示**，沒有真實帳號的社群圖示一律不放
 
@@ -389,7 +392,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 研究計畫與研究著作合併為一頁，路由 `/:lang/research`（`ResearchView.vue`）。
 
-- 標題帶由上而下：小標籤 Research Outputs、標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）、說明（settings `collab_intro`，保留儲存格內的換行，空白時不顯示）、教授的學術連結、分頁列
+- 標題帶由上而下：小標籤 Research Outputs、標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）、說明（settings `collab_intro`，保留儲存格內的換行，空白時不顯示）、教授的學術連結、合作洽詢列、分頁列
+- **合作洽詢列**（學術連結下方，兩個分頁都有）：左邊「合作洽詢：{settings email}」＋複製圖示（email 空白時不顯示這段文字），同一行右側「QR code」文字按鈕（開啟和分享列同一個網址的 QR code，共用 `QrDialog.vue`）；手機可換行，字級 0.9rem。最下方的分享列與洽詢文字仍保留
 - 學術連結（`AcademicLinks.vue`）：一排文字連結 ORCID、Google Scholar、Scopus、下載 CV／Download CV，對應 professor 基本資料的 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`；新分頁開啟、`rel="noopener"`；只顯示有填的，都沒填就整行不顯示；中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的。兩個分頁都看得到；首頁完整介紹的聯絡資訊下方也用同一個元件
 - 兩個分頁：研究計畫（預設）、研究著作。目前分頁寫在網址 `?tab=pubs`；沒有 `tab` 或值不認得時顯示研究計畫
 - 篩選都在 `ResearchView` 做，`components/research/` 的 `ProjectList.vue`、`PublicationList.vue` 只顯示傳進來的清單；篩選條件都寫在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）
@@ -400,7 +404,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 #### 版面
 
 - 電腦版左欄篩選（`CollabFilter.vue`，220px，捲動時黏在導覽列下方）、右欄清單，兩個分頁共用；左欄沒有任何選項時整個不顯示，清單維持單欄寬度
-- 右欄由上而下：研究領域介紹橫幅（`ResearchAreaBanner.vue`）、篩選列（`ResearchFilters.vue`：研究著作的年份與類型、「共 N 筆」）、「符合任一項／同時符合所有勾選」切換、清單、分享列
+- 右欄由上而下：研究領域介紹橫幅（`ResearchAreaBanner.vue`；**860px 以下沒勾研究領域時不顯示**，元件不掛上去、輪播不計時，手機先看到成果；勾了領域才顯示）、篩選列（`ResearchFilters.vue`：研究著作的年份與類型、「共 N 筆」）、「符合任一項／同時符合所有勾選」切換、清單、分享列
 - **860px 以下**（只有這一頁用這個斷點）：左欄改為清單上方的按鈕「篩選（已選 N）」／「Filter (N selected)」（N 為研究領域＋合作主題的勾選數），預設收起、有 `aria-expanded`；展開後每組排兩欄，名稱過長時換行、不截斷；底部有「清除選擇」與「完成」，按「完成」收起並把焦點還給按鈕
 
 #### 左欄篩選
@@ -453,7 +457,9 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 分享的網址：網站完整路徑（含 `BASE_URL`）＋ `collaborate` ＋目前的查詢參數，不含語言，例如 `https://hsuwc-lab.github.io/hsuwc_lab_web/collaborate?fields=health&match=all`
 - **`/collaborate` 已印成 QR code，不可移除或改名**；部署時另外複製 `index.html` 為 `collaborate.html`，讓 GitHub Pages 對這個網址回 200
 
-#### QR code（`ShareBar.vue`，專欄與研究成果頁共用）
+#### QR code（`QrDialog.vue`，分享列與研究成果頁標題帶共用）
+
+- 對話框只寫一份：`ShareBar.vue`（專欄、研究成果頁最下方）與研究成果頁標題帶的「QR code」按鈕都用 `QrDialog.vue`，呼叫 `open(按鈕元素)`
 
 - `qrcode-generator` 按下按鈕才動態 import；以原生 `<dialog>` 顯示 SVG、網址與關閉按鈕
 - 深色模式也維持白底黑碼並留白邊（`--color-qr-bg`）
@@ -473,6 +479,10 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 依年份分組，可依研究領域、年份與類型篩選
 - 每筆：標題、作者、期刊或會議與卷期頁、類型標籤、作者角色、收錄等級、合作主題標籤
 - 「閱讀論文」按鈕：有 `doi` 時連到 `https://doi.org/<doi>`，否則用 `url`，都沒有就不顯示
+- **代表著作／Selected Publications**（`FeaturedPublications.vue`）：年份清單上方，列出 publications 勾選 `featured` 的著作（年份新到舊，`content.js` 的 `getFeaturedPublications`）
+  - 每筆只有標題、期刊名、年份、「閱讀論文」；上方深藍粗線、細線分隔，不用卡片
+  - **只在沒有任何篩選時顯示**（研究領域、合作主題、年份、類型、我的領域不在這裡都沒選）；這些著作在下方的年份清單仍照常列出
+  - 一篇都沒勾時整區不顯示
 - 論文標題、作者、期刊名保留原文，不翻譯
 
 **專欄與研究著作是兩個分開的列表與頁面，不可混在一起。**
@@ -482,7 +492,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 大學部專題的介紹、獲獎與歷屆題目，路由 `/:lang/undergrad`（`UndergradView.vue`）。
 
 - 標題帶：小標籤 Undergraduate、標題「大學部專題研究」／「Undergraduate Research」（瀏覽器分頁標題同）；說明取自 settings `undergrad_intro`，保留儲存格內的換行，空白時不顯示
-- `undergrad_intro` 有內容時，說明下方以文字顯示 settings `email`
+- `undergrad_intro` 有內容時，說明下方顯示 settings `email`（文字＋複製圖示）
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
 - **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
@@ -490,6 +500,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 研究團隊：成員
 
+- 標題帶右側有文字連結「想加入實驗室？↓」／「Join us ↓」，捲到頁面最下方的 `#join`（`join_text` 空白時不顯示）；721px 以上和標題同一行（不增加標題帶高度，成員與學位論文兩頁一樣高），720px 以下放在標題下方（`PageHeader.vue` 的 `aside` 插槽）
 - **現任成員**：依學籍身分分組（博士生、碩士生、交換生、專題生），每人顯示照片、中英文姓名、學籍身分
 - **歷屆畢業生**：只列 `degree` 為 `phd` 或 `ms` 的校友；依 `class_of` 由新到舊分組，身分顯示為「115 級校友」／「Alumni, Class of 2026」；**每屆一列**，每位校友一張直式小卡片：圓形頭像、中英文姓名、學位（**不顯示論文題目**，題目統一放在學位論文頁）；一屆人數放不下時可左右拖拉（共用元件 `ScrollRow`）
 - 每屆標題右側有「學位論文 →」文字連結（輔助藍，同 View All），連到 `/:lang/people/theses#class-{class_of}`；只有該屆至少有一篇學位論文（條件見下一節）時才顯示
@@ -556,13 +567,25 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 每頁瀏覽器分頁標題：「頁面名稱｜實驗室簡稱」；首頁只顯示實驗室全名；依目前語言切換
 - 切換語言時同步更新 `<html lang>`（`zh-Hant`／`en`）
-- `index.html` 設定 Open Graph 標籤（og:title、og:description、og:image）
-- 限制：網站是單頁應用，社群平台不執行 JavaScript，所有頁面分享時顯示同一組預覽，這是可接受的
+- 網站是單頁應用，社群平台與部分搜尋引擎不執行 JavaScript，所以建置時由 **`scripts/static-pages.js`** 替每個正式網址產生一份 `dist/<語言>/<路徑>/index.html`（內容同 `index.html`，只換 `<head>`；畫面仍由 Vue 顯示），GitHub Pages 就會回 200 而不是 404
+  - 網址清單：zh 與 en 的首頁、research、column、undergrad、people、people/theses、news，以及每個研究計畫詳情頁、每篇已上架的專欄（id 讀 `src/data`）。**新增頁面（路由）時要一起加進 `static-pages.js` 的清單**
+  - 每頁的 `<head>`：該語言的 `<html lang>` 與 `<title>`（同上面的分頁標題規則）；`meta description`（首頁用 professor `tagline`，沒有時用簡介第一段；計畫與專欄用摘要；其他頁用 `locales` 的 `meta.*`；去掉換行，所有值都做 HTML 跳脫）；canonical；zh／en 互相對應的 hreflang（`x-default` 指向 zh）；og:title、og:description、og:url、og:type（專欄文章為 article，其他 website）、og:site_name、og:locale。`public/og-image.png` 存在時才加 og:image
+  - canonical、og:url、sitemap 都用完整網址並以 `/` 結尾（`https://hsuwc-lab.github.io/hsuwc_lab_web/zh/news/`），和 GitHub Pages 實際提供的網址一致；網域寫在 `static-pages.js` 的 `SITE_URL`
+  - 另外產生 `dist/sitemap.xml`（以上網址＋中英文對應）。**不產生 robots.txt**：專案網站在子路徑，搜尋引擎只讀網域根目錄的 robots.txt
+  - 根目錄 `/`（依語言轉址的入口）換成以中文首頁為準的描述與 og，不加 canonical；`404.html`、`collaborate.html` 從原本的 `index.html` 複製（通用的描述與 og），`collaborate.html` 加 `noindex`
+- 原始的 `index.html` 有一組通用的 description 與 og（404.html、collaborate.html 用），以及網站圖示 `public/favicon.svg`
 
 ### 實驗室位置
 
 - Footer 與首頁完整介紹的聯絡資訊都顯示地址（settings `address`）
-- 有 `map_url` 時加 Google 地圖連結，以新分頁開啟，**不內嵌地圖**：Footer 為文字「在 Google 地圖開啟」，首頁完整介紹為地址旁的地圖圖示
+- 有 `map_url` 時，地址旁邊放地圖圖示，按下以新分頁開啟 Google 地圖，**不內嵌地圖**（Footer、首頁完整介紹都一樣）
+
+### Email 與地圖（全站一致）
+
+- **顯示 Email 的地方，Email 旁邊一律放複製圖示**（共用元件 `CopyButton.vue`）：按下複製到剪貼簿，圖示換成打勾 2 秒；Email 文字本身不是連結，點一下可全選。用在 Footer、首頁完整介紹的聯絡資訊、研究成果頁（合作洽詢、「我的領域不在這裡」的說明）、專題研究頁、研究團隊頁「想加入實驗室？」
+- **出現地址的地方，有 `map_url` 時旁邊一律放地圖圖示**（共用元件 `MapButton.vue`，細線定位圖示，`aria-label`／`title` 為「在 Google 地圖開啟」），不放文字連結
+- 兩個圖示同樣大小（18px 圖示、6px 內距）、預設輔助藍；深色底（Footer）用 CSS 變數 `--icon-btn-color`、`--icon-btn-hover` 改成淺色
+- 新增顯示 Email 或地址的地方，也要用這兩個元件
 
 ## 雙語
 
@@ -699,7 +722,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | research | `id`、`order`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`icon` |
 | members | `id`、`name_zh`、`name_en`、`status`、`degree`、`entry_year`、`class_of`、`photo`、`thesis_title_zh`、`thesis_title_en`、`thesis_url`、`show` |
 | projects | `id`、`status`、`title_zh`、`title_en`、`start`、`end`、`pi_zh`、`pi_en`、`funder_zh`、`funder_en`、`project_no`、`area`、`summary_zh`、`summary_en`、`description_zh`、`description_en`、`outcomes_zh`、`outcomes_en`、`member_ids`、`collab_fields` |
-| publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags`、`with_students`、`collab_fields` |
+| publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags`、`with_students`、`collab_fields`、`featured` |
 | news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link`、`award_to`、`honor` |
 | undergrad_projects | `id`、`year`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`members`、`order`、`show` |
 | collab_fields | `id`、`name_zh`、`name_en`、`group`、`order`（研究成果頁左欄「跨領域合作」的合作主題；`group` 填大學學群，可空白） |
@@ -752,6 +775,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 - 勾選欄位：試算表中為核取方塊（TRUE／FALSE），JSON 中為布林值
 - 網址欄位（professor 的 `*_url`）要填完整網址，以 `http://` 或 `https://` 開頭
 - publications `with_students`：有研究生共同作者時勾選（首頁「指導研究生期刊論文」靠它計算）
+- publications `featured`：代表著作，勾選的列在研究著作分頁最上方的「代表著作」（舊 JSON 沒有這欄時當成沒勾）
 - 資料關聯：`projects.member_ids → members.id`、`projects.area`／`publications.area → research.id`、`projects.collab_fields`／`publications.collab_fields → collab_fields.id`、`columns.author_ids → members.id`
 - id 上架後不可修改（網址與資料關聯都靠它）
 

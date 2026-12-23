@@ -117,6 +117,15 @@ const router = createRouter({
   },
 })
 
+// 網址結尾的 /：GitHub Pages 對資料夾網址會加上結尾的 /（/zh/news → /zh/news/，見 scripts/static-pages.js），
+// 但網站內的連結都沒有 /。兩種寫法混用時，「同一頁只改篩選、停在原位」等判斷（比對 to.path === from.path）會失準，
+// 所以一進站就把結尾的 / 拿掉（replace，不增加上一頁紀錄；query 與 hash 原樣保留）。重新整理時 GitHub Pages 會再補上 /，不影響
+router.beforeEach((to) => {
+  if (to.path.length > 1 && to.path.endsWith('/')) {
+    return { path: to.path.replace(/\/+$/, ''), query: to.query, hash: to.hash, replace: true }
+  }
+})
+
 // 每次換頁前，依網址的語言切換介面文字與 <html lang>
 // 網址沒有語言時（Intro、找不到頁面），改用瀏覽器語言
 router.beforeEach((to) => {

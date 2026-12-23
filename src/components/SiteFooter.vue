@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getSetting } from '../utils/content.js'
+import CopyButton from './CopyButton.vue'
+import MapButton from './MapButton.vue'
 
 const { t, locale } = useI18n()
 const setting = (key) => getSetting(key, locale.value)
@@ -30,14 +32,14 @@ const fullName = computed(() => setting('lab_name'))
       </nav>
 
       <div class="contact">
-        <p v-if="setting('email')">
-          {{ t('common.email') }}：<span class="selectable">{{ setting('email') }}</span>
+        <!-- Email 旁邊是複製圖示、地址旁邊是地圖圖示（和全站一致；CopyButton.vue、MapButton.vue） -->
+        <p v-if="setting('email')" class="contact-line">
+          <span>{{ t('common.email') }}：<span class="selectable">{{ setting('email') }}</span></span>
+          <CopyButton :text="setting('email')" class="contact-icon" />
         </p>
-        <p v-if="setting('address')">
-          {{ setting('address') }}
-          <a v-if="setting('map_url')" :href="setting('map_url')" target="_blank" rel="noopener">
-            {{ t('common.openMap') }}
-          </a>
+        <p v-if="setting('address')" class="contact-line">
+          <span>{{ setting('address') }}</span>
+          <MapButton v-if="setting('map_url')" :href="setting('map_url')" class="contact-icon" />
         </p>
       </div>
     </div>
@@ -68,7 +70,10 @@ const fullName = computed(() => setting('lab_name'))
 .footer-links a:hover, .contact a:hover { color: #fff; text-decoration: underline; }
 
 .contact { font-size: 0.85rem; text-align: right; }
-.contact a { margin-left: 6px; text-decoration: underline; }
+.contact p + p { margin-top: 2px; }
+/* 文字＋圖示按鈕一行；圖示用淺色（Footer 是深藍底），點擊範圍不撐高這一行 */
+.contact-line { display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
+.contact-icon { --icon-btn-color: var(--color-footer-text); --icon-btn-hover: rgb(255 255 255 / 0.12); margin: -6px -6px -6px 0; }
 .selectable { user-select: all; }   /* 點一下就能全選，方便複製 Email */
 
 .footer-bottom {
@@ -82,5 +87,6 @@ const fullName = computed(() => setting('lab_name'))
 @media (max-width: 720px) {
   .footer-main { grid-template-columns: 1fr; }
   .contact { text-align: left; }
+  .contact-line { justify-content: flex-start; }
 }
 </style>

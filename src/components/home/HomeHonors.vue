@@ -34,11 +34,14 @@ const awardRows = computed(() =>
       <h2 class="section-title">{{ t('home.honors') }}</h2>
 
       <!-- 英文的單複數由 vue-i18n 依數字挑選（locales 用 | 分隔單數與複數） -->
-      <ul v-if="stats.length" class="stats">
-        <li v-for="stat in stats" :key="stat.key">
-          <span class="stat-num">{{ stat.count }}</span> {{ t(`home.stats.${stat.key}`, stat.count) }}
-        </li>
-      </ul>
+      <!-- 外層裁掉每一行最前面的間隔點（見樣式 .stats-wrap） -->
+      <div v-if="stats.length" class="stats-wrap">
+        <ul class="stats">
+          <li v-for="stat in stats" :key="stat.key">
+            <span class="stat-num">{{ stat.count }}</span> {{ t(`home.stats.${stat.key}`, stat.count) }}
+          </li>
+        </ul>
+      </div>
 
       <template v-if="awards.length">
         <h3 class="awards-heading">{{ t('home.featuredAwards') }}</h3>
@@ -64,19 +67,22 @@ const awardRows = computed(() =>
 <style scoped>
 .honors { border-top: 1px solid var(--color-rule); }
 
-/* 統計：一行小字橫排，項目之間用間隔點，放不下時自然換行 */
+/* 統計：一行小字橫排，項目之間用間隔點，放不下時自然換行
+   間隔點畫在每一項的「前面」，整串往左移一個間隔點的寬度、由外層裁掉：
+   所以每一行最前面的點都看不到，行尾也不會多一個點（手機換行時也一樣；同 Hero 職稱列的做法） */
+.stats-wrap { margin-top: 20px; overflow: hidden; }
 .stats {
+  --sep-w: 32px;   /* 間隔點佔的寬度（點的左右各約 14px） */
   display: flex;
   flex-wrap: wrap;
   gap: 4px 0;
-  margin-top: 20px;
+  margin: 0 0 0 calc(-1 * var(--sep-w));
   padding: 0;
   list-style: none;
   font-size: calc(0.95rem * var(--home-scale));
   color: var(--color-text-muted);
 }
-/* 間隔點放在前一項的後面：換行時點留在上一行行尾，下一行不會以點開頭 */
-.stats li:not(:last-child)::after { content: '·'; margin: 0 14px; color: var(--color-text-muted); }
+.stats li::before { content: '·'; display: inline-block; width: var(--sep-w); text-align: center; color: var(--color-text-muted); }
 .stat-num { font-family: var(--font-display); font-size: 1.25em; color: var(--color-navy); }
 
 /* 精選獎項：年份＋標題，細線分隔 */

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import NewsRow from '../components/NewsRow.vue'
+import CopyButton from '../components/CopyButton.vue'
 import { getSetting, getUndergradAwards, getUndergradProjectGroups, pick } from '../utils/content.js'
 
 const { t, locale } = useI18n()
@@ -29,6 +30,7 @@ const memberNames = (project) => String(project.members ?? '')
   <PageHeader :title="t('undergrad.title')" eyebrow="Undergraduate" :lead="intro" pre-line>
     <p v-if="intro && email" class="intro-email">
       {{ t('common.email') }}：<span class="selectable">{{ email }}</span>
+      <CopyButton :text="email" class="intro-copy" />
     </p>
   </PageHeader>
 
@@ -61,6 +63,7 @@ const memberNames = (project) => String(project.members ?? '')
 
 <style scoped>
 .intro-email { margin-top: 8px; font-size: 0.9rem; color: var(--color-text-muted); }
+.intro-copy { margin: -6px 0; }   /* 複製按鈕的點擊範圍不撐高這一行 */
 .selectable { user-select: all; }   /* 點一下就能全選，方便複製 Email */
 
 .undergrad-section + .undergrad-section { margin-top: 64px; }

@@ -157,6 +157,11 @@ export function getPublications() {
   return [...publications].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
 }
 
+// 代表著作：publications 勾選 featured 的（年份新到舊）；舊 JSON 沒有 featured 欄時是 undefined，當成沒勾
+export function getFeaturedPublications() {
+  return getPublications().filter((item) => item.featured === true)
+}
+
 // 「閱讀論文」連結：有 doi 用 doi.org，否則用 url，都沒有回傳空字串
 export function paperLink(publication) {
   if (publication.doi) return `https://doi.org/${publication.doi}`

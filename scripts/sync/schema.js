@@ -82,6 +82,7 @@ export const TABS = {
       doi: 'text', url: 'text', author_role: 'text', index: 'text', area: 'text', tags: 'text',
       with_students: 'bool', // 有研究生共同作者：首頁「指導研究生期刊論文」的數字靠它計算
       collab_fields: 'text', // 合作主題：同 projects 的 collab_fields
+      featured: 'bool',      // 代表著作：研究著作分頁最上方的「代表著作」只列勾選的（舊 JSON 沒有這欄時前端當成 false）
     },
   },
 

@@ -83,9 +83,10 @@
   "none": { "projects": "No projects tagged with this area yet", "pubs": "No publications tagged with this area yet" }, "pause": "Pause", "play": "Play"
 },
 "research": { "title": "Publications & Projects", "projects": "Projects", "publications": "Publications" },
+"meta": {"research": "Research projects and journal and conference papers, filterable by research area and cross-field topic.", "column": "Essays by the professor on research, technology, and society.", "undergrad": "Undergraduate research: past projects, awards, and how to join.", "people": "Current members and alumni of the lab.", "theses": "Master's and doctoral theses by our graduates.", "news": "Lab news, events, and awards."},
 "news": { "title": "News & Awards" },
 "publications": {
-  "read": "Read paper",
+  "read": "Read paper", "featured": "Selected Publications",
   "types": { "journal": "Journal Article", "conference": "Conference Paper", "book": "Book", "chapter": "Book Chapter" },
   "roles": { "first": "First Author", "corresponding": "Corresponding Author", "first_corresponding": "First & Corresponding Author", "co_author": "Co-author" }
 },
@@ -94,8 +95,7 @@
   "current": "Current Members", "alumni": "Alumni",
   "groups": { "phd": "Ph.D. Students", "ms": "M.S. Students", "exchange": "Exchange Students", "undergrad": "Undergraduate Researchers" },
   "graduated": { "phd": "Ph.D.", "ms": "M.S." },
-  "joinTitle": "Join Our Lab",
-  "copyEmail": "Copy email", "emailCopied": "Copied",
+  "joinTitle": "Join Our Lab", "joinJump": "Join us ↓",
   "thesesLink": "Theses"
 },
 "theses": {

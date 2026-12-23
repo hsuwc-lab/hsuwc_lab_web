@@ -83,9 +83,10 @@
   "none": { "projects": "這個領域還沒有標記的研究計畫", "pubs": "這個領域還沒有標記的研究著作" }, "pause": "暫停", "play": "播放"
 },
 "research": { "title": "研究成果", "projects": "研究計畫", "publications": "研究著作" },
+"meta": {"research": "研究計畫與期刊、研討會論文，可依研究領域與跨領域合作主題篩選，找到合作的起點。", "column": "教授的專欄文章：研究心得、科技與社會觀察。", "undergrad": "大學部專題研究：歷屆專題題目、專題獲獎與加入方式。", "people": "研究室現任成員與歷屆畢業生。", "theses": "歷屆碩士、博士學位論文。", "news": "研究室的最新消息、活動與獲獎紀錄。"},
 "news": { "title": "消息與獲獎" },
 "publications": {
-  "read": "閱讀論文",
+  "read": "閱讀論文", "featured": "代表著作",
   "types": { "journal": "期刊論文", "conference": "研討會論文", "book": "專書", "chapter": "專書章節" },
   "roles": { "first": "第一作者", "corresponding": "通訊作者", "first_corresponding": "第一暨通訊作者", "co_author": "共同作者" }
 },
@@ -94,8 +95,7 @@
   "current": "現任成員", "alumni": "歷屆畢業生",
   "groups": { "phd": "博士生", "ms": "碩士生", "exchange": "交換生", "undergrad": "專題生" },
   "graduated": { "phd": "博士", "ms": "碩士" },
-  "joinTitle": "想加入實驗室？",
-  "copyEmail": "複製 Email", "emailCopied": "已複製",
+  "joinTitle": "想加入實驗室？", "joinJump": "想加入實驗室？↓",
   "thesesLink": "學位論文"
 },
 "theses": {

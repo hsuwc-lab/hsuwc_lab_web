@@ -37,6 +37,7 @@
 | 首頁「成就與榮譽」要顯示哪些數字 | 「網站資料－學生維護」→ settings 的 `home_stats`（只填中文欄） | 學生 |
 | 首頁「成就與榮譽」的精選獎項 | 「網站資料－學生維護」→ news 勾選 `honor`（最多顯示 5 則） | 學生 |
 | 指導研究生的期刊論文 | 「網站資料－教授維護」→ publications 勾選 `with_students` | 教授 |
+| 研究著作分頁最上方的「代表著作」 | 「網站資料－教授維護」→ publications 勾選 `featured` | 教授 |
 | 研究領域（教授介紹的研究專長、研究成果頁左欄「本室研究領域」與領域介紹橫幅，都讀這一份） | 「網站資料－學生維護」→ research | 學生 |
 | 成員、校友、論文題目 | 「網站資料－學生維護」→ members | 學生 |
 | 研究計畫 | 「網站資料－學生維護」→ projects | 學生 |
@@ -68,6 +69,7 @@
 - members、undergrad_projects 的 `show` 沒勾的列不會出現在網站上（連姓名都不會公開）
 - 首頁的研究團隊（Hero 右邊、簡介下方）自動列出 members 中現任、勾選 `show` 的博士生與碩士生，不用另外填
 - settings 的 `research_intro` 已經不用了（首頁研究領域區塊已刪除），試算表可以刪掉這一列
+- 代表著作：在 publications 勾選 `featured` 的論文，會列在研究成果頁「研究著作」分頁最上方（年份新到舊，只顯示標題、期刊名、年份與閱讀論文）。建議只勾幾篇最具代表性的；訪客有選任何篩選條件時這一區會收起來，這些論文在下面的年份清單仍會出現。一篇都沒勾時這一區不顯示
 - 首頁「成就與榮譽」的數字是網站自動算的，不用自己填：論文數、計畫數來自 publications、projects；學生得獎次數來自 news 的 `award_to`；指導研究生期刊論文來自 publications 的 `with_students`。settings `home_stats` 只決定要顯示哪些、順序（例如 `pubs,projects,student_awards,student_journals`），數字是 0 的不會顯示
 - 教授介紹的「研究專長」直接讀 research 分頁，professor 分頁的「研究專長」不再使用（填了也不會顯示）
 - 合作主題：collab_fields 的 id 只用小寫英文、數字與 `-`，**不可取名 `other` 或 `none`**（網址保留字）；上線後不要改 id，印出去的 QR code 網址裡有它。左欄只列出至少有一筆計畫或論文標記的主題

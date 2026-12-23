@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 暫時的網站圖示：深藍底（--color-navy）、白色襯線字 H；之後有 Logo 再換 -->
+  <rect width="64" height="64" rx="8" fill="#1E3550"/>
+  <text x="32" y="46" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" fill="#FFFFFF">H</text>
+</svg>

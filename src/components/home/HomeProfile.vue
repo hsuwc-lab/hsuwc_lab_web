@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { getAcademicLinks, getProfessorSection, getResearchAreas, getSetting, hasHomeHonors, pick } from '../../utils/content.js'
 import AcademicLinks from '../AcademicLinks.vue'
 import CopyButton from '../CopyButton.vue'
+import MapButton from '../MapButton.vue'
 import ResearchIcon from '../ResearchIcon.vue'
 import ScrollHint from './ScrollHint.vue'
 import ProfessorName from './ProfessorName.vue'
@@ -139,29 +140,8 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
                 <dt>{{ t('professor.address') }}</dt>
                 <dd>
                   <span class="contact-value">{{ address }}</span>
-                  <!-- 地圖圖示：在新分頁開啟 Google 地圖；外觀同 Email 旁的複製按鈕（細線圖示、輔助藍） -->
-                  <a
-                    v-if="mapUrl"
-                    :href="mapUrl"
-                    target="_blank"
-                    rel="noopener"
-                    class="icon-btn contact-icon"
-                    :aria-label="t('common.openMap')"
-                    :title="t('common.openMap')"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-                      <circle cx="12" cy="10" r="2.3" />
-                    </svg>
-                  </a>
+                  <!-- 地圖圖示：在新分頁開啟 Google 地圖；外觀同 Email 旁的複製按鈕 -->
+                  <MapButton v-if="mapUrl" :href="mapUrl" class="contact-icon" />
                 </dd>
               </div>
             </dl>
@@ -265,11 +245,6 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
 /* 學術連結：聯絡資訊區塊下方，左右內距和聯絡資訊的文字對齊 */
 .side-links { margin-top: calc(24px * var(--home-scale)); padding: 0 calc(24px * var(--home-scale)); }
 
-/* 地圖圖示連結：和 CopyButton.vue 的 .copy-btn 同樣的大小與顏色 */
-.icon-btn { display: inline-flex; padding: 6px; color: var(--color-blue); border-radius: var(--radius); }
-.icon-btn:hover { color: var(--color-blue); background: var(--color-blue-soft); }
-.icon-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
-.icon-btn svg { width: 18px; height: 18px; }
 
 .plain-list { padding: 0; list-style: none; }
 .plain-list li { padding: 3px 0; }

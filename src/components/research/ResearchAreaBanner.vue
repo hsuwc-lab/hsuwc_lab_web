@@ -114,9 +114,8 @@ const modeLabel = computed(() => {
           <h2 class="slide-title">{{ pick(item.area, 'title', locale) }}</h2>
           <p v-if="pick(item.area, 'desc', locale)" class="slide-desc">{{ pick(item.area, 'desc', locale) }}</p>
           <p class="slide-stats">
-            <b>{{ item.summary.projects }}</b> {{ t('areas.projects', item.summary.projects) }}
-            <span aria-hidden="true">·</span>
-            <b>{{ item.summary.publications }}</b> {{ t('areas.publications', item.summary.publications) }}
+            <!-- 間隔點左右的空白交給 CSS（.stats-sep 的 margin）：模板換行處的空白會被 Vue 壓掉，兩邊才會一樣寬 -->
+            <span><b>{{ item.summary.projects }}</b> {{ t('areas.projects', item.summary.projects) }}</span><span class="stats-sep" aria-hidden="true">·</span><span><b>{{ item.summary.publications }}</b> {{ t('areas.publications', item.summary.publications) }}</span>
           </p>
           <div class="recent">
             <p class="recent-heading">{{ t(`areas.recent.${recentKey}`) }}</p>
@@ -208,6 +207,7 @@ const modeLabel = computed(() => {
 .slide-title { font-size: 1.4rem; }
 .slide-desc { margin-top: 6px; }
 .slide-stats { margin-top: 8px; font-size: 0.85rem; color: var(--color-text-muted); }
+.stats-sep { margin: 0 0.5em; }
 .slide-stats b { font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; color: var(--color-navy); }
 
 .recent { margin-top: 12px; }

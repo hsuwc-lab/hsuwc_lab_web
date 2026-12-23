@@ -57,12 +57,12 @@ jobs:
           fi
 
       # ===== 建置：每次都做 =====
+      # npm run build＝vite build＋scripts/static-pages.js，後者會產生：
+      # - 每個正式網址的 <路徑>/index.html（GitHub Pages 回 200，搜尋引擎與分享預覽讀得到各頁的標題與描述）與 sitemap.xml
+      # - 404.html：SPA fallback，沒列在清單上的網址由 Vue Router 接手
+      # - collaborate.html：合作洽詢短網址 /collaborate 已經印成 QR code，要有真的檔案才會回 200（加 noindex）。
+      #   不可移除或改名，見 src/router/index.js
       - run: npm run build
-      # SPA fallback：直接打開內頁網址時，GitHub Pages 找不到檔案會改給 404.html，讓 Vue Router 接手
-      - run: cp dist/index.html dist/404.html
-      # 合作洽詢短網址 /collaborate 已經印成 QR code：給它一份真的檔案，GitHub Pages 才會回 200 而不是 404
-      # （有些掃描器、預覽程式遇到 404 會直接顯示錯誤）。不可移除或改名，見 src/router/index.js
-      - run: cp dist/index.html dist/collaborate.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

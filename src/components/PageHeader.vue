@@ -32,7 +32,12 @@ function tabAttrs(tab) {
       </nav>
 
       <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
-      <h1 class="page-title">{{ title }}</h1>
+      <!-- 標題右側的插槽（例如成員頁的「想加入實驗室？↓」）：721px 以上和標題同一行、不增加標題帶高度；720px 以下放在標題下方 -->
+      <div v-if="$slots.aside" class="title-row">
+        <h1 class="page-title">{{ title }}</h1>
+        <div class="title-aside"><slot name="aside" /></div>
+      </div>
+      <h1 v-else class="page-title">{{ title }}</h1>
       <p v-if="lead" class="page-lead" :class="{ 'is-pre-line': preLine }">{{ lead }}</p>
       <!-- 說明下方的額外內容（例如專題研究頁的聯絡 Email）；沒放就什麼都不顯示 -->
       <slot />
@@ -67,6 +72,11 @@ function tabAttrs(tab) {
 .crumb-sep { margin: 0 8px; }
 
 .page-title { font-size: clamp(2rem, 5vw, 2.75rem); font-weight: 400; }
+.title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
+.title-aside { flex: none; }
+@media (max-width: 720px) {
+  .title-row { flex-direction: column; align-items: flex-start; }
+}
 .page-lead { max-width: 40em; margin-top: 12px; color: var(--color-text-muted); }
 .page-lead.is-pre-line { white-space: pre-line; }   /* 只有指定的頁面保留換行，其他頁照舊 */
 
