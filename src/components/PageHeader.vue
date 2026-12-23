@@ -4,6 +4,7 @@ defineProps({
   title: { type: String, required: true },       // 頁面標題
   eyebrow: { type: String, default: '' },        // 小型英文標籤
   lead: { type: String, default: '' },           // 標題下方一行說明
+  preLine: { type: Boolean, default: false },    // 說明來自試算表、要保留儲存格內的換行時設為 true
   crumbs: { type: Array, default: () => [] },    // 麵包屑：[{ label, to }]
   tabs: { type: Array, default: () => [] },      // 子選單：[{ label, to }]
 })
@@ -21,7 +22,9 @@ defineProps({
 
       <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
       <h1 class="page-title">{{ title }}</h1>
-      <p v-if="lead" class="page-lead">{{ lead }}</p>
+      <p v-if="lead" class="page-lead" :class="{ 'is-pre-line': preLine }">{{ lead }}</p>
+      <!-- 說明下方的額外內容（例如專題研究頁的聯絡 Email）；沒放就什麼都不顯示 -->
+      <slot />
 
       <nav v-if="tabs.length" class="tabs">
         <RouterLink
@@ -53,6 +56,7 @@ defineProps({
 
 .page-title { font-size: clamp(2rem, 5vw, 2.75rem); font-weight: 400; }
 .page-lead { max-width: 40em; margin-top: 12px; color: var(--color-text-muted); }
+.page-lead.is-pre-line { white-space: pre-line; }   /* 只有指定的頁面保留換行，其他頁照舊 */
 
 .tabs { display: flex; gap: 4px; margin-top: 32px; overflow-x: auto; }
 .tab {

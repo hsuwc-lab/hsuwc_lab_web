@@ -5,6 +5,7 @@
     "profile": "Profile",
     "column": "Column",
     "publications": "Publications",
+    "undergrad": "Undergraduate",
     "people": "People",
     "members": "Members",
     "theses": "Theses",
@@ -69,6 +70,7 @@
   "types": { "journal": "Journal Article", "conference": "Conference Paper", "book": "Book", "chapter": "Book Chapter" },
   "roles": { "first": "First Author", "corresponding": "Corresponding Author", "first_corresponding": "First & Corresponding Author", "co_author": "Co-author" }
 },
+"undergrad": { "title": "Undergraduate Research", "awards": "Awards", "projects": "Past Projects", "none": "No projects yet" },
 "people": {
   "current": "Current Members", "alumni": "Alumni",
   "groups": { "phd": "Ph.D. Students", "ms": "M.S. Students", "exchange": "Exchange Students", "undergrad": "Undergraduate Researchers" },

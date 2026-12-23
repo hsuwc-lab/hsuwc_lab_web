@@ -6,6 +6,7 @@ import columns from '../data/columns.json'
 import publications from '../data/publications.json'
 import projects from '../data/projects.json'
 import research from '../data/research.json'
+import undergradProjects from '../data/undergrad_projects.json'
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
 // 例：pick(row, 'title', 'en') 會先找 title_en，沒有就找 title_zh
@@ -182,4 +183,16 @@ export function getProject(id) {
 // 全部消息：新到舊
 export function getNews() {
   return [...news].sort((a, b) => b.date.localeCompare(a.date))
+}
+// 專題研究頁：頒給專題生的獎（award_to 為 undergrad），新到舊
+// 舊資料沒有 award_to 欄位時是 undefined，自然不會被選到
+export function getUndergradAwards() {
+  return getNews().filter((item) => item.category === 'Award' && item.award_to === 'undergrad')
+}
+
+// 專題研究頁：歷屆專題依年份分組（新到舊）；同年依 order，order 空白的排在最後
+export function getUndergradProjectGroups() {
+  const orderOf = (item) => item.order ?? Number.MAX_SAFE_INTEGER
+  const list = [...undergradProjects].sort((a, b) => b.year - a.year || orderOf(a) - orderOf(b))
+  return groupBy(list, (item) => item.year)
 }

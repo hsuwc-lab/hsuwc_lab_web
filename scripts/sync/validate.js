@@ -2,6 +2,7 @@ import { TABS } from './schema.js'
 
 const DEGREES = ['phd', 'ms', 'exchange', 'undergrad']
 const ICONS = ['users', 'chip', 'heart', 'chart', 'book', 'cart']
+const AWARD_TO = ['professor', 'phd', 'ms', 'undergrad'] // news 的 award_to：獲獎者身分
 const PROFESSOR_BASICS = ['name', 'title', 'photo'] // 教授「基本資料」一定要有的 3 列
 
 // 檢查全部資料，回傳 { errors: […], warnings: […] }
@@ -72,6 +73,19 @@ export function validate(data) {
     splitList(c.author_ids)
       .filter((id) => !memberIds.has(id))
       .forEach((id) => warnings.push(`columns：${c.id} 的作者 ${id} 不在 members 裡`))
+  }
+
+  // 8. news：獲獎消息要標明頒給誰，專題研究頁靠 award_to 為 undergrad 挑出專題獲獎
+  for (const n of data.news) {
+    if (n.category === 'Award' && !AWARD_TO.includes(n.award_to)) {
+      warnings.push(`news：${n.id} 是 Award，但 award_to「${n.award_to}」空白或不在選項裡（professor／phd／ms／undergrad）`)
+    }
+  }
+
+  // 9. undergrad_projects：year 一定要填，頁面依年份分組
+  //    （id 空白或重複、year 不是數字，已由第 1 項的通用檢查涵蓋）
+  for (const u of data.undergrad_projects) {
+    if (u.year === null) errors.push(`undergrad_projects：${describe(u)} 的 year 空白`)
   }
 
   return { errors, warnings }

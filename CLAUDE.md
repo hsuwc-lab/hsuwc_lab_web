@@ -66,7 +66,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 
 ```
 src/
-├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、ThemeToggle…）
+├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、ThemeToggle…）
 │   └── home/     首頁各區塊
 ├── layouts/      MainLayout（導覽列＋Footer）
 ├── views/        各路由頁面（IntroView 為全螢幕，不用 MainLayout）
@@ -104,11 +104,12 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### 同步腳本的規則
 
 - 檢查寫在 `scripts/sync/validate.js`
-- **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列
-- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）
+- **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白
+- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
 - 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
-- `members` 只輸出 `show` 勾選者；`columns` 只輸出 `publish` 勾選者
+- `members`、`undergrad_projects` 只輸出 `show` 勾選者；`columns` 只輸出 `publish` 勾選者
+- `src/data/undergrad_projects.json` 在 repo 內預先放了 `[]`，讓第一次同步前也能建置（「不手動編輯 `src/data/`」的唯一例外）
 - 每次同步寫入 `src/data/meta.json` 的 `updated_at`，Footer 顯示「最後更新」
 
 ## 網站結構與路由
@@ -123,12 +124,13 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `/:lang/professor` | 指導教授：介紹 |
 | `/:lang/professor/column`、`/:lang/professor/column/:id` | 指導教授：專欄列表與單篇文章 |
 | `/:lang/professor/publications` | 指導教授：研究著作 |
+| `/:lang/undergrad` | 專題研究（大學部專題） |
 | `/:lang/people` | 研究團隊：成員 |
 | `/:lang/people/theses` | 研究團隊：學位論文 |
 | `/:lang/projects`、`/:lang/projects/:id` | 研究計畫列表與詳情 |
 | `/:lang/news` | 消息與獲獎 |
 
-導覽列主選單：首頁、指導教授（下拉：介紹、專欄、研究著作）、研究團隊（下拉：成員、學位論文）、研究計畫、消息與獲獎。
+導覽列主選單：首頁、指導教授（下拉：介紹、專欄、研究著作）、專題研究、研究團隊（下拉：成員、學位論文）、研究計畫、消息與獲獎。
 
 ### Intro Page
 
@@ -154,7 +156,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 左：品牌區（Logo 尚未設計，目前只放文字）。第一行為實驗室簡稱（settings `lab_short_name`，Georgia），第二行為目前語言的實驗室全名（小字）；簡稱空白時第一行改顯示全名
 - 中：主選單，目前所在區段以純白粗體＋白色底線標示；「指導教授」「研究團隊」有下拉選單
 - 右：中文／EN 切換、深淺色切換（ThemeToggle）、搜尋圖示（目前只保留外觀，標示「即將推出」）
-- 960px 以下收合成選單按鈕
+- 品牌區固定 240px、每個選單項目固定 7rem，中英文共用，切換語言時選單位置不動（7rem 以最長的「Undergraduate」為準）
+- **1160px 以下收合成選單按鈕**（六個選單項目加品牌區與工具列約需 1100px）；只有導覽列提早收合，其他區塊仍用 960px 斷點。增減選單項目時要重新量測英文版寬度
 
 ### 2. Hero
 
@@ -247,6 +250,17 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 **專欄與研究著作是兩個分開的列表與頁面，不可混在一起。**
 
+### 專題研究
+
+大學部專題的介紹、獲獎與歷屆題目，路由 `/:lang/undergrad`（`UndergradView.vue`）。
+
+- 標題帶：小標籤 Undergraduate、標題「大學部專題研究」／「Undergraduate Research」（瀏覽器分頁標題同）；說明取自 settings `undergrad_intro`，保留儲存格內的換行，空白時不顯示
+- `undergrad_intro` 有內容時，說明下方以文字顯示 settings `email`
+- **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
+- **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
+- 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
+- `members` 為成員姓名的純文字（半形逗號分隔，不是 members 的 id），中文頁以頓號、英文頁以逗號接起來顯示，不隨語言切換、不連回成員頁
+
 ### 研究團隊：成員
 
 - **現任成員**：依學籍身分分組（博士生、碩士生、交換生、專題生），每人顯示照片、中英文姓名、學籍身分
@@ -309,7 +323,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 指導教授的三個子頁面（介紹、專欄、研究著作）、研究團隊的兩個子頁面（成員、學位論文）：淺藍標題帶底部顯示分頁切換，目前頁面以底線標示
 - 第二層頁面（計畫詳情、專欄文章）在標題上方顯示麵包屑，例如專欄文章顯示「指導教授 › 專欄」
 - 教授的三個子頁面（介紹、專欄、研究著作）與研究團隊的兩個子頁面（成員、學位論文）不顯示麵包屑，已有分頁切換可回到其他子頁；同一組子頁面的標題帶高度一致
-- 第一層頁面（研究計畫、消息與獲獎）不顯示麵包屑
+- 第一層頁面（專題研究、研究計畫、消息與獲獎）不顯示麵包屑
 
 ### 深淺色模式
 
@@ -412,13 +426,13 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 ### 版面
 
 - 內容最大寬度約 1120px，左右至少 16px 邊距
-- 斷點：960px（導覽列收合、雙欄改單欄、研究領域改列表）、720px（三欄改單欄、消息列改兩行）
+- 斷點：1160px（只有導覽列收合）、960px（雙欄改單欄、研究領域改列表）、720px（三欄改單欄、消息列改兩行）
 - 區塊之間以留白與細線分隔，不用大面積色塊
 
 ### 圖片使用原則
 
 - 圖片只用於：教授照片、現任成員照片、專欄文中圖片
-- 消息、研究計畫、研究領域不使用圖片
+- 消息、研究計畫、研究領域、專題研究不使用圖片
 - 沒有照片時顯示淺色佔位或預設頭像；任何區塊在圖片不足時都要保持完整
 
 ## 內容來源
@@ -429,7 +443,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 
 | 來源 | 內容 | 誰維護 |
 | --- | --- | --- |
-| 試算表「網站資料－學生維護」 | settings、professor、research、members、projects、news，另有「說明」「欄位規格」「選項」分頁 | 學生 |
+| 試算表「網站資料－學生維護」 | settings、professor、research、members、projects、news、undergrad_projects，另有「說明」「欄位規格」「選項」分頁 | 學生 |
 | 試算表「網站資料－教授維護」 | publications、columns（由 Google 表單＋Apps Script 寫入） | 教授 |
 | 「成員照片」「教授照片」資料夾 | 照片，檔名對應試算表 `photo` 欄 | 學生 |
 | Google 文件 | 專欄內文，每篇每個語言一份，連結填在表單中 | 教授 |
@@ -457,7 +471,8 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | members | `id`、`name_zh`、`name_en`、`status`、`degree`、`entry_year`、`class_of`、`photo`、`thesis_title_zh`、`thesis_title_en`、`thesis_url`、`show` |
 | projects | `id`、`status`、`title_zh`、`title_en`、`start`、`end`、`pi_zh`、`pi_en`、`funder_zh`、`funder_en`、`project_no`、`area`、`summary_zh`、`summary_en`、`description_zh`、`description_en`、`outcomes_zh`、`outcomes_en`、`member_ids` |
 | publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags` |
-| news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link` |
+| news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link`、`award_to`、`honor` |
+| undergrad_projects | `id`、`year`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`members`、`order`、`show` |
 | columns | `id`、`date`、`series_zh`、`series_en`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`doc_zh`、`doc_en`、`author_ids`、`tags`、`original_url`、`publish` |
 | columns（JSON 輸出） | 同上，但 `doc_zh`、`doc_en` 不輸出，改為由 Google 文件轉出並過濾過的 HTML：`content_zh`、`content_en` |
 | meta（自動產生） | `updated_at` |
@@ -474,6 +489,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | `address` | 實驗室地址 |
 | `map_url` | Google 地圖連結 |
 | `join_text` | 研究團隊頁「想加入實驗室？」的說明 |
+| `undergrad_intro` | 專題研究頁標題帶的說明（保留儲存格內換行）；空白時不顯示，也不顯示下方的 Email |
 | `copyright` | Footer 版權文字（年份自動產生） |
 
 ### 代碼值
@@ -489,6 +505,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | publications `type` | `journal`、`conference`、`book`、`chapter` |
 | publications `author_role` | `first`、`corresponding`、`first_corresponding`、`co_author` |
 | news `category` | `News`、`Event`、`Award`、`Publication` |
+| news `award_to` | `professor`（教授）、`phd`（博士生）、`ms`（碩士生）、`undergrad`（專題生）；只有 `category` 為 `Award` 時填 |
 
 新增圖示代碼時，要同時在 `ResearchIcon.vue` 加上圖示、在「選項」分頁加上選項。
 
@@ -509,8 +526,21 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | members | `m-入學年-姓-名拼音-學位`（學位同 `degree`） | `m-2022-li-muheng-phd` | 學生手填 |
 | projects | `p-起始年月-英文名稱頭字母縮寫`（撞名加數字） | `p-202508-pt` | 學生手填 |
 | news | `n-年月日-流水號` | `n-20261117-1` | 學生手填 |
+| undergrad_projects | `u-年份-英文縮寫`（撞名加數字） | `u-2025-labor` | 學生手填 |
 | columns | `c-送出日期-時間` | `c-20250501-0930` | **自動**：Apps Script 於表單送出時寫入一次 |
 | publications | `pub-送出日期-時間` | `pub-20250501-0930` | **自動**：同上 |
+
+### 獲獎消息的填寫規則
+
+news 的 `category` 為 `Award` 時要填 `award_to`（獲獎者身分），專題研究頁靠它挑出專題獲獎：
+
+1. 一則消息只放一個獎
+2. 師生一起得獎填學生的身分；`professor` 只用在頒給教授個人的獎
+3. 指導教授獎不另發一則
+4. 隊伍裡有專題生就填 `undergrad`，否則填隊伍中學位最高者
+5. 交換生依原本的學位填 `ms` 或 `phd`
+
+`honor`（核取方塊，標記重要獎項）目前只同步、尚未在畫面上顯示，留給首頁改版使用。
 
 ### 注意事項
 

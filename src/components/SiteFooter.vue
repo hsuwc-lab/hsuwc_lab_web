@@ -6,7 +6,7 @@ import { getSetting } from '../utils/content.js'
 const { t, locale } = useI18n()
 const setting = (key) => getSetting(key, locale.value)
 
-const links = ['home', 'professor', 'people', 'projects', 'news']
+const links = ['home', 'professor', 'undergrad', 'people', 'projects', 'news']
 const year = new Date().getFullYear()   // 版權年份自動產生
 
 const shortName = computed(() => setting('lab_short_name'))
