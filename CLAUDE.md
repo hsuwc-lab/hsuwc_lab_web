@@ -281,7 +281,10 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - ① Hero、③ 研究領域、④ 成就與榮譽：至少佔滿一個畫面（`100vh - var(--nav-height)`），內容垂直置中，內容比畫面高時自動長高（class `full-screen`）
 - ⑤ 訪客導覽＋研究團隊**和 Footer 合為一頁**：⑤ 的高度至少是一個畫面扣掉 Footer 高度，內容在淺藍底（`--color-bg-soft`）中垂直置中；Footer 高度隨內容與語言改變，由 `HomeView.vue` 量測後寫進 `--home-footer-height`。矮螢幕時 ⑤ 的上下內距縮小（`min(72px, 6vh)`），讓 ⑤＋Footer 放得進一個畫面
-- **Footer 浮動上升**（只在首頁、且啟用條件成立時）：Footer 版面不變、全寬緊接在 ⑤ 下方；捲到最後一頁時從下方上升 24px 並淡入，捲到最底時剛好完成。用捲動驅動動畫（`base.css` 第 11 節，`animation-timeline: view()`），不支援的瀏覽器維持原樣；首頁的 `.layout` 加 `overflow-y: clip` 裁掉往下移出去的部分，避免頁面變長
+- **Footer 浮動上升**（只在首頁、且啟用條件成立時）：Footer 版面不變、全寬緊接在 ⑤ 下方，平常在原位下方 24px；捲到最後一頁（Footer 整個進入畫面）後，花 1 秒直接浮上來（不淡入，平緩減速）。Footer 完全離開畫面時回到下方，下次捲到會再播一次
+  - 樣式在 `base.css` 第 11 節，class `is-risen` 由 `HomeView.vue` 依捲動位置加上與拿掉（量完 Footer 高度後也會重新判斷，按上一頁回到底部時才會正確顯示）
+  - 還沒升到定位時，Footer 與 ⑤ 之間的空隙由 Footer 上方一條同為 `--color-bg-soft` 的色塊填滿，和 ⑤ 底色相同
+  - 首頁的 `.layout` 加 `overflow-y: clip`，裁掉往下移出去的部分，避免頁面變長
 - ② 完整介紹高度依內容
 - ④ 沒有資料時整個不顯示，其他區塊照常運作
 - 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）

@@ -86,7 +86,9 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 「一區塊一頁」的對齊寫在 `src/utils/homeSnap.js`，**不要改用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，Chrome 用滑鼠滾輪在對齊點附近往下滾 3 格會被拉回原位、捲不動。JS 版只在記錄到捲動方向（滾輪、方向鍵、PageUp／PageDown、空白鍵）時才動作，捲動停止 150ms 後捲到下一個或上一個停靠點；沒有方向（拖曳捲軸、hash 連結、上一頁、切換語言）就不動。停靠點與自由捲動區見 CLAUDE.md「首頁捲動」
 - 不要改用 `scrollend` 事件：實測連續滑動時會跳過區塊
 - ⑤ 訪客導覽＋研究團隊和 Footer 合為一頁：⑤ 的最小高度扣掉 `--home-footer-height`（`HomeView.vue` 量 `.footer` 的高度），`homeSnap.js` 把 ⑤ 的「底部」當成頁面最底部。改 Footer 內容後要確認 1280×720 時 ⑤＋Footer 仍放得進一個畫面
-- 首頁 Footer 的上升動畫寫在 `base.css` 第 11 節；`.home-page .layout` 的 `overflow-y: clip` 是為了裁掉 Footer 往下移的 24px（否則頁面會變長、捲到底時跳動），不要改成 `hidden`（會變成捲動容器，黏在頂端的導覽列與 Hero 會失效）
+- 首頁 Footer 的上升動畫寫在 `base.css` 第 11 節（`transition` 1 秒），何時升起由 `HomeView.vue` 的 `updateFooter` 決定
+  - `.home-page .layout` 的 `overflow-y: clip` 是為了裁掉 Footer 往下移的 24px（否則頁面會變長、捲到底時跳動），不要改成 `hidden`（會變成捲動容器，黏在頂端的導覽列與 Hero 會失效）
+  - Footer 的 `::before` 色塊用來填 Footer 下移時露出的空隙；改上升距離時改 `--footer-rise`，色塊高度會跟著變；⑤ 的下內距要比它大
 - 觸控板慣性會在對齊後繼續送出同方向的滾輪事件，`homeSnap.js` 以「同一次滑動」（事件間隔小於 120ms）過濾；調整數值後要重測慣性滑動
 - 新增首頁區塊時：
   - 要佔滿一個畫面、內容垂直置中的加 class `full-screen`；高度依內容的不加

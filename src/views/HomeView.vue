@@ -27,6 +27,9 @@ function measure() {
   // Footer 高度：⑤ 訪客導覽＋研究團隊和 Footer 合為一頁，⑤ 的高度是一個畫面扣掉它（HomeTeam.vue）
   const footer = document.querySelector('.footer')
   if (footer) document.documentElement.style.setProperty('--home-footer-height', `${footer.offsetHeight}px`)
+  // ⑤ 的高度會跟著改變、Footer 的位置也跟著變，要重新判斷要不要浮上來
+  // （按上一頁回到頁面底部時，捲動位置在這之前就還原了，之後不會再有捲動事件）
+  onFooterScroll()
 
   const el = stage.value
   if (!el) return
@@ -68,6 +71,22 @@ function onScroll() {
   if (!frame) frame = requestAnimationFrame(update)
 }
 
+// Footer 浮動上升（樣式在 base.css 第 11 節）：Footer 整個進入畫面時加上 is-risen，完全離開畫面時拿掉
+// 用 offsetTop 判斷（不受 transform 影響），Footer 往下移的 24px 不會干擾判斷
+let footerFrame = 0
+function updateFooter() {
+  footerFrame = 0
+  const footer = document.querySelector('.footer')
+  if (!footer) return
+  if (!media.matches) return footer.classList.remove('is-risen')
+  const top = footer.offsetTop - window.scrollY
+  if (top + footer.offsetHeight <= window.innerHeight + 2) footer.classList.add('is-risen')
+  else if (top >= window.innerHeight) footer.classList.remove('is-risen')
+}
+function onFooterScroll() {
+  if (!footerFrame) footerFrame = requestAnimationFrame(updateFooter)
+}
+
 onMounted(() => {
   document.documentElement.classList.add('home-page')
 
@@ -82,6 +101,9 @@ onMounted(() => {
   if (footer) observer.observe(footer)
 
   if (needsFallback) window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('scroll', onFooterScroll, { passive: true })
+  media.addEventListener('change', updateFooter)
+  updateFooter()   // 直接開啟停在頁面底部的網址（例如上一頁回來）時，Footer 要立刻顯示
   // 依捲動方向對齊停靠點；啟用條件（COLLAPSE_QUERY）由 homeSnap 自己在每次處理時檢查，視窗縮放後會自動停用或恢復
   stopHomeSnap = startHomeSnap()
 })
@@ -91,6 +113,10 @@ onBeforeUnmount(() => {
   document.documentElement.style.removeProperty('--home-footer-height')
   media?.removeEventListener('change', measure)
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('scroll', onFooterScroll)
+  media?.removeEventListener('change', updateFooter)
+  cancelAnimationFrame(footerFrame)
+  document.querySelector('.footer')?.classList.remove('is-risen')   // 離開首頁：Footer 回到一般樣式
   observer?.disconnect()
   cancelAnimationFrame(frame)
   stopHomeSnap?.()
