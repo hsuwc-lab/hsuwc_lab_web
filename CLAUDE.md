@@ -259,7 +259,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
 - **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
-- `members` 為成員姓名的純文字（半形逗號分隔，不是 members 的 id），中文頁以頓號、英文頁以逗號接起來顯示，不隨語言切換、不連回成員頁
+- `members` 為成員姓名的純文字（不是 members 的 id），半形逗號、全形逗號、頓號都可以分隔（填的是中文姓名，打頓號最自然；只有這一欄這麼寬鬆，寫在 `UndergradView.vue` 的 `memberNames`，不改共用的 `splitList`），中文頁以頓號、英文頁以逗號接起來顯示，不隨語言切換、不連回成員頁
 
 ### 研究團隊：成員
 
@@ -512,7 +512,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 ### 填寫格式
 
 - 日期：`2025-04-15`；年月：`2025-08`
-- 多個值：半形逗號分隔、不加空格（例如 `hci,healthcare`）
+- 多個值：半形逗號分隔、不加空格（例如 `hci,healthcare`）；唯一例外是 undergrad_projects 的 `members`（成員姓名），半形逗號、全形逗號、頓號都可以
 - 勾選欄位：試算表中為核取方塊（TRUE／FALSE），JSON 中為布林值
 - 資料關聯：`projects.member_ids → members.id`、`projects.area`／`publications.area → research.id`、`columns.author_ids → members.id`
 - id 上架後不可修改（網址與資料關聯都靠它）

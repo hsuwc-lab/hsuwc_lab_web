@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import NewsRow from '../components/NewsRow.vue'
-import { getSetting, getUndergradAwards, getUndergradProjectGroups, pick, splitList } from '../utils/content.js'
+import { getSetting, getUndergradAwards, getUndergradProjectGroups, pick } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 
@@ -14,8 +14,15 @@ const email = computed(() => getSetting('email', locale.value))
 const awards = getUndergradAwards()
 const groups = getUndergradProjectGroups()
 
-// 成員姓名是半形逗號分隔的純文字；中文頁用頓號、英文頁用逗號接起來
-const memberNames = (project) => splitList(project.members).join(locale.value === 'zh' ? '、' : ', ')
+// 成員姓名是純文字，半形逗號、全形逗號、頓號都可以當分隔符號。
+// 這一欄刻意比 area、member_ids 等代碼欄位（共用的 splitList，只認半形逗號）寬鬆：
+// 填的是中文姓名，打頓號最自然，不該因為分隔符號不同就整串黏在一起。
+// 拆開後去掉前後空白與空項目，再依語言接起來：中文頁用頓號、英文頁用逗號
+const memberNames = (project) => String(project.members ?? '')
+  .split(/[,，、]/)
+  .map((name) => name.trim())
+  .filter(Boolean)
+  .join(locale.value === 'zh' ? '、' : ', ')
 </script>
 
 <template>
