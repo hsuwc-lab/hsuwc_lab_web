@@ -526,7 +526,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | members | `m-入學年-姓-名拼音-學位`（學位同 `degree`） | `m-2022-li-muheng-phd` | 學生手填 |
 | projects | `p-起始年月-英文名稱頭字母縮寫`（撞名加數字） | `p-202508-pt` | 學生手填 |
 | news | `n-年月日-流水號` | `n-20261117-1` | 學生手填 |
-| undergrad_projects | `u-年份-英文縮寫`（撞名加數字） | `u-2025-labor` | 學生手填 |
+| undergrad_projects | `u-年份-流水號` | `u-2025-1` | 學生手填 |
 | columns | `c-送出日期-時間` | `c-20250501-0930` | **自動**：Apps Script 於表單送出時寫入一次 |
 | publications | `pub-送出日期-時間` | `pub-20250501-0930` | **自動**：同上 |
 
