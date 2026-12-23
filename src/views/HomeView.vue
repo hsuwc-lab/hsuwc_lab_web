@@ -5,7 +5,7 @@ import HomeResearch from '../components/home/HomeResearch.vue'
 import HomeHonors from '../components/home/HomeHonors.vue'
 import HomeTeam from '../components/home/HomeTeam.vue'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
-import { COLLAPSE_QUERY, collapseDistance } from '../utils/homeCollapse.js'
+import { COLLAPSE_QUERY, collapseDistance, collapsedTop, navHeight } from '../utils/homeCollapse.js'
 import { startHomeSnap } from '../utils/homeSnap.js'
 
 // 收合進度超過這個值時，標語、職稱、照片與往下箭頭改為不可點擊（和 HomeHero 淡出結束的時間點相同）
@@ -33,21 +33,9 @@ function measure() {
 
   const el = stage.value
   if (!el) return
-  if (!media.matches) {
-    el.style.removeProperty('--head-shift')
-    return
-  }
-  const hero = el.querySelector('.hero')
-  const head = el.querySelector('.hero-head')
-  const stickyTop = parseFloat(getComputedStyle(hero).top) || 0
-
-  // 姓名與職稱要移動多少：收合後的中心點落在上方 1/3 的正中央（Hero 頂端往下 1/6 個畫面）
-  // 標語、職稱的行數不固定，Hero 內容又是上下置中，姓名的起始位置只能實際量；offsetTop 不受 transform 影響，量到的是收合前的位置
-  let headTop = 0
-  for (let node = head; node && node !== hero; node = node.offsetParent) headTop += node.offsetTop
-  const headCenter = headTop + head.offsetHeight / 2
-  const viewHeight = window.innerHeight - stickyTop
-  el.style.setProperty('--head-shift', `${(viewHeight / 6 - headCenter).toFixed(1)}px`)
+  measureName()
+  if (!media.matches) return
+  const stickyTop = parseFloat(getComputedStyle(el.querySelector('.hero')).top) || 0
 
   if (needsFallback) {
     start = el.getBoundingClientRect().top + window.scrollY - stickyTop
@@ -71,6 +59,75 @@ function onScroll() {
   if (!frame) frame = requestAnimationFrame(update)
 }
 
+// ===== 收合時教授姓名從 Hero 移到完整介紹的標題位置 =====
+// Hero 黏在畫面上、完整介紹從下方蓋上來，Hero 裡的姓名一定會被蓋掉，所以由完整介紹標題那一份（.profile-name）接手：
+// 收合一開始，它被放大、移到 Hero 姓名的位置疊在上面（Hero 那份改為透明）；
+// 往下捲時一路縮回原本大小、移回標題位置；完整介紹蓋滿畫面時剛好歸位（transform 歸零），之後跟著內容一起捲動
+// 只寫 transform，捲動時不會觸發重排；位置在 measureName 量好，捲動時不讀版面
+let nameFrame = 0
+let fly = null   // { from, to, scale, start, distance }：量測結果；收合效果沒啟用時是 null
+
+// 元素相對某個祖先的位置（offsetTop／offsetLeft 不受 transform 影響，量到的是原本的位置）
+function offsetWithin(node, ancestor) {
+  let top = 0
+  let left = 0
+  for (let n = node; n && n !== ancestor; n = n.offsetParent) {
+    top += n.offsetTop
+    left += n.offsetLeft
+  }
+  return { top, left }
+}
+
+function measureName() {
+  const el = stage.value
+  const copy = document.querySelector('#profile .profile-name')
+  if (!el || !copy) return
+  if (!media.matches) {
+    fly = null
+    el.removeAttribute('data-name-fly')
+    copy.style.removeProperty('transform')
+    return
+  }
+  const hero = el.querySelector('.hero')
+  const head = el.querySelector('.hero-head')
+  const profile = document.getElementById('profile')
+  const stickyTop = parseFloat(getComputedStyle(hero).top) || 0
+  // 起點：Hero 姓名在畫面上的位置（Hero 黏在導覽列下方，位置固定）
+  const heroPos = offsetWithin(head, hero)
+  // 終點：完整介紹蓋滿畫面時（頂端對齊導覽列下緣），標題那一份在畫面上的位置
+  const copyPos = offsetWithin(copy, profile)
+  const start = el.getBoundingClientRect().top + window.scrollY - stickyTop
+  fly = {
+    from: { top: stickyTop + heroPos.top, left: heroPos.left },
+    to: { top: navHeight() + copyPos.top, left: copyPos.left },
+    // 兩份用同一個元件、只差 --pname-k，高度比就是放大倍率
+    scale: head.offsetHeight / Math.max(1, copy.offsetHeight),
+    start,
+    distance: Math.max(1, collapsedTop() - start),
+  }
+  el.setAttribute('data-name-fly', '')
+  updateName()
+}
+
+function updateName() {
+  nameFrame = 0
+  const copy = document.querySelector('#profile .profile-name')
+  if (!fly || !copy) return
+  const scrolled = window.scrollY - fly.start
+  const p = Math.min(1, Math.max(0, scrolled / fly.distance))
+  if (p >= 1) return copy.style.removeProperty('transform')
+  const e = p * p * (3 - 2 * p)   // 前後放慢、中間較快，起步與歸位都比較柔和
+  // 標題那一份「原本」在畫面上的位置：完整介紹還沒蓋滿時，它在終點下方「還沒捲完的距離」
+  const naturalTop = fly.to.top + (fly.distance - scrolled)
+  const top = fly.from.top + (fly.to.top - fly.from.top) * e
+  const left = fly.from.left + (fly.to.left - fly.from.left) * e
+  const scale = fly.scale + (1 - fly.scale) * e
+  copy.style.transform = `translate(${(left - fly.to.left).toFixed(1)}px, ${(top - naturalTop).toFixed(1)}px) scale(${scale.toFixed(4)})`
+}
+function onNameScroll() {
+  if (!nameFrame) nameFrame = requestAnimationFrame(updateName)
+}
+
 // Footer 浮動上升（樣式在 base.css 第 11 節）：Footer 整個進入畫面時加上 is-risen，完全離開畫面時拿掉
 // 用 offsetTop 判斷（不受 transform 影響），Footer 往下移的 24px 不會干擾判斷
 let footerFrame = 0
@@ -92,16 +149,17 @@ onMounted(() => {
 
   media = window.matchMedia(COLLAPSE_QUERY)
   media.addEventListener('change', measure)
-  // 視窗大小、語言切換造成高度改變時，重新量測；Hero 內容上下置中，右欄（姓名、標語、簡介）高度改變、
-  // 字體載入後換字也會改變姓名的起始位置
+  // 視窗大小、語言切換造成高度改變時，重新量測；字體載入後換字也會改變兩份姓名的大小與位置
   observer = new ResizeObserver(measure)
   observer.observe(stage.value)
-  observer.observe(stage.value.querySelector('.hero-intro'))
+  observer.observe(stage.value.querySelector('.hero-head'))
+  observer.observe(document.querySelector('#profile .profile-name'))
   const footer = document.querySelector('.footer')
   if (footer) observer.observe(footer)
 
   if (needsFallback) window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('scroll', onFooterScroll, { passive: true })
+  window.addEventListener('scroll', onNameScroll, { passive: true })
   media.addEventListener('change', updateFooter)
   updateFooter()   // 直接開啟停在頁面底部的網址（例如上一頁回來）時，Footer 要立刻顯示
   // 依捲動方向對齊停靠點；啟用條件（COLLAPSE_QUERY）由 homeSnap 自己在每次處理時檢查，視窗縮放後會自動停用或恢復
@@ -114,6 +172,8 @@ onBeforeUnmount(() => {
   media?.removeEventListener('change', measure)
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('scroll', onFooterScroll)
+  window.removeEventListener('scroll', onNameScroll)
+  cancelAnimationFrame(nameFrame)
   media?.removeEventListener('change', updateFooter)
   cancelAnimationFrame(footerFrame)
   document.querySelector('.footer')?.classList.remove('is-risen')   // 離開首頁：Footer 回到一般樣式

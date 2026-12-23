@@ -3,15 +3,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getProfessor, getProfessorRow, getProfessorSection, pick } from '../../utils/content.js'
 import ScrollHint from './ScrollHint.vue'
+import ProfessorName from './ProfessorName.vue'
 
 const { locale } = useI18n()
 const base = import.meta.env.BASE_URL
 
-// 姓名固定中英文都顯示、不隨語言切換，所以不用 computed；沒有英文名就只顯示中文
+// 照片的 alt：中英文姓名（姓名本身由 ProfessorName.vue 顯示）
 const nameRow = getProfessorRow('name')
-const nameZh = nameRow?.text_zh || ''
-const nameEn = nameRow?.text_en || ''
-const fullName = [nameZh, nameEn].filter(Boolean).join(' ')
+const fullName = [nameRow?.text_zh, nameRow?.text_en].filter(Boolean).join(' ')
 
 // 【暫時】試算表還沒有 tagline 這一列時用的假資料，讓維護者先看到版面
 // 只在「整列不存在」時使用；試算表加上這一列並同步後就以試算表為準（空白就不顯示）
@@ -30,11 +29,6 @@ const taglineParts = computed(() => {
   return text.split(/(?<=，)|(?<=,)\s+/).filter(Boolean)
     .map((part, index, parts) => ({ text: part, space: index > 0 && parts[index - 1].endsWith(',') }))
 })
-// 職稱（title）放在姓名同一行：「教授 許文錦」「Prof. Wen-Chin Hsu」；和姓名一樣中英文都顯示、不隨語言切換
-const titleRow = getProfessorRow('title')
-const titleZh = titleRow?.text_zh || ''
-const titleEn = titleRow?.text_en || ''
-
 // 多個職稱（roles，例如「教授｜研究中心主任」）：title 已經在姓名行，只有試算表填了 roles 才另外列出
 const roles = computed(() =>
   getProfessor('roles', locale.value).split(/[｜|]/).map((part) => part.trim()).filter(Boolean),
@@ -48,24 +42,15 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 <template>
   <section class="hero full-screen">
     <div class="container hero-inner">
-      <!-- 左欄：教授照片 -->
-      <div class="hero-photo-col hero-fade">
-        <img v-if="photo" :src="`${base}images/professor/${photo}`" :alt="fullName" class="hero-photo" />
-        <div v-else class="hero-photo hero-photo-empty" aria-hidden="true"></div>
-      </div>
-
-      <!-- 右欄：職稱＋姓名 → 標語 → 簡介；左側細線在收合時淡出（見樣式的 ::before） -->
-      <div class="hero-intro">
-        <!-- 收合時只有這一塊（職稱＋中英文姓名）跟著移動與縮小，其他內容淡出 -->
+      <!-- 左欄：照片在上、職稱＋姓名在下 -->
+      <div class="hero-main">
+        <div class="hero-photo-col hero-fade">
+          <img v-if="photo" :src="`${base}images/professor/${photo}`" :alt="fullName" class="hero-photo" />
+          <div v-else class="hero-photo hero-photo-empty" aria-hidden="true"></div>
+        </div>
+        <!-- 電腦版收合時，這裡的姓名由完整介紹標題那一份接手（見 HomeView.vue 的 updateName），本身改為透明 -->
         <div class="hero-head">
-          <h1 class="hero-name">
-            <span class="hero-name-zh" lang="zh-Hant">
-              <span v-if="titleZh" class="hero-title">{{ titleZh }}</span>{{ nameZh }}
-            </span>
-            <span v-if="nameEn" class="hero-name-en" lang="en">
-              <span v-if="titleEn" class="hero-title">{{ titleEn }}</span>{{ nameEn }}
-            </span>
-          </h1>
+          <ProfessorName tag="h1" />
         </div>
         <!-- 職稱：外層 overflow: hidden 用來藏起每行最前面的分隔線（見下方樣式） -->
         <div v-if="roles.length" class="hero-roles hero-fade">
@@ -73,10 +58,14 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
             <li v-for="role in roles" :key="role">{{ role }}</li>
           </ul>
         </div>
-        <p v-if="taglineParts.length" class="hero-tagline hero-fade">
+      </div>
+
+      <!-- 右欄：標語＋簡介 -->
+      <div v-if="taglineParts.length || bio.length" class="hero-intro hero-fade">
+        <p v-if="taglineParts.length" class="hero-tagline">
           <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
         </p>
-        <p v-for="(item, index) in bio" :key="index" class="hero-bio hero-fade">{{ item.text }}</p>
+        <p v-for="(item, index) in bio" :key="index" class="hero-bio">{{ item.text }}</p>
       </div>
     </div>
     <!-- 包一層 hero-fade：收合時跟著淡出並設為 hidden，鍵盤不會停在被蓋住的箭頭上 -->
@@ -89,8 +78,7 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 <style scoped>
 .hero { background: var(--color-bg-soft); border-bottom: 1px solid var(--color-rule); }
 
-/* 兩欄：左欄照片（依照片寬度）、右欄職稱＋姓名 → 標語 → 簡介（限制寬度），上下置中
-   照片與姓名是主角：照片大、姓名是整頁最大的字；標語與簡介字較小 */
+/* 兩欄：左欄照片＋姓名是主角（依內容寬度，照片與姓名都比右欄的字大）、右欄標語＋簡介是輔助（限制寬度），上下置中 */
 .hero-inner {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -100,36 +88,22 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
   padding-bottom: calc(56px * var(--home-scale));
 }
 
-/* 照片：直式 4:5
-   寬度取 340px 和「畫面高度扣掉導覽列的 60%」較小者，矮螢幕時照片不會高過一個畫面 */
-.hero-photo-col { width: min(calc(340px * var(--home-scale)), calc((100vh - var(--nav-height)) * 0.6)); }
+/* 照片：直式 4:5，放在姓名上方
+   寬度取 300px 和「畫面高度扣掉導覽列的 42%」較小者，矮螢幕時照片＋姓名仍放得進一個畫面 */
+.hero-photo-col {
+  width: min(calc(300px * var(--home-scale)), calc((100vh - var(--nav-height)) * 0.42));
+  margin-bottom: calc(28px * var(--home-scale));
+}
 .hero-photo { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
 .hero-photo-empty { background: var(--color-blue-soft); border: 1px solid var(--color-rule); }
 
-/* 姓名：中文一行、英文一行，都是粗體；職稱（教授／Prof.）放在姓名前面、同一行，字較小 */
-.hero-name { font-family: var(--font-hero); font-weight: 700; line-height: 1.2; }   /* 思源宋體只用在姓名與標語 */
-.hero-name-zh {
-  display: block;
-  font-size: calc(clamp(2.8rem, 5.2vw, 4.4rem) * var(--home-scale));
-  letter-spacing: 0.06em;
-  color: var(--color-navy);
-}
-.hero-name-en {
-  display: block;
-  margin-top: calc(12px * var(--home-scale));
-  font-size: calc(clamp(1.2rem, 1.9vw, 1.5rem) * var(--home-scale));
-  color: var(--color-text-muted);
-}
-.hero-title { margin-right: 0.4em; font-weight: 500; letter-spacing: 0.04em; color: var(--color-text-muted); }
-.hero-name-zh .hero-title { font-size: 0.5em; }
+/* 姓名寬度依內容（收合動畫量測姓名的大小時要用） */
+.hero-head { width: fit-content; }
 
-/* 右欄：左邊一條細線和照片分開
-   細線畫在 ::before：收合時姓名留著、細線要跟著標語與簡介淡出，不能用 border（會跟著整欄留下來） */
-.hero-intro { position: relative; max-width: 34em; padding-left: calc(40px * var(--home-scale)); }
-.hero-intro::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; border-left: 1px solid var(--color-rule); }
-.hero-head + .hero-tagline, .hero-roles + .hero-tagline { margin-top: calc(32px * var(--home-scale)); }
+/* 右欄：左邊一條細線和姓名欄分開 */
+.hero-intro { max-width: 34em; padding-left: calc(40px * var(--home-scale)); border-left: 1px solid var(--color-rule); }
 
-/* 標語：姓名下方的標題，比姓名小 */
+/* 標語：右欄的標題，比姓名小 */
 .hero-tagline {
   font-family: var(--font-hero);
   font-size: calc(clamp(1.3rem, 2vw, 1.75rem) * var(--home-scale));
@@ -152,8 +126,8 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
   color: var(--color-text-muted);
 }
 .hero-bio + .hero-bio { margin-top: 12px; }
+.hero-bio:first-child { margin-top: 0; }   /* 沒有標語時 */
 .hero-tagline + .hero-bio { margin-top: calc(28px * var(--home-scale)); }
-.hero-head + .hero-bio, .hero-roles + .hero-bio { margin-top: calc(28px * var(--home-scale)); }   /* 沒有標語時 */
 
 /* 職稱（只有試算表填了 roles 才顯示）：黑體，項目之間細直線
    每項的直線畫在左邊，再把整串往左移「直線＋左內距」並由外層裁掉，
@@ -186,18 +160,12 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
     border-bottom: 0;          /* 分隔線改由完整介紹上緣提供，避免兩條線疊在一起 */
   }
 
-  /* 中英文姓名：中心點移到上方 1/3 的正中央，並縮小到 60%
-     --head-shift 由 HomeView 量測（Hero 內容上下置中，姓名的起始位置要看照片高度與右欄有幾行，CSS 算不出來）；
-     量到之前先用「從畫面中央移到 1/6 處」的距離代替 */
-  .hero-head {
-    transform-origin: left center;
-    transform:
-      translateY(calc(var(--progress) * var(--head-shift, (var(--nav-height) - 100vh) / 3)))
-      scale(calc(1 - 0.4 * var(--progress)));
-  }
+  /* 職稱＋姓名：收合時由完整介紹標題那一份（疊在這裡、一樣大）接手，一路縮小、移到完整介紹的標題位置
+     （HomeView.vue 的 updateName）；接手後這裡的姓名改為透明，但保留在原位與無障礙樹裡（h1） */
+  .home-stage[data-name-fly] .hero-head { opacity: 0; }
 
-  /* 照片、標語、簡介、職稱列、往下箭頭與右欄的細線：在前 40% 的進度內淡出 */
-  .hero-fade, .hero-intro::before { opacity: max(0, 1 - 2.5 * var(--progress)); }
+  /* 照片、標語、簡介、職稱列、往下箭頭：在前 40% 的進度內淡出 */
+  .hero-fade { opacity: max(0, 1 - 2.5 * var(--progress)); }
   .hero-photo-col { transform: translateY(calc(var(--progress) * -24px)); }
 
   /* 淡出後設為 hidden，滑鼠點不到、鍵盤 Tab 也不會停在看不見的元素上
@@ -224,8 +192,7 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 /* 720px 以下：上下排列，依序為照片、姓名、標語、簡介 */
 @media (max-width: 720px) {
   .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 40px; padding-bottom: 48px; }
-  .hero-photo-col { width: min(200px, 50vw); }
-  .hero-intro { padding-left: 0; }
-  .hero-intro::before { display: none; }
+  .hero-photo-col { width: min(200px, 50vw); margin-bottom: 20px; }
+  .hero-intro { padding-left: 0; border-left: 0; }
 }
 </style>

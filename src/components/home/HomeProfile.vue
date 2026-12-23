@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { getProfessorSection, getSetting } from '../../utils/content.js'
 import CopyButton from '../CopyButton.vue'
 import ScrollHint from './ScrollHint.vue'
+import ProfessorName from './ProfessorName.vue'
 
 const { t, locale } = useI18n()
 
@@ -66,8 +67,13 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
 <template>
   <section id="profile" class="section profile">
     <div class="container">
-      <p class="eyebrow">Profile</p>
-      <h2 class="section-title">{{ t('home.profile') }}</h2>
+      <p class="eyebrow profile-eyebrow">Profile</p>
+      <h2 class="section-title profile-title">{{ t('home.profile') }}</h2>
+      <!-- 電腦版收合動畫啟用時，標題改成教授姓名：Hero 的姓名一路縮小移到這裡（HomeView.vue 的 updateName）
+           這一份只是視覺（aria-hidden），姓名的 h1 在 Hero；「教授介紹」改為只給螢幕閱讀器 -->
+      <div class="profile-name" aria-hidden="true">
+        <ProfessorName />
+      </div>
 
       <div v-if="hasMain || hasContact" class="profile-grid" :class="{ 'is-single': !hasMain || !hasContact }">
         <!-- 左欄：主要內容 -->
@@ -152,6 +158,13 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
 </template>
 
 <style scoped>
+/* 底色和 Hero 相同（淺藍灰），兩頁看起來是同一張紙 */
+.profile { background: var(--color-bg-soft); }
+
+/* 標題位置的教授姓名：平常不顯示，只有收合動畫啟用時取代「Profile／教授介紹」
+   --pname-k 是相對 Hero 姓名的大小；寬度依內容，transform 以左上角為準（動畫要和 Hero 的姓名對齊） */
+.profile-name { display: none; --pname-k: 0.5; width: fit-content; transform-origin: 0 0; }
+
 /* 兩欄：左欄主要內容較寬、右欄聯絡資訊；上方一條深藍粗線 */
 .profile-grid {
   display: grid;
@@ -197,10 +210,10 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
   border-radius: var(--radius);
 }
 
-/* 聯絡資訊：淺底區塊，和其他內容明顯分開 */
+/* 聯絡資訊：完整介紹的底色和 Hero 一樣是淺藍灰，這裡用白底和其他內容分開 */
 .contact {
   padding: calc(22px * var(--home-scale)) calc(24px * var(--home-scale));
-  background: var(--color-bg-soft);
+  background: var(--color-bg);
   border-top: 2px solid var(--color-blue);
   border-radius: 0 0 var(--radius) var(--radius);
 }
@@ -232,10 +245,21 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
     min-height: calc(100vh - var(--nav-height));
     padding-top: 40px;
     padding-bottom: 56px;                    /* 下內距要放得下往下箭頭 */
-    background: var(--color-bg);             /* 不透明，才蓋得住 Hero */
-    border-top: 1px solid var(--color-rule);
+    /* 底色和 Hero 相同、不加上緣分隔線：蓋上來時看不出交界，姓名移動時不會被切成兩半 */
+    background: var(--color-bg-soft);        /* 不透明，才蓋得住 Hero */
   }
   .profile > .container { width: 100%; }
+  .profile-name { display: block; }
+  .profile-eyebrow { display: none; }
+  /* 「教授介紹」只給螢幕閱讀器（畫面上由姓名取代），區塊仍有標題 */
+  .profile-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 /* 矮螢幕（例如 1280×720 的筆電）：縮小標題與間距，讓目前的資料量放得進一個畫面 */
 @media (min-width: 961px) and (min-height: 640px) and (max-height: 800px) and (prefers-reduced-motion: no-preference) {

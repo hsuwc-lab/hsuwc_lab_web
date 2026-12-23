@@ -73,7 +73,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 - 部署：**GitHub Pages**，由 GitHub Actions 建置部署（`.github/workflows/deploy.yml`，不用手動部署）
 - Router 使用 history 模式，建置後複製 `index.html` 為 `404.html` 當 SPA fallback，讓重新整理與直接連結內頁不會 404
 - 套件版本鎖定（`package-lock.json`，安裝用 `npm ci`）、Actions 內固定 Node 22、依賴越少越好
-- 字體：`@fontsource/noto-serif-tc`（思源宋體，版本固定 5.3.2，只用 500、700 字重），由 Vite 打包隨網站部署，只用在首頁 Hero 的教授姓名與標語（見「字體」）
+- 字體：`@fontsource/noto-serif-tc`（思源宋體，版本固定 5.3.2，只用 500、700 字重），由 Vite 打包隨網站部署，只用在首頁的教授姓名（Hero 與完整介紹的標題）與標語（見「字體」）
 - QR code：`qrcode-generator`（版本固定 2.0.4，維護者已同意），只在分享列按下「QR code」時動態 import，不影響第一次載入
 
 ## 專案目錄
@@ -81,7 +81,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 ```
 src/
 ├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、ThemeToggle…）
-│   ├── home/     首頁各區塊（HomeHero、HomeProfile、HomeResearch、HomeHonors、HomeTeam、ScrollHint）
+│   ├── home/     首頁各區塊（HomeHero、HomeProfile、HomeResearch、HomeHonors、HomeTeam、ScrollHint、ProfessorName）
 │   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、下拉選單（ResearchFilters）、合作主題左欄（CollabFilter）與標籤（CollabTags）
 ├── layouts/      MainLayout（導覽列＋Footer）
 ├── views/        各路由頁面（IntroView 為全螢幕，不用 MainLayout）
@@ -198,29 +198,34 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 放照片、職稱＋姓名、標語與簡介；學歷、經歷等放在 ②，學術連結在研究成果頁。以下尺寸都乘上 `--home-scale`。
 
 - 淺藍灰底（`--color-bg-soft`），底部細分隔線；電腦版佔滿一個畫面，內容上下置中
-- 721px 以上兩欄：左欄照片（依照片寬度）、右欄職稱＋姓名 → 標語 → 簡介（最寬 34em），欄距 72px，上下置中；右欄左側一條細線（`--color-rule`，畫在 `.hero-intro::before`，收合時跟著淡出）和照片分開
+- 721px 以上兩欄：左欄照片＋職稱＋姓名（依內容寬度）、右欄標語＋簡介（最寬 34em），欄距 72px，上下置中；右欄左側一條細線（`--color-rule`）和左欄分開
 - **照片與姓名是主角**：照片大、姓名是整頁最大的字；標語與簡介字較小
-- 左欄：教授照片（`photo`）：寬度 `min(340px, (100vh - var(--nav-height)) * 0.6)`，直式 4:5、圓角 4px；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
-- 右欄由上而下：
-  - h1 職稱＋姓名（professor 基本資料 `title`、`name`）：「教授 許文錦」一行、「Prof. Wen-Chin Hsu」在下一行，**不隨語言切換**（職稱也是中英文各放在自己那一行）；姓名粗體 700，職稱字重 500、`--color-text-muted`，在姓名前面同一行。沒有英文名就只顯示中文那行。中文加 `lang="zh-Hant"`，英文加 `lang="en"`
+- 左欄由上而下：
+  - 教授照片（`photo`）：寬度 `min(300px, (100vh - var(--nav-height)) * 0.42)`，直式 4:5、圓角 4px，下距 28px；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
+  - h1 職稱＋姓名（共用元件 `ProfessorName.vue`，professor 基本資料 `title`、`name`）：「教授 許文錦」一行、「Prof. Wen-Chin Hsu」在下一行，**不隨語言切換**（職稱也是中英文各放在自己那一行）；姓名粗體 700，職稱字重 500、`--color-text-muted`，在姓名前面同一行。沒有英文名就只顯示中文那行。中文加 `lang="zh-Hant"`，英文加 `lang="en"`
     - 中文：`clamp(2.8rem, 5.2vw, 4.4rem)`，字距 0.06em，`--color-navy`；職稱為姓名的 0.5 倍大
     - 英文：上距 12px，`clamp(1.2rem, 1.9vw, 1.5rem)`，`--color-text-muted`
+    - 所有尺寸都乘上 `--pname-k`（Hero 為 1），完整介紹標題那一份用較小的倍率，比例完全相同，收合動畫才對得齊
   - 多個職稱（`roles`，以全形直線「｜」分隔，也接受半形「|」）：**只有試算表填了 `roles` 才顯示**（`title` 已在姓名行）；依語言，上距 20px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
-  - 標語（`tagline`）：上距 32px，依語言，空白時不顯示。`clamp(1.3rem, 2vw, 1.75rem)`，字重 500，行高 1.45，`--font-hero`（中文為思源宋體），`--color-navy`。721px 以上放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）。**暫時**：試算表還沒有 `tagline` 列時，`HomeHero.vue` 先顯示寫在程式裡的假資料（`TAGLINE_PLACEHOLDER`，只在整列不存在時使用）；試算表加上這一列並同步後，要刪掉這段假資料
+- 右欄由上而下：
+  - 標語（`tagline`）：依語言，空白時不顯示。`clamp(1.3rem, 2vw, 1.75rem)`，字重 500，行高 1.45，`--font-hero`（中文為思源宋體），`--color-navy`。721px 以上放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）。**暫時**：試算表還沒有 `tagline` 列時，`HomeHero.vue` 先顯示寫在程式裡的假資料（`TAGLINE_PLACEHOLDER`，只在整列不存在時使用）；試算表加上這一列並同步後，要刪掉這段假資料
   - 簡介（professor「簡介」，可多段）：較小字，上距 28px，0.98rem，行高 1.85，`--font-sans`，`--color-text-muted`。Hero 佔一個畫面且黏在導覽列下方，**簡介請保持簡短**：約 70 字的中文（英文約 40 字）實測在 1024×640 以上都放得進一個畫面（中文 3 行、英文 4 行），再長可能超出畫面
 - 960px 以下欄距縮小；720px 以下上下排列，依序為照片（寬 `min(200px, 50vw)`）、職稱＋姓名、標語、簡介，右欄不加左側細線
-- 收合時移動的是 `.hero-head`（職稱＋姓名），照片、標語、簡介、職稱列淡出（見「首頁捲動」）
+- 收合時照片、標語、簡介、職稱列淡出，職稱＋姓名由 ② 標題那一份接手、移到 ② 的標題位置（見「首頁捲動」）
 - 底部有往下箭頭（`ScrollHint`），點擊捲到收合完成的位置（見「首頁捲動」）
 
 ### ② 完整介紹（`HomeProfile.vue`，section id 為 `profile`）
 
-- 小標籤 Profile，區塊標題 h2「教授介紹」／「About the Professor」
+- 底色和 Hero 相同（`--color-bg-soft`），兩頁看起來是同一張紙
+- 標題：
+  - 收合動畫啟用時：**教授職稱＋姓名**（`ProfessorName.vue`，`--pname-k: 0.5`，`aria-hidden`，只是視覺）取代「Profile／教授介紹」；Hero 的姓名收合時移到這裡（見「首頁捲動」）。h2「教授介紹」／「About the Professor」仍在，只給螢幕閱讀器
+  - 其他情況（手機、小視窗、減少動態效果）：小標籤 Profile＋區塊標題 h2「教授介紹」／「About the Professor」，不顯示姓名那一份
 - 內容：學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊（教授的聯絡資訊＋settings `address`）
 - 照片、職稱、姓名、標語、簡介已在 ①，這裡不重複
 - 目標：整段介紹放進一個畫面，重點清楚（收合效果啟用時佔滿一個畫面，內容較多時自動長高，不截斷、不收起）
 - 上方一條深藍粗線，下面分左右兩欄（左約 2/3、右約 1/3）；960px 以下改為上下排列（聯絡資訊在主要內容下方）
   - 左欄：學歷 → 經歷 → 研究專長（細框標籤）→ 開設課程 → 學術服務
-  - 右欄：**聯絡資訊**獨立成淺底區塊（`--color-bg-soft`、上緣輔助藍粗線）
+  - 右欄：**聯絡資訊**獨立成白底區塊（`--color-bg`、上緣輔助藍粗線；完整介紹本身是淺藍灰底）
 - 每一項的名稱是小型藍色大寫標籤（h3）；同一項目內的細項只用間距分開，**不加分隔線**
 - 聯絡資訊區塊依序為：教授的聯絡資訊、Office Hours、地址（settings `address`）
   - 有 `map_url` 時，地址旁邊放地圖圖示連結（細線定位圖示、輔助藍，同複製按鈕的大小；`aria-label`／`title` 為「在 Google 地圖開啟」，新分頁開啟），不放文字連結
@@ -332,10 +337,14 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 **Hero 收合動畫**（另外還要 `prefers-reduced-motion: no-preference`；條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，和各元件的 media query 一致）
 
-- `.home-stage` 包住 ① 與 ②；Hero 佔滿一個畫面並黏在導覽列下方，② 從下方蓋上來（`position: relative`、`z-index: 1`、不透明背景、上緣細分隔線、最少一個畫面高）
+- `.home-stage` 包住 ① 與 ②；Hero 佔滿一個畫面並黏在導覽列下方，② 從下方蓋上來（`position: relative`、`z-index: 1`、和 Hero 同色的不透明背景、不加上緣分隔線、最少一個畫面高）
 - 收合距離固定為 `calc((100vh - var(--nav-height)) * 2 / 3)`，**不用整個舞台的高度**（完整介紹越長動畫會越慢）。CSS 用 `animation-range: contain 0% contain <收合距離>`；不支援 scroll-driven animations 的瀏覽器由 `HomeView.vue` 的 JS 備援用同一個距離計算 `--progress`
-- 收合時只有職稱＋中英文姓名（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央；收合動畫結束後 ② 繼續上升，最後蓋住整個 Hero（包括姓名），停在 ② 頂端對齊導覽列下緣；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（Hero 內容上下置中，姓名的起始位置要看照片大小與職稱有幾行，CSS 算不出來）
-- 照片、標語、簡介、職稱列、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
+- **職稱＋姓名移到 ② 的標題位置**（`HomeView.vue` 的 `measureName`／`updateName`）：Hero 黏在畫面上、② 蓋上來，Hero 裡的姓名一定會被蓋掉，所以由 ② 標題那一份（`.profile-name`）接手
+  - 收合一開始，② 那一份被放大、移到 Hero 姓名的位置疊在上面，Hero 那一份改為透明（`.home-stage[data-name-fly]`，仍是 h1、留在無障礙樹裡）
+  - 往下捲時，它一路縮回原本大小、移回 ② 的標題位置（前後放慢的 smoothstep）；② 蓋滿畫面（收合完成）時剛好歸位、transform 歸零，之後跟著 ② 一起捲動
+  - 只寫 transform；起點、終點、放大倍率在 `measureName` 量好（視窗大小、字體載入改變時重新量），捲動時不讀版面
+  - 兩份用同一個元件、只差 `--pname-k`，比例完全相同；改姓名樣式時改 `ProfessorName.vue`，不要只改其中一份
+- 照片、標語、簡介、職稱列、往下箭頭在收合距離（`--progress`）的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
 - 開啟「減少動態效果」或螢幕太小時不收合，Hero 內容全部正常顯示
 
 **捲到區塊（`router/index.js` 的 `scrollBehavior`）**
@@ -589,7 +598,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 
 ### 字體（寫在 `src/styles/tokens.css`）
 
-**不連外部字體網站；思源宋體只用在首頁 Hero 的教授姓名與標語，其他標題（尤其是會不斷增加的內容）一律用系統字體，以控制下載量。**
+**不連外部字體網站；思源宋體只用在首頁的教授姓名與標語，其他標題（尤其是會不斷增加的內容）一律用系統字體，以控制下載量。**
 
 - 思源宋體來自 `@fontsource/noto-serif-tc`（只用 500、700 字重），字體檔由 Vite 打包、和網站一起部署
 - `main.js` 用**動態 import** 載入 `500.css`、`700.css`：兩份 CSS 壓縮後約 116 KB，靜態 import 會拖慢第一次顯示。載入前先用系統字體，載入後換成宋體（`font-display: swap`）
@@ -607,7 +616,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 
 - `--font-sans`：內文、選單、按鈕、表單、首頁 Hero 的職稱
 - `--font-display`：大標題、區塊標題、實驗室名稱、人名（`h1`～`h3` 預設就是它）
-- `--font-hero`：**只用在**首頁 Hero 的教授姓名（700）與標語（500）；不要拿去用在其他地方
+- `--font-hero`：**只用在**首頁的教授姓名（700，Hero 與完整介紹標題共用 `ProfessorName.vue`）與標語（500）；不要拿去用在其他地方
 - 大標題使用細字重（400 以下）；首頁 Hero 姓名例外，用粗體 700；小型英文標籤全大寫、字距加寬、輔助藍色
 
 ### 元件樣式
