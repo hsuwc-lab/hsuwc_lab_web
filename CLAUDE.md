@@ -279,7 +279,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 **版面**（`base.css` 第 11 節，首頁的 `<html>` 加上 class `home-page`；只看寬高，不看減少動態效果）
 
-- ① Hero、③ 研究領域、④ 成就與榮譽、⑤ 訪客導覽＋研究團隊：至少佔滿一個畫面（`100vh - var(--nav-height)`），內容垂直置中，內容比畫面高時自動長高（class `full-screen`）
+- ① Hero、③ 研究領域、④ 成就與榮譽：至少佔滿一個畫面（`100vh - var(--nav-height)`），內容垂直置中，內容比畫面高時自動長高（class `full-screen`）
+- ⑤ 訪客導覽＋研究團隊**和 Footer 合為一頁**：⑤ 的高度至少是一個畫面扣掉 Footer 高度，內容在淺藍底（`--color-bg-soft`）中垂直置中；Footer 高度隨內容與語言改變，由 `HomeView.vue` 量測後寫進 `--home-footer-height`。矮螢幕時 ⑤ 的上下內距縮小（`min(72px, 6vh)`），讓 ⑤＋Footer 放得進一個畫面
 - ② 完整介紹高度依內容
 - ④ 沒有資料時整個不顯示，其他區塊照常運作
 - 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）
@@ -292,8 +293,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   2. 收合完成的位置（Hero 頂端＋收合距離）
   3. ② 的底部對齊畫面底部
   4. ③、④、⑤ 的頂端（④ 不顯示就沒有）
-  5. 頁面最底部（Footer）
-- 自由捲動區（停在哪裡就是哪裡）：從收合完成到 ② 底部對齊畫面底部；③④⑤ 比畫面高時，從它的頂端到底部對齊畫面底部也是自由捲動區，並多一個「底部對齊畫面底部」的停靠點
+  5. 頁面最底部（⑤＋Footer 放得下一個畫面時，和 ⑤ 的頂端是同一個位置）
+- 自由捲動區（停在哪裡就是哪裡）：從收合完成到 ② 底部對齊畫面底部；③④ 比畫面高時，從它的頂端到底部對齊畫面底部也是自由捲動區，並多一個「底部對齊畫面底部」的停靠點；⑤＋Footer 比畫面高時，從 ⑤ 的頂端到頁面最底部是自由捲動區
 - 記錄方向：
   - 滾輪（`wheel`，`passive`，不 `preventDefault`）：`deltaY` 正負；按著 Ctrl（縮放）或以橫向為主時不算
   - 按鍵：ArrowDown、PageDown、Space 往下；ArrowUp、PageUp、Shift＋Space 往上；焦點在輸入框、下拉選單、按鈕、連結或 `ScrollRow` 時不算

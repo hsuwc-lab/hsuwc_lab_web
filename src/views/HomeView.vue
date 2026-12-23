@@ -24,6 +24,10 @@ const needsFallback = !CSS.supports('animation-timeline: view()')
 
 // 量測位置：只在尺寸改變時做，捲動時不讀版面，避免卡頓
 function measure() {
+  // Footer 高度：⑤ 訪客導覽＋研究團隊和 Footer 合為一頁，⑤ 的高度是一個畫面扣掉它（HomeTeam.vue）
+  const footer = document.querySelector('.footer')
+  if (footer) document.documentElement.style.setProperty('--home-footer-height', `${footer.offsetHeight}px`)
+
   const el = stage.value
   if (!el) return
   if (!media.matches) {
@@ -74,6 +78,8 @@ onMounted(() => {
   observer = new ResizeObserver(measure)
   observer.observe(stage.value)
   observer.observe(stage.value.querySelector('.hero-main'))
+  const footer = document.querySelector('.footer')
+  if (footer) observer.observe(footer)
 
   if (needsFallback) window.addEventListener('scroll', onScroll, { passive: true })
   // 依捲動方向對齊停靠點；啟用條件（COLLAPSE_QUERY）由 homeSnap 自己在每次處理時檢查，視窗縮放後會自動停用或恢復
@@ -82,6 +88,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('home-page')
+  document.documentElement.style.removeProperty('--home-footer-height')
   media?.removeEventListener('change', measure)
   window.removeEventListener('scroll', onScroll)
   observer?.disconnect()
