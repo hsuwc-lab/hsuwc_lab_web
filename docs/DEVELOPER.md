@@ -24,9 +24,10 @@ Vite build → GitHub Pages
 ## 目錄
 
 ```
-src/components/  可重複使用的元件
-src/layouts/     IntroLayout（全螢幕）、MainLayout（導覽列＋Footer）
-src/views/       各頁面
+src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow…；home/ 放首頁各區塊）
+src/layouts/     MainLayout（導覽列＋Footer；Intro 是全螢幕，不用 layout）
+src/views/       各頁面（UndergradView 是專題研究頁）
+src/utils/       資料整理函式（content.js：排序、篩選、分組）
 src/router/      路由（語言前綴、Intro 規則）
 src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
@@ -75,6 +76,15 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 `src/locales/zh.json` 與 `en.json` 要**同時**加同一個 key。
 
+## 儲存空間
+
+網站只存壓縮過的照片，但 Google 共用帳號的雲端空間（免費帳號 15 GB，Gmail、雲端硬碟、相簿共用）會被原圖慢慢吃掉。
+
+- **每年檢查一次**：用共用帳號登入 https://one.google.com/storage 看用量
+- **影片不要放雲端**：上傳到 YouTube，專欄文章裡只放連結
+- **照片原圖可以移出雲端**：已經同步到網站的照片，原圖可以從「成員照片」「教授照片」資料夾移走（同步不會因為雲端少了檔案就刪網站上的照片）。建議先另存一份備份；試算表的 `photo` 檔名不要改，否則會被當成新照片而找不到
+- **專欄的 Google 文件要保留**：每次同步都會重新讀文件內容，刪掉的話下次同步後那篇文章的內文會變成空白（只印警告，不會停止同步）
+
 ## 帳號與金鑰
 
 | 東西 | 在哪裡 |
@@ -92,25 +102,33 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 1. 檔案 → 匯入 → 上傳 docs/templates/ 的 CSV →『插入新工作表』→ 分頁名稱改成和檔名一樣。匯入後要依『選項』分頁重新設定下拉選單、id 驗證公式與核取方塊（show、publish）。
 2. 匯入 CSV 後要補回的設定：
 
-先建「選項」分頁（下拉選單都從這裡讀），第一列是標題：
-A 欄 professor_section：基本資料、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊
-B 欄 member_status：current、alumni
-C 欄 degree：phd、ms、exchange、undergrad
-D 欄 project_status：ongoing、completed
-E 欄 news_category：News、Event、Award、Publication
-F 欄 icon：users、chip、heart、chart、book、cart
+先建「選項」分頁（下拉選單都從這裡讀），第一列是欄名，欄位順序不限：
+professor_section：基本資料、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊
+member_status：current、alumni
+degree：phd、ms、exchange、undergrad
+project_status：ongoing、completed
+news_category：News、Event、Award、Publication
+icon：users、chip、heart、chart、book、cart
+award_to：professor、phd、ms、undergrad
 
-各分頁（選取整欄第 2 列以下 → 資料 → 資料驗證，勾「拒絕輸入」）：
-research.icon：下拉選單（範圍）='選項'!$F$2:$F$7
-members.id：自訂公式 =AND(REGEXMATCH(A2, "^m-\d{4}-[a-z]+-[a-z]+[0-9]?-(phd|ms|exchange|undergrad)$"), COUNTIF($A$2:$A$1000, A2) = 1)
-members.status：下拉選單（範圍）='選項'!$B$2:$B$10
-members.degree：下拉選單（範圍）='選項'!$C$2:$C$5
+同步程式靠第一列的欄名找資料，不看欄位位置，所以各分頁（包括「選項」）的欄位順序都可以依直覺調整。
+只有下面的資料驗證是試算表自己的功能，要用欄位字母設定：設定時先找到該欄名目前在哪一欄，再把範圍或公式裡的字母換成那一欄。設定好之後如果調整欄位順序，請打開資料驗證確認範圍仍指向正確的欄。
+
+各分頁（選取該欄第 2 列以下 → 資料 → 資料驗證，勾「拒絕輸入」）：
+research.icon：下拉選單（範圍）→ 選項分頁 icon 欄第 2 列以下
+members.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^m-\d{4}-[a-z]+-[a-z]+[0-9]?-(phd|ms|exchange|undergrad)$"), COUNTIF($A$2:$A$1000, A2) = 1)
+members.status：下拉選單（範圍）→ 選項分頁 member_status 欄第 2 列以下
+members.degree：下拉選單（範圍）→ 選項分頁 degree 欄第 2 列以下
 members.show：插入 → 核取方塊
-projects.id：自訂公式 =AND(REGEXMATCH(A2, "^p-\d{6}-[a-z0-9]+$"), COUNTIF($A$2:$A$1000, A2) = 1)
-projects.status：下拉選單（範圍）='選項'!$D$2:$D$1000
-news.id：自訂公式 =AND(REGEXMATCH(A2, "^n-\d{8}-\d+$"), COUNTIF($A$2:$A$999, A2) = 1)
+projects.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^p-\d{6}-[a-z0-9]+$"), COUNTIF($A$2:$A$1000, A2) = 1)
+projects.status：下拉選單（範圍）→ 選項分頁 project_status 欄第 2 列以下
+news.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^n-\d{8}-\d+$"), COUNTIF($A$2:$A$1000, A2) = 1)
 news.date：日期 → 有效日期
-news.category：下拉選單（範圍）='選項'!$E$2:$E$1000
+news.category：下拉選單（範圍）→ 選項分頁 news_category 欄第 2 列以下
+news.award_to：下拉選單（範圍）→ 選項分頁 award_to 欄第 2 列以下（非獲獎消息留空）
+news.honor：插入 → 核取方塊
+undergrad_projects.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^u-\d{4}-[a-z0-9]+$"), COUNTIF($A$2:$A$1000, A2) = 1)
+undergrad_projects.show：插入 → 核取方塊
 columns.date（教授試算表）：日期 → 有效日期
 columns.publish（教授試算表）：插入 → 核取方塊
 

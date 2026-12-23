@@ -53,6 +53,17 @@ export const TABS = {
     fields: {
       id: 'text', date: 'date', category: 'text', title_zh: 'text', title_en: 'text',
       summary_zh: 'text', summary_en: 'text', link: 'text',
+      award_to: 'text', // 獲獎者身分：professor／phd／ms／undergrad（category 為 Award 時填）
+      honor: 'bool',    // 重要獎項；目前只同步、尚未顯示，留給首頁改版使用
+    },
+  },
+  undergrad_projects: {
+    from: 'student',
+    hasId: true,
+    keep: (row) => row.show, // 沒勾 show 的專題不公開
+    fields: {
+      id: 'text', year: 'number', title_zh: 'text', title_en: 'text', desc_zh: 'text', desc_en: 'text',
+      members: 'text', order: 'number', show: 'bool',
     },
   },
   publications: {
@@ -63,7 +74,7 @@ export const TABS = {
       doi: 'text', url: 'text', author_role: 'text', index: 'text', area: 'text', tags: 'text',
     },
   },
-  
+
   columns: {
     from: 'professor',
     hasId: true,

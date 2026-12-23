@@ -27,6 +27,7 @@ const items = [
       { name: 'publications', label: 'nav.publications' },
     ],
   },
+  { name: 'undergrad', label: 'nav.undergrad' },
   {
     name: 'people',
     label: 'nav.people',
@@ -46,6 +47,7 @@ const SECTION_OF = {
   column: 'professor',
   'column-detail': 'professor',
   publications: 'professor',
+  undergrad: 'undergrad',
   people: 'people',
   theses: 'people',
   projects: 'projects',
@@ -147,8 +149,9 @@ watch(() => route.fullPath, () => {
 }
 .nav-inner { display: flex; align-items: center; gap: 24px; min-height: var(--nav-height); }
 
-/* 品牌區固定寬度，切換語言時選單才不會被推動；放不下時折成兩行 */
-.brand { display: flex; flex: 0 0 260px; flex-direction: column; min-width: 0; line-height: 1.25; text-decoration: none; }
+/* 品牌區固定寬度，切換語言時選單才不會被推動；放不下時折成兩行
+   240px 剛好放得下英文全名副標；再窄英文版會折行，再寬六個選單就放不下 */
+.brand { display: flex; flex: 0 0 240px; flex-direction: column; min-width: 0; line-height: 1.25; text-decoration: none; }
 .brand-name { font-family: var(--font-display); font-size: 1.2rem; color: #fff; }
 .brand-sub { font-size: 0.72rem; color: rgba(255, 255, 255, 0.7); }
 
@@ -157,7 +160,7 @@ watch(() => route.fullPath, () => {
 .menu-item { position: relative; }
 .menu-link {
   display: block;
-  width: 6rem;          /* 每個選單固定寬度，中英文切換時位置不變 */
+  width: 7rem;          /* 每個選單固定寬度，中英文切換時位置不變；要放得下最長的「Undergraduate」 */
   padding: 8px 0;
   text-align: center;
   font-size: 0.95rem;
@@ -193,8 +196,10 @@ watch(() => route.fullPath, () => {
 
 .menu-toggle { display: none; }
 
-/* 960px 以下：收合成選單按鈕 */
-@media (max-width: 960px) {
+/* 1160px 以下：收合成選單按鈕
+   品牌區 240＋選單 6×7rem＋工具列與間距約 1100px，再留一點給 Windows 捲軸與字型差異
+   只有導覽列提早收合，其他區塊仍用 960px 斷點；之後增減選單項目要重新量 */
+@media (max-width: 1160px) {
   .menu-toggle {
     display: grid;
     place-items: center;

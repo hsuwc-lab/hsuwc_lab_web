@@ -9,6 +9,7 @@ import ColumnDetailView from '../views/ColumnDetailView.vue'
 import PublicationsView from '../views/PublicationsView.vue'
 import PeopleView from '../views/PeopleView.vue'
 import ThesesView from '../views/ThesesView.vue'
+import UndergradView from '../views/UndergradView.vue'
 import ProjectsView from '../views/ProjectsView.vue'
 import ProjectDetailView from '../views/ProjectDetailView.vue'
 import NewsView from '../views/NewsView.vue'
@@ -35,6 +36,7 @@ const routes = [
       { path: 'professor/column', name: 'column', component: ColumnView, meta: { titleKey: 'nav.column' } },
       { path: 'professor/column/:id', name: 'column-detail', component: ColumnDetailView, meta: { titleKey: 'nav.column' } },
       { path: 'professor/publications', name: 'publications', component: PublicationsView, meta: { titleKey: 'nav.publications' } },
+      { path: 'undergrad', name: 'undergrad', component: UndergradView, meta: { titleKey: 'undergrad.title' } },
       { path: 'people', name: 'people', component: PeopleView, meta: { titleKey: 'nav.members' } },
       {
         path: 'people/theses',
