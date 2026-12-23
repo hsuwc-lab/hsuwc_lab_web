@@ -83,7 +83,7 @@ const memberNames = (project) => String(project.members ?? '')
 /* 每個專題一列，列與列之間細線，不用圖片 */
 .project-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
 .project-row { padding: 20px 4px; border-bottom: 1px solid var(--color-rule); }
-.project-title { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.5; color: var(--color-navy); }
+.project-title { font-family: var(--font-display-system); font-size: 1.1rem; line-height: 1.5; color: var(--color-navy); }
 .project-desc { margin-top: 4px; font-size: 0.95rem; color: var(--color-text); }
 .project-members { margin-top: 6px; font-size: 0.9rem; color: var(--color-text-muted); }
 </style>

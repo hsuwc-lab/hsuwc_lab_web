@@ -34,7 +34,7 @@ const photo = props.member.photo ? `${base}images/members/${props.member.photo}`
   border: 1px solid var(--color-rule);
   border-radius: 50%;
 }
-.member-name { margin: 0; font-family: var(--font-display); font-size: 1.05rem; color: var(--color-navy); }
+.member-name { margin: 0; font-family: var(--font-display-system); font-size: 1.05rem; color: var(--color-navy); }
 .member-name-en { margin: 0; font-size: 0.85rem; color: var(--color-text); }
 .member-label { margin: 4px 0 0; font-size: 0.8rem; color: var(--color-text-muted); }
 a.member-card:hover .member-name { color: var(--color-blue); text-decoration: underline; }

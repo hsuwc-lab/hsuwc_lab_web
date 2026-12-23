@@ -8,3 +8,10 @@ import router from './router/index.js'
 import i18n from './locales/index.js'
 
 createApp(App).use(router).use(i18n).mount('#app')
+
+// 標題中文用的思源宋體（只用 500、700 兩種字重），字體檔由 Vite 打包、隨網站部署，不連外部字體網站
+// 用動態 import：兩份 CSS 壓縮後約 116 KB，靜態 import 會擋住第一次顯示；
+// 載入前標題先用系統字體，載入後再換（font-display: swap）
+// 每份 CSS 依 unicode-range 拆成約百個子集，瀏覽器只下載頁面上實際用到的字
+import('@fontsource/noto-serif-tc/500.css')
+import('@fontsource/noto-serif-tc/700.css')

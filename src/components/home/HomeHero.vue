@@ -1,8 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getProfessor, getProfessorRow } from '../../utils/content.js'
-import AcademicLinks from '../AcademicLinks.vue'
+import { getProfessor, getProfessorRoles, getProfessorRow } from '../../utils/content.js'
 import ScrollHint from './ScrollHint.vue'
 
 const { locale } = useI18n()
@@ -14,8 +13,15 @@ const nameZh = nameRow?.text_zh || ''
 const nameEn = nameRow?.text_en || ''
 const fullName = [nameZh, nameEn].filter(Boolean).join(' ')
 
-const title = computed(() => getProfessor('title', locale.value))
-const bio = computed(() => getProfessor('short_bio', locale.value))
+// 標語在「，」或「, 」之後切成幾段，每段不換行：放不下時只會在逗號後面換行
+// 半形逗號切開的地方，畫面上要補回原本的空格
+const taglineParts = computed(() => {
+  const text = getProfessor('tagline', locale.value)
+  if (!text) return []
+  return text.split(/(?<=，)|(?<=,)\s+/).filter(Boolean)
+    .map((part, index, parts) => ({ text: part, space: index > 0 && parts[index - 1].endsWith(',') }))
+})
+const roles = computed(() => getProfessorRoles(locale.value))
 const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 </script>
 
@@ -23,18 +29,21 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
   <section class="hero full-screen">
     <div class="container hero-inner">
       <div class="hero-main">
-        <!-- 收合時只有這一塊（姓名與職稱）跟著移動與縮小，其他內容淡出 -->
+        <!-- 收合時只有這一塊（姓名與標語）跟著移動與縮小，其他內容淡出 -->
         <div class="hero-head">
           <h1 class="hero-name">
-            <span class="hero-name-part">{{ nameZh }}</span>
-            <!-- 空格寫成 {{ ' ' }}：Vue 編譯時會拿掉標籤之間的空白，複製姓名時中英文會黏在一起 -->
-            <template v-if="nameEn">{{ ' ' }}<span class="hero-name-part" lang="en">{{ nameEn }}</span></template>
+            <span class="hero-name-zh" lang="zh-Hant">{{ nameZh }}</span>
+            <span v-if="nameEn" class="hero-name-en" lang="en">{{ nameEn }}</span>
           </h1>
-          <p v-if="title" class="hero-role">{{ title }}</p>
+          <p v-if="taglineParts.length" class="hero-tagline">
+            <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
+          </p>
         </div>
-        <div class="hero-fade hero-extra">
-          <p v-if="bio" class="hero-bio">{{ bio }}</p>
-          <AcademicLinks />
+        <!-- 職稱：外層 overflow: hidden 用來藏起每行最前面的分隔線（見下方樣式） -->
+        <div v-if="roles.length" class="hero-roles hero-fade">
+          <ul class="roles-list">
+            <li v-for="role in roles" :key="role">{{ role }}</li>
+          </ul>
         </div>
       </div>
 
@@ -52,30 +61,69 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 
 <style scoped>
 .hero { background: var(--color-bg-soft); border-bottom: 1px solid var(--color-rule); }
+
+/* 兩欄：左文字、右照片；照片右緣貼齊內容區右緣、上下置中
+   照片寬度取「內容寬度的 40%」和「畫面高度扣掉導覽列的 60%」較小者，矮螢幕時照片不會高過一個畫面 */
 .hero-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(clamp(200px, 26%, 300px) * var(--home-scale));   /* 右欄只放照片 */
-  gap: 56px;
+  grid-template-columns: minmax(0, 1fr) min(40%, calc((100vh - var(--nav-height)) * 0.6));
+  gap: calc(48px * var(--home-scale));
   align-items: center;
-  padding-top: 72px;
-  padding-bottom: 64px;
+  padding-top: calc(56px * var(--home-scale));
+  padding-bottom: calc(56px * var(--home-scale));
 }
-.hero-main { container-type: inline-size; }   /* 讓姓名可以用 cqi（左欄寬度的百分比）設定字級 */
-.hero-name { font-size: calc(clamp(2rem, 4.2vw, 3.2rem) * var(--home-scale)); font-weight: 300; line-height: 1.15; text-wrap: pretty; }
-/* 720px 以上依左欄寬度縮小字級，中英文姓名盡量排成一行
-   9cqi 約可讓「三個中文字＋十幾個英文字母」剛好一行；姓名更長時在中英文之間換行，不會超出版面 */
-@media (min-width: 721px) {
-  .hero-name { font-size: min(calc(3.2rem * var(--home-scale)), 9cqi); }
-  .hero-name-part { white-space: nowrap; }   /* 要換行時只在中英文姓名之間換 */
-}
-.hero-role { margin-top: 10px; font-family: var(--font-display); font-style: italic; font-size: calc(clamp(1.05rem, 2vw, 1.3rem) * var(--home-scale)); color: var(--color-blue); }
-.hero-extra { display: flex; flex-direction: column; gap: 18px; margin-top: 22px; }
-.hero-extra:empty { display: none; }
-.hero-bio { max-width: 36em; line-height: 1.8; color: var(--color-text); }
 
-/* 右欄：左側細分隔線，直式 4:5 照片 */
-.hero-photo-col { padding-left: 32px; border-left: 1px solid var(--color-rule); }
-.hero-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
+/* 姓名：中文一行、英文一行，都是粗體 */
+.hero-name { font-weight: 700; line-height: 1.2; }
+.hero-name-zh {
+  display: block;
+  font-size: calc(clamp(2.8rem, 5.6vw, 4.4rem) * var(--home-scale));
+  letter-spacing: 0.06em;
+  color: var(--color-navy);
+}
+.hero-name-en {
+  display: block;
+  margin-top: calc(12px * var(--home-scale));
+  font-size: calc(clamp(1.2rem, 1.9vw, 1.5rem) * var(--home-scale));
+  color: var(--color-text-muted);
+}
+
+.hero-tagline {
+  margin-top: calc(48px * var(--home-scale));
+  font-family: var(--font-display);
+  font-size: calc(clamp(1.2rem, 2vw, 1.6rem) * var(--home-scale));
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-navy);
+  text-wrap: pretty;   /* 手機版自然換行時，避免最後一個字單獨一行 */
+}
+/* 721px 以上每段不換行：整句放得下就是一行，放不下只在逗號後面換行 */
+@media (min-width: 721px) {
+  .tagline-part { display: inline-block; white-space: nowrap; }
+}
+
+/* 職稱：黑體，項目之間細直線
+   每項的直線畫在左邊，再把整串往左移「直線＋左內距」並由外層裁掉，
+   所以每一行最前面的直線都看不到，行尾也不會多一條 */
+.hero-roles { margin-top: calc(28px * var(--home-scale)); overflow: hidden; }
+.roles-list {
+  --role-pad: calc(14px * var(--home-scale));
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  margin: 0 0 0 calc(-1 * (var(--role-pad) + 1px));
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sans);
+  font-size: calc(0.95rem * var(--home-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-navy);
+}
+.roles-list li { padding: 0 var(--role-pad); border-left: 1px solid var(--color-rule); }
+
+/* 右欄：直式 4:5 照片 */
+.hero-photo { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
 .hero-photo-empty { background: var(--color-blue-soft); border: 1px solid var(--color-rule); }
 
 /* 電腦版收合效果：--progress 由 HomeView 提供（0 = 整頁，1 = 收合完成）
@@ -89,8 +137,8 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
     border-bottom: 0;          /* 分隔線改由完整介紹上緣提供，避免兩條線疊在一起 */
   }
 
-  /* 姓名與職稱：中心點移到上方 1/3 的正中央，並縮小到 60%
-     --head-shift 由 HomeView 量測（姓名上下的內容高度不固定，CSS 算不出來）；
+  /* 姓名與標語：中心點移到上方 1/3 的正中央，並縮小到 60%（transform 不會重新排版，標語維持一行）
+     --head-shift 由 HomeView 量測（姓名與標語的高度不固定，CSS 算不出來）；
      量到之前先用「從畫面中央移到 1/6 處」的距離代替 */
   .hero-head {
     transform-origin: left center;
@@ -99,11 +147,11 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
       scale(calc(1 - 0.4 * var(--progress)));
   }
 
-  /* 介紹、學術連結、照片：在前 40% 的進度內淡出 */
+  /* 職稱、照片、往下箭頭：在前 40% 的進度內淡出 */
   .hero-fade { opacity: max(0, 1 - 2.5 * var(--progress)); }
   .hero-photo-col { transform: translateY(calc(var(--progress) * -24px)); }
 
-  /* 淡出後設為 hidden，滑鼠點不到、鍵盤 Tab 也不會停在看不見的連結上
+  /* 淡出後設為 hidden，滑鼠點不到、鍵盤 Tab 也不會停在看不見的元素上
      40% = 收合距離（畫面高度扣掉導覽列的 2/3）的 40% */
   @supports (animation-timeline: view()) {
     .hero-fade {
@@ -118,14 +166,11 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
   to { visibility: hidden; }
 }
 
-@media (max-width: 960px) {
-  .hero-inner { gap: 40px; }
-  .hero-photo-col { padding-left: 28px; }
-}
-
-/* 720px 以下：照片在上、文字在下，姓名自然換行 */
+/* 720px 以下：照片在最上方、滿版（抵銷 container 左右 16px 內距），下方依序為姓名、標語、職稱 */
 @media (max-width: 720px) {
-  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 40px; padding-bottom: 48px; }
-  .hero-photo-col { order: -1; width: 160px; padding-left: 0; border-left: 0; }
+  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 0; padding-bottom: 48px; }
+  .hero-photo-col { order: -1; margin: 0 -16px; }
+  .hero-photo { height: 92vw; aspect-ratio: auto; object-position: 50% 20%; border-radius: 0; }
+  .hero-photo-empty { border: 0; border-bottom: 1px solid var(--color-rule); }
 }
 </style>

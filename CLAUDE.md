@@ -73,6 +73,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 - 部署：**GitHub Pages**，由 GitHub Actions 建置部署（`.github/workflows/deploy.yml`，不用手動部署）
 - Router 使用 history 模式，建置後複製 `index.html` 為 `404.html` 當 SPA fallback，讓重新整理與直接連結內頁不會 404
 - 套件版本鎖定（`package-lock.json`，安裝用 `npm ci`）、Actions 內固定 Node 22、依賴越少越好
+- 字體：`@fontsource/noto-serif-tc`（思源宋體，版本固定 5.3.2，只用 500、700 字重），由 Vite 打包隨網站部署（見「字體」）
 
 ## 專案目錄
 
@@ -119,7 +120,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 檢查寫在 `scripts/sync/validate.js`
 - **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白
 - **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭
-- professor「基本資料」的 `short_bio` 與四個 `*_url` 都是選填，**不是**必要列
+- professor「基本資料」的 `tagline`、`roles` 與四個 `*_url` 都是選填，**不是**必要列
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
 - 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
 - `members`、`undergrad_projects` 只輸出 `show` 勾選者；`columns` 只輸出 `publish` 勾選者
@@ -190,14 +191,18 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### ① 教授 Hero（`HomeHero.vue`）
 
-- 淺藍灰底（`--color-bg-soft`），底部細分隔線；高度依內容
-- 左欄：
-  - h1：教授中文姓名＋英文姓名（professor 基本資料 `name`），**不隨語言切換**；沒有英文名就只顯示中文。Georgia 細字重。720px 以上依左欄寬度縮小字級、盡量排成一行（要換行時只在中英文姓名之間換）；720px 以下自然換行
-  - 職稱（`title`）：Georgia 斜體、輔助藍，依語言
-  - 介紹（`short_bio`）：依語言，空白時不顯示
-  - 學術連結（共用元件 `AcademicLinks.vue`）：一排文字連結 ORCID、Google Scholar、Scopus、下載 CV／Download CV，對應 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`；新分頁開啟、`rel="noopener"`；只顯示有填的，都沒填就整行不顯示。中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的
-- 右欄：教授照片（`photo`），直式 4:5、小圓角，左側細分隔線；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
-- 720px 以下照片在上、文字在下
+只放姓名、標語、職稱與照片；簡介、學歷、學術連結不放在這裡（簡介與學歷在 ②，學術連結在研究成果頁）。以下尺寸都乘上 `--home-scale`。
+
+- 淺藍灰底（`--color-bg-soft`），底部細分隔線；電腦版佔滿一個畫面，內容上下置中
+- 721px 以上兩欄：左文字、右照片，欄距 48px
+- 左欄由上而下：
+  - h1 姓名（professor 基本資料 `name`）：中文一行、英文在下一行，兩行都是粗體 700，**不隨語言切換**；沒有英文名就只顯示中文。中文加 `lang="zh-Hant"`，英文加 `lang="en"`
+    - 中文：`clamp(2.8rem, 5.6vw, 4.4rem)`，字距 0.06em，`--color-navy`
+    - 英文：上距 12px，`clamp(1.2rem, 1.9vw, 1.5rem)`，`--color-text-muted`
+  - 標語（`tagline`）：依語言，空白時不顯示。上距 48px，`clamp(1.2rem, 2vw, 1.6rem)`，字重 500，行高 1.5，`--font-display`，`--color-navy`。721px 以上中英文都排成一行；放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）
+  - 職稱（`roles`，多個以全形直線「｜」分隔，也接受半形「|」）：依語言；`roles` 空白時改顯示 `title`。上距 28px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`，不用斜體；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
+- 右欄：教授照片（`photo`），寬度 `min(內容寬度的 40%, (100vh - var(--nav-height)) * 0.6)`，直式 4:5、圓角 4px，右緣貼齊內容區、上下置中，不加分隔線；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
+- 720px 以下：照片在最上方、寬度滿版、高度 92vw（`object-fit: cover`、`object-position: 50% 20%`、無圓角），下方依序為姓名、標語、職稱
 - 底部有往下箭頭（`ScrollHint`），點擊捲到 `#profile`（見「首頁捲動」）
 
 ### ② 完整介紹（`HomeProfile.vue`，section id 為 `profile`）
@@ -213,7 +218,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 小標籤 OUR FOCUS ＋標題「研究領域」＋一行介紹（settings `research_intro`）
 - 電腦版：領域有幾個就排幾欄，上方一條深藍粗線，欄與欄之間以細線分隔（**不用卡片、不用毛玻璃**）
-- 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（Georgia）、一至兩行介紹、底部「相關成果 →」／「Related work →」
+- 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（`--font-display`，中文為思源宋體）、一至兩行介紹、底部「相關成果 →」／「Related work →」
 - 整欄可點擊，連到研究成果頁並以該領域篩選（`/:lang/research?area=…`，依 projects 的 `area`）
 - 960px 以下，或領域超過五個時，改為列表：每列左邊圖示、右邊名稱與介紹，以上方細線分隔
 
@@ -278,8 +283,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - `.home-stage` 包住 ① 與 ②；Hero 佔滿一個畫面並黏在導覽列下方，② 從下方蓋上來（`position: relative`、`z-index: 1`、不透明背景、上緣細分隔線、最少 2/3 個畫面高）
 - 收合距離固定為 `calc((100vh - var(--nav-height)) * 2 / 3)`，**不用整個舞台的高度**（完整介紹越長動畫會越慢）。CSS 用 `animation-range: contain 0% contain <收合距離>`；不支援 scroll-driven animations 的瀏覽器由 `HomeView.vue` 的 JS 備援用同一個距離計算 `--progress`
-- 收合時只有姓名與職稱（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（姓名下方的介紹、學術連結行數不固定，CSS 算不出來）
-- 介紹、學術連結、照片、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
+- 收合時只有姓名與標語（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央（用 transform 縮小，不重新排版，標語維持一行）；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（姓名與標語的行數不固定，CSS 算不出來）
+- 職稱、照片、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
 - 開啟「減少動態效果」或螢幕太小時不收合，Hero 內容全部正常顯示
 
 **捲到區塊（`router/index.js` 的 `scrollBehavior`）**
@@ -323,7 +328,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 研究計畫與研究著作合併為一頁，路由 `/:lang/research`（`ResearchView.vue`）。
 
 - 標題帶：小標籤 Research Outputs，標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）
-- 標題下方、分頁列上方顯示教授的學術連結（`AcademicLinks.vue`，同首頁 Hero；都沒填就不顯示），兩個分頁都看得到
+- 標題下方、分頁列上方顯示教授的學術連結（`AcademicLinks.vue`）：一排文字連結 ORCID、Google Scholar、Scopus、下載 CV／Download CV，對應 professor 基本資料的 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`；新分頁開啟、`rel="noopener"`；只顯示有填的，都沒填就整行不顯示；中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的。兩個分頁都看得到
 - 兩個分頁：研究計畫（預設）、研究著作。目前分頁寫在網址 `?tab=pubs`；沒有 `tab` 或值不認得時顯示研究計畫
 - 兩個分頁的內容是 `components/research/` 的 `ProjectList.vue`、`PublicationList.vue`，篩選條件都寫在網址上
 - 切換分頁時保留網址上的其他篩選參數；「清除篩選」只清篩選、停在同一個分頁
@@ -356,7 +361,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 標題帶：小標籤 Undergraduate、標題「大學部專題研究」／「Undergraduate Research」（瀏覽器分頁標題同）；說明取自 settings `undergrad_intro`，保留儲存格內的換行，空白時不顯示
 - `undergrad_intro` 有內容時，說明下方以文字顯示 settings `email`
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
-- **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
+- **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display-system`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
 - `members` 為成員姓名的純文字（不是 members 的 id），半形逗號、全形逗號、頓號都可以分隔（填的是中文姓名，打頓號最自然；只有這一欄這麼寬鬆，寫在 `UndergradView.vue` 的 `memberNames`，不改共用的 `splitList`），中文頁以頓號、英文頁以逗號接起來顯示，不隨語言切換、不連回成員頁
 
@@ -490,18 +495,27 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 
 ### 字體（寫在 `src/styles/tokens.css`）
 
-全站只用系統內建字體，**不載入任何外部字體或中文網頁字體**（各平台都有內建、不依賴外部服務、中文字型檔動輒數 MB）。
+**不連外部字體網站；標題中文使用隨網站部署的思源宋體，會不斷增加的內容不用宋體，以控制下載量。**
+
+- 思源宋體來自 `@fontsource/noto-serif-tc`（只用 500、700 字重），字體檔由 Vite 打包、和網站一起部署
+- `main.js` 用**動態 import** 載入 `500.css`、`700.css`：兩份 CSS 壓縮後約 116 KB，靜態 import 會拖慢第一次顯示。載入前標題先用系統字體，載入後換成宋體（`font-display: swap`）
+- 每個字重依 unicode-range 拆成約百個子集，瀏覽器只下載頁面上實際用到的字；所以會不斷增加的內容（每多一篇就多一些新字）不用宋體
+- 英文與數字仍是 Georgia（字體清單排在最前面），宋體只負責中文
 
 ```css
 --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI",
              "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
---font-display: Georgia, "Times New Roman",
+--font-display: Georgia, "Times New Roman", "Noto Serif TC",
                 "PingFang TC", "Microsoft JhengHei", serif;
+--font-display-system: Georgia, "Times New Roman",
+                       "PingFang TC", "Microsoft JhengHei", serif;
 ```
 
-- `--font-sans`：內文、選單、按鈕、表單
-- `--font-display`：大標題、區塊標題、實驗室名稱、人名
-- 大標題使用細字重（400 以下）；小型英文標籤全大寫、字距加寬、輔助藍色
+- `--font-sans`：內文、選單、按鈕、表單、首頁 Hero 的職稱
+- `--font-display`（宋體）：教授姓名、標語、頁面標題、區塊標題、研究領域名稱、訪客導覽（`h1`～`h3` 預設就是它）
+- `--font-display-system`（系統字體，即原本的 `--font-display`）：Intro 頁全部文字；成員姓名（`MemberCard`、研究團隊頁的校友姓名）；專題研究頁的專題題目；會不斷增加的標題（計畫名稱、專欄列表標題）。消息標題、論文題目、學位論文題目、首頁頭像姓名本來就用 `--font-sans`
+- 新增會不斷增加內容的 `h2`／`h3` 時，要改用 `--font-display-system` 或 `--font-sans`，否則會一直多下載宋體子集
+- 大標題使用細字重（400 以下，宋體會以 500 顯示）；首頁 Hero 姓名例外，用粗體 700；小型英文標籤全大寫、字距加寬、輔助藍色
 
 ### 元件樣式
 
@@ -591,7 +605,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | 欄位 | 可用值 |
 | --- | --- |
 | professor `section` | 基本資料、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊 |
-| professor `key`（基本資料） | `name`、`title`、`photo`（必要）；`short_bio`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url`（選填） |
+| professor `key`（基本資料） | `name`、`title`、`photo`（必要）；`tagline`、`roles`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url`（選填） |
 | research `icon` | `users`、`chip`、`heart`、`chart`、`book`、`cart` |
 | members `status` | `current`、`alumni` |
 | members `degree` | `phd`（博士生）、`ms`（碩士生）、`exchange`（交換生）、`undergrad`（專題生） |
@@ -642,7 +656,8 @@ news 的 `category` 為 `Award` 時要填 `award_to`（獲獎者身分），專�
 ### 注意事項
 
 - **professor 的「基本資料」3 列（`name`、`title`、`photo`）必須存在**，內容可以空白但列不能刪。少了這幾列時畫面不會報錯，只會讓姓名、職稱整塊消失，不容易發現
-- professor「基本資料」的 `short_bio`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url` 是選填列，沒有這幾列或內容空白時，首頁不顯示對應的介紹或連結
+- professor「基本資料」的 `tagline`、`roles`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url` 是選填列，沒有這幾列或內容空白時畫面不會報錯：`tagline` 空白不顯示標語、`roles` 空白改顯示 `title`、連結空白就不顯示該連結
+- `roles` 的多個職稱以全形直線「｜」分隔（半形「|」也可以），例如 `教授｜研究中心主任`
 - 照片換新時要換檔名（同步只下載新檔名）
 
 ## 帳號與金鑰

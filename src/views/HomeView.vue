@@ -7,7 +7,7 @@ import HomeTeam from '../components/home/HomeTeam.vue'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { COLLAPSE_QUERY, collapseDistance } from '../utils/homeCollapse.js'
 
-// 收合進度超過這個值時，介紹、學術連結與照片改為不可點擊（和 HomeHero 淡出結束的時間點相同）
+// 收合進度超過這個值時，職稱、照片與往下箭頭改為不可點擊（和 HomeHero 淡出結束的時間點相同）
 const HIDE_AT = 0.4
 
 const stage = ref(null)
@@ -33,7 +33,7 @@ function measure() {
   const stickyTop = parseFloat(getComputedStyle(hero).top) || 0
 
   // 姓名與職稱要移動多少：收合後的中心點落在上方 1/3 的正中央（Hero 頂端往下 1/6 個畫面）
-  // 姓名下面的介紹、學術連結有幾行不固定，起始位置只能實際量；offsetTop 不受 transform 影響，量到的是收合前的位置
+  // 姓名與標語的行數不固定，Hero 內容又是上下置中，起始位置只能實際量；offsetTop 不受 transform 影響，量到的是收合前的位置
   let headTop = 0
   for (let node = head; node && node !== hero; node = node.offsetParent) headTop += node.offsetTop
   const headCenter = headTop + head.offsetHeight / 2
@@ -67,10 +67,10 @@ onMounted(() => {
 
   media = window.matchMedia(COLLAPSE_QUERY)
   media.addEventListener('change', measure)
-  // 視窗大小、語言切換造成高度改變時，重新量測；姓名區與下方介紹的高度改變也會影響移動距離
+  // 視窗大小、語言切換造成高度改變時，重新量測；姓名與標語（.hero-head）高度改變、字體載入後換字也會影響移動距離
   observer = new ResizeObserver(measure)
   observer.observe(stage.value)
-  stage.value.querySelectorAll('.hero-head, .hero-extra').forEach((node) => observer.observe(node))
+  observer.observe(stage.value.querySelector('.hero-head'))
 
   if (needsFallback) window.addEventListener('scroll', onScroll, { passive: true })
 })

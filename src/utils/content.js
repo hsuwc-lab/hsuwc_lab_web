@@ -27,13 +27,21 @@ export function getProfessorRow(key) {
   return professor.find((item) => item.section === '基本資料' && item.key === key)
 }
 
-// 取出教授「基本資料」某一項（name、title、photo、short_bio…）
+// 取出教授「基本資料」某一項（name、title、photo、tagline…）
 export function getProfessor(key, lang) {
   return pick(getProfessorRow(key), 'text', lang)
 }
 
+// 教授的職稱清單（首頁 Hero）：roles 以全形直線「｜」分隔，也接受半形「|」
+// roles 空白時改用 title（只有一項）；都空白就是 []
+export function getProfessorRoles(lang) {
+  const roles = getProfessor('roles', lang)
+  if (!roles) return [getProfessor('title', lang)].filter(Boolean)
+  return roles.split(/[｜|]/).map((part) => part.trim()).filter(Boolean)
+}
+
 // 教授的學術連結：key 對應 professor「基本資料」的列，label 是 locales 的 key
-// 首頁 Hero 與研究成果頁共用（AcademicLinks.vue），順序就是畫面上的順序
+// 研究成果頁標題帶使用（AcademicLinks.vue），順序就是畫面上的順序
 const ACADEMIC_LINKS = [
   { key: 'orcid_url', label: 'academic.orcid' },
   { key: 'scholar_url', label: 'academic.scholar' },

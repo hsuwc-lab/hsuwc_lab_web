@@ -105,7 +105,7 @@ function setFilter(key, value) {
 .column-item { padding: 28px 0; border-bottom: 1px solid var(--color-rule); }
 .column-meta { display: flex; gap: 16px; margin: 0 0 6px; font-size: 0.85rem; color: var(--color-text-muted); }
 .column-series { color: var(--color-blue); }
-.column-title { font-size: 1.35rem; font-weight: 400; }
+.column-title { font-family: var(--font-display-system); font-size: 1.35rem; font-weight: 400; }   /* 會不斷增加的內容不用宋體 */
 .column-title a { color: var(--color-navy); text-decoration: none; }
 .column-title a:hover { color: var(--color-blue); text-decoration: underline; }
 .column-summary { max-width: 46em; margin: 8px 0 0; color: var(--color-text-muted); }

@@ -32,7 +32,8 @@
 | 專欄文章 | 教授填 Google 表單並附上 Google 文件連結 | 教授 |
 | 實驗室名稱、介紹、Email | 「網站資料－學生維護」→ settings | 學生 |
 | 教授介紹、學經歷、課程 | 「網站資料－學生維護」→ professor | 學生 |
-| 首頁 Hero 的教授簡短介紹、ORCID／Google Scholar／Scopus／CV 連結 | 「網站資料－學生維護」→ professor「基本資料」的 `short_bio`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url`（選填） | 學生 |
+| 首頁 Hero 的標語、職稱 | 「網站資料－學生維護」→ professor「基本資料」的 `tagline`、`roles`（選填；多個職稱用全形直線「｜」分隔，例如 `教授｜研究中心主任`；`roles` 空白時顯示 `title`） | 學生 |
+| 研究成果頁的 ORCID／Google Scholar／Scopus／CV 連結 | 「網站資料－學生維護」→ professor「基本資料」的 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`（選填） | 學生 |
 | 首頁「成就與榮譽」要顯示哪些數字 | 「網站資料－學生維護」→ settings 的 `home_stats`（只填中文欄） | 學生 |
 | 首頁「成就與榮譽」的精選獎項 | 「網站資料－學生維護」→ news 勾選 `honor`（最多顯示 5 則） | 學生 |
 | 指導研究生的期刊論文 | 「網站資料－教授維護」→ publications 勾選 `with_students` | 教授 |

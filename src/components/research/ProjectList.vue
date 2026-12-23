@@ -108,7 +108,7 @@ function setArea(value) {
 .project-list { margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--color-navy); }
 .project { padding: 28px 0; border-bottom: 1px solid var(--color-rule); }
 .project-area { margin: 0 0 6px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; color: var(--color-blue); }
-.project-title { font-size: 1.3rem; font-weight: 400; line-height: 1.45; }
+.project-title { font-family: var(--font-display-system); font-size: 1.3rem; font-weight: 400; line-height: 1.45; }   /* 會不斷增加的內容不用宋體 */
 .project-title a { color: var(--color-navy); text-decoration: none; }
 .project-title a:hover { color: var(--color-blue); text-decoration: underline; }
 

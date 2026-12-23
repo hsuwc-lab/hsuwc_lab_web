@@ -1,6 +1,6 @@
 <script setup>
 // 教授的學術連結（ORCID、Google Scholar、Scopus、CV）：一排文字連結
-// 首頁 Hero 與研究成果頁的標題帶共用；只顯示有填的，都沒填就整行不顯示
+// 研究成果頁的標題帶使用（之後其他頁面也可以共用）；只顯示有填的，都沒填就整行不顯示
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getAcademicLinks } from '../utils/content.js'
