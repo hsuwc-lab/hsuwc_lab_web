@@ -136,6 +136,26 @@ img {
   .home-page main { --home-scale: 1.05; font-size: calc(1rem * var(--home-scale)); }
   .home-page main .container { max-width: calc(var(--container-width) * var(--home-scale) + 32px); }
 }
+/* 首頁 Footer 浮動上升：捲到最後一頁（⑤＋Footer）時，Footer 從下方上升 24px 並淡入，捲到最底時剛好完成
+   用捲動驅動動畫（和 Hero 收合相同），對齊時平滑捲動就是一段連續的上升；不支援的瀏覽器維持原樣
+   條件同 utils/homeCollapse.js 的 COLLAPSE_QUERY（開啟「減少動態效果」時不動） */
+@media (min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Footer 往下移出去的那 24px 會讓頁面變長、捲到底時畫面跳動，所以把外層超出的部分裁掉
+       clip 不會產生捲動容器，黏在頂端的導覽列與 Hero（position: sticky）不受影響 */
+    .home-page .layout { overflow-y: clip; }
+    .home-page .footer {
+      animation: footer-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;   /* Footer 頂端碰到畫面底部開始，整個露出時完成 */
+    }
+  }
+}
+@keyframes footer-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
 @media (min-width: 1280px) and (min-height: 760px) {
   .home-page main { --home-scale: 1.12; }
 }

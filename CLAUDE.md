@@ -281,6 +281,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - ① Hero、③ 研究領域、④ 成就與榮譽：至少佔滿一個畫面（`100vh - var(--nav-height)`），內容垂直置中，內容比畫面高時自動長高（class `full-screen`）
 - ⑤ 訪客導覽＋研究團隊**和 Footer 合為一頁**：⑤ 的高度至少是一個畫面扣掉 Footer 高度，內容在淺藍底（`--color-bg-soft`）中垂直置中；Footer 高度隨內容與語言改變，由 `HomeView.vue` 量測後寫進 `--home-footer-height`。矮螢幕時 ⑤ 的上下內距縮小（`min(72px, 6vh)`），讓 ⑤＋Footer 放得進一個畫面
+- **Footer 浮動上升**（只在首頁、且啟用條件成立時）：Footer 版面不變、全寬緊接在 ⑤ 下方；捲到最後一頁時從下方上升 24px 並淡入，捲到最底時剛好完成。用捲動驅動動畫（`base.css` 第 11 節，`animation-timeline: view()`），不支援的瀏覽器維持原樣；首頁的 `.layout` 加 `overflow-y: clip` 裁掉往下移出去的部分，避免頁面變長
 - ② 完整介紹高度依內容
 - ④ 沒有資料時整個不顯示，其他區塊照常運作
 - 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）
