@@ -24,6 +24,54 @@
     "text_en": ""
   },
   {
+    "section": "基本資料",
+    "key": "tagline",
+    "order": null,
+    "period": "",
+    "text_zh": "讓 AI 不只聰明，更值得信任、真正被使用。",
+    "text_en": "AI that is not only smart, but trusted and truly used."
+  },
+  {
+    "section": "基本資料",
+    "key": "roles",
+    "order": null,
+    "period": "",
+    "text_zh": "教授｜資訊管理學系 系主任｜IMBA 主任",
+    "text_en": "Professor｜Chair, Department of Information Management｜Director, IMBA Program"
+  },
+  {
+    "section": "基本資料",
+    "key": "orcid_url",
+    "order": null,
+    "period": "",
+    "text_zh": "",
+    "text_en": ""
+  },
+  {
+    "section": "基本資料",
+    "key": "scholar_url",
+    "order": null,
+    "period": "",
+    "text_zh": "",
+    "text_en": ""
+  },
+  {
+    "section": "基本資料",
+    "key": "scopus_url",
+    "order": null,
+    "period": "",
+    "text_zh": "",
+    "text_en": ""
+  },
+  {
+    "section": "基本資料",
+    "key": "cv_url",
+    "order": null,
+    "period": "",
+    "text_zh": "",
+    "text_en": ""
+  },
+  {
     "section": "簡介",
     "key": "",
     "order": 1,
@@ -124,8 +172,16 @@
     "key": "",
     "order": 1,
     "period": "",
-    "text_zh": "○○期刊 編輯委員",
-    "text_en": "Editorial Board Member, ○○ Journal"
+    "text_zh": "Electronic Commerce Research and Applications、Scientometrics、Industrial Management & Data Systems、Online Information Review 等 6 本 SSCI／TSSCI 期刊審稿委員",
+    "text_en": "Reviewer for six SSCI/TSSCI journals, including Electronic Commerce Research and Applications, Scientometrics, Industrial Management & Data Systems, and Online Information Review"
+  },
+  {
+    "section": "學術服務",
+    "key": "",
+    "order": 2,
+    "period": "",
+    "text_zh": "主辦 TSWIM 2027 研討會",
+    "text_en": "Organizer, TSWIM 2027"
   },
   {
     "section": "Office Hours",
