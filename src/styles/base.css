@@ -116,47 +116,30 @@ img {
   .section { padding-top: 52px; padding-bottom: 52px; }
 }
 
-/* 11. 首頁捲動對齊（只在大螢幕）
-   對齊點只有 Hero 頂端、研究領域、訪客導覽＋研究團隊、Footer；
-   完整介紹與成就與榮譽高度依內容、不設對齊點，才能一路捲完很長的內容 */
+/* 11. 首頁全螢幕區塊與放大（只在大螢幕）
+   Hero、研究領域、訪客導覽＋研究團隊各佔滿一個畫面；完整介紹與成就與榮譽高度依內容
+   刻意不用垂直 scroll-snap：實測 Chrome 滑鼠滾輪，proximity 會在對齊點附近把捲動拉回原位，
+   從 Hero 頂端或研究領域往下滾 3 格都捲不動；關掉之後就正常（橫向的 ScrollRow、成員頭像仍用 scroll-snap） */
 @media (min-width: 961px) and (min-height: 640px) {
-  html.snap-page {
-    scroll-snap-type: y proximity;              /* 停在對齊點附近時才吸附，離得遠就停在原地，不會被拉回去 */
-    scroll-padding-top: var(--nav-height);      /* 對齊時留出導覽列高度 */
-  }
-  /* 佔滿一個畫面、內容垂直置中的區塊（Hero、研究領域、訪客導覽＋研究團隊） */
-  .snap-page .snap-full {
+  /* 佔滿一個畫面、內容垂直置中的區塊 */
+  .home-page .full-screen {
     display: flex;
     flex-direction: column;
     justify-content: center;
     min-height: calc(100vh - var(--nav-height));
-    position: relative;                         /* 讓區塊底部的往下提示（ScrollHint）與下面的對齊標記以區塊定位 */
+    position: relative;                         /* 讓區塊底部的往下提示（ScrollHint）以區塊定位 */
   }
-  .snap-page .snap-full > .container { width: 100%; }
-  /* 對齊點放在區塊頂端一個 1px 的標記上，而不是整個區塊：
-     Chrome 對「比畫面高的對齊區塊」會把區塊底部碰到畫面底部的位置也當成對齊點，
-     搭配 proximity 時，往下捲一小段就會一直被拉回那裡，捲不過去 */
-  .snap-page .snap-full::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 1px;
-    height: 1px;
-    scroll-snap-align: start;
-    pointer-events: none;
-  }
+  .home-page .full-screen > .container { width: 100%; }
 
   /* 大螢幕時，依螢幕大小放大首頁的文字、照片與內容寬度 */
-  .snap-page main { --home-scale: 1.05; font-size: calc(1rem * var(--home-scale)); }
-  .snap-page main .container { max-width: calc(var(--container-width) * var(--home-scale) + 32px); }
-  .snap-page footer { scroll-snap-align: end; }   /* 讓 Footer 也能捲到 */
+  .home-page main { --home-scale: 1.05; font-size: calc(1rem * var(--home-scale)); }
+  .home-page main .container { max-width: calc(var(--container-width) * var(--home-scale) + 32px); }
 }
 @media (min-width: 1280px) and (min-height: 760px) {
-  .snap-page main { --home-scale: 1.12; }
+  .home-page main { --home-scale: 1.12; }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
-  .snap-page main { --home-scale: 1.2; }
+  .home-page main { --home-scale: 1.2; }
 }
 
 /* 12. 中性小標籤（著作類型、收錄等級、專欄標籤） */

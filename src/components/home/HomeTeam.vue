@@ -28,7 +28,7 @@ const members = computed(() =>
 </script>
 
 <template>
-  <section id="team" class="section snap-full">
+  <section id="team" class="section full-screen">
     <div class="container duo">
       <!-- 左欄：訪客導覽 -->
       <div class="col">

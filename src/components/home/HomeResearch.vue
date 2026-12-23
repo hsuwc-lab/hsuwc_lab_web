@@ -20,7 +20,7 @@ const areas = computed(() =>
 </script>
 
 <template>
-  <section id="research" class="section snap-full">
+  <section id="research" class="section full-screen">
     <div class="container">
       <div class="section-head">
         <div>

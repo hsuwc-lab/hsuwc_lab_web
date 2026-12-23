@@ -268,12 +268,10 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 只在電腦版大螢幕（`min-width: 961px` 且 `min-height: 640px`）啟用；手機與小視窗是一般的捲動頁面。
 
-**對齊（scroll-snap）**（`base.css` 第 11 節）
+**版面**（`base.css` 第 11 節，首頁的 `<html>` 加上 class `home-page`）
 
-- `scroll-snap-type: y proximity`：停在對齊點附近（約 1/3 個畫面內）才吸附，離得遠就停在原地；不用 mandatory，否則很長的完整介紹會捲不完
-- 對齊點只有：Hero 頂端、③ 研究領域、⑤ 訪客導覽＋研究團隊、Footer；② 完整介紹與 ④ 成就與榮譽不設對齊點
-- ①、③、⑤ 佔滿一個畫面、內容垂直置中（class `snap-full`）；② 與 ④ 高度依內容
-- 對齊點放在區塊頂端 1px 的標記（`::before`）上，不放在整個區塊：Chrome 對比畫面高的對齊區塊，會把「區塊底部碰到畫面底部」也當成對齊點，很長的區塊捲到底附近會一直被拉回去。Hero 的對齊點由外層 `.home-stage` 負責（收合時 Hero 是 sticky）
+- ①、③、⑤ 佔滿一個畫面、內容垂直置中（class `full-screen`）；② 與 ④ 高度依內容
+- **不使用垂直 scroll-snap**：曾用 `scroll-snap-type: y proximity` 讓 Hero、③、⑤、Footer 對齊，但實測 Chrome 滑鼠滾輪，在 1440×900 從 Hero 頂端或 ③ 往下滾 3 格（每格 100px）都會被拉回原位，使用者捲不動；關掉之後就正常。捲動一律由使用者自己控制（橫向的 `ScrollRow`、成員頭像仍用 scroll-snap，不受影響）
 - 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）
 
 **Hero 收合動畫**（另外還要 `prefers-reduced-motion: no-preference`；條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，和各元件的 media query 一致）

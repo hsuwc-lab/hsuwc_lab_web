@@ -82,8 +82,8 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 - 收合效果的啟用條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，`HomeView`、`HomeHero`、`HomeProfile` 的 `<style>` media query 要和它一致
 - 收合距離固定為「畫面高度扣掉導覽列的 2/3」，CSS（`animation-range`）、JS 備援（`HomeView.vue`）、捲到 `#profile`（`router/index.js`）三處都用同一個距離
-- 對齊點放在區塊頂端 1px 的 `::before` 標記上，不要直接把 `scroll-snap-align` 加在很高的區塊上（Chrome 會把區塊底部也當成對齊點，捲到那附近會一直被拉回去）
-- 新增首頁區塊時：要佔滿一個畫面並當對齊點的加 class `snap-full`；高度依內容的不加
+- 首頁**不要加垂直 scroll-snap**：試過 `scroll-snap-type: y proximity`，Chrome 用滑鼠滾輪在對齊點附近往下滾 3 格會被拉回原位、捲不動，所以拿掉了（橫向的 `ScrollRow`、成員頭像的 scroll-snap 沒有這個問題）
+- 新增首頁區塊時：要佔滿一個畫面、內容垂直置中的加 class `full-screen`；高度依內容的不加
 - 修改後在 1280×800、1440×900、1920×1080 看收合前、中、完成，並開啟「減少動態效果」確認內容都還在
 
 ### 改顏色、字體

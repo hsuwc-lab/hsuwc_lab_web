@@ -63,7 +63,7 @@ function onScroll() {
 }
 
 onMounted(() => {
-  document.documentElement.classList.add('snap-page')
+  document.documentElement.classList.add('home-page')
 
   media = window.matchMedia(COLLAPSE_QUERY)
   media.addEventListener('change', measure)
@@ -76,7 +76,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  document.documentElement.classList.remove('snap-page')
+  document.documentElement.classList.remove('home-page')
   media?.removeEventListener('change', measure)
   window.removeEventListener('scroll', onScroll)
   observer?.disconnect()
@@ -106,22 +106,6 @@ onBeforeUnmount(() => {
 @keyframes stage-progress {
   from { --progress: 0; }
   to { --progress: 1; }
-}
-
-/* 對齊點：舞台頂端 = Hero 頂端（Hero 收合時是 sticky，不適合當對齊點，交給外層的舞台）
-   和 base.css 的 .snap-full 一樣放在 1px 的標記上：舞台包含很長的完整介紹，整個舞台當對齊區塊會捲不過去 */
-@media (min-width: 961px) and (min-height: 640px) {
-  .home-stage { position: relative; }
-  .home-stage::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 1px;
-    height: 1px;
-    scroll-snap-align: start;
-    pointer-events: none;
-  }
 }
 
 /* 收合效果：只在電腦版、且使用者沒有開啟「減少動態效果」時啟用（條件同 utils/homeCollapse.js） */

@@ -20,7 +20,7 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 </script>
 
 <template>
-  <section class="hero snap-full">
+  <section class="hero full-screen">
     <div class="container hero-inner">
       <div class="hero-main">
         <!-- 收合時只有這一塊（姓名與職稱）跟著移動與縮小，其他內容淡出 -->
@@ -52,8 +52,6 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 
 <style scoped>
 .hero { background: var(--color-bg-soft); border-bottom: 1px solid var(--color-rule); }
-/* Hero 的對齊點由外層舞台（HomeView 的 .home-stage）負責：收合時 Hero 是 sticky，標記會跟著黏住 */
-.hero.snap-full::before { content: none; }
 .hero-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(clamp(200px, 26%, 300px) * var(--home-scale));   /* 右欄只放照片 */
@@ -84,8 +82,8 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
    只用 transform 與 opacity，捲動時不會觸發重排 */
 @media (min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
   /* Hero 黏在導覽列下方不動，完整介紹從下方蓋上來，看起來就像 Hero 在縮短 */
-  /* 寫成 .hero.snap-full 讓權重高於 base.css 的 .snap-page .snap-full（position: relative） */
-  .hero.snap-full {
+  /* 寫成 .hero.full-screen 讓權重高於 base.css 的 .home-page .full-screen（position: relative） */
+  .hero.full-screen {
     position: sticky;
     top: var(--nav-height);
     border-bottom: 0;          /* 分隔線改由完整介紹上緣提供，避免兩條線疊在一起 */
