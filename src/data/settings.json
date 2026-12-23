@@ -48,5 +48,35 @@
     "key": "undergrad_intro",
     "value_zh": "",
     "value_en": ""
+  },
+  {
+    "key": "collab_intro",
+    "value_zh": "歡迎與我們合作。\n第二行說明。",
+    "value_en": "We welcome collaboration.\nSecond line."
+  },
+  {
+    "key": "collab_open_text",
+    "value_zh": "找不到你的領域嗎？\n歡迎來信聊聊。",
+    "value_en": "Don't see your field?\nWrite to us."
+  },
+  {
+    "key": "home_stats",
+    "value_zh": "pubs,projects,student_awards,student_journals",
+    "value_en": ""
+  },
+  {
+    "key": "guide_collab_text",
+    "value_zh": "看看我們做過的計畫與論文，找到可以合作的主題。",
+    "value_en": "See our projects and papers, and find a topic to work on together."
+  },
+  {
+    "key": "guide_admissions_text",
+    "value_zh": "想讀碩博士班？看看現在的團隊與加入方式。",
+    "value_en": "Considering graduate study? Meet the team and learn how to join."
+  },
+  {
+    "key": "guide_undergrad_text",
+    "value_zh": "歷屆專題題目、獲獎紀錄與報名方式。",
+    "value_en": "Past projects, awards, and how to get involved."
   }
 ]

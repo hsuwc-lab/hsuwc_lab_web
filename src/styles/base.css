@@ -144,10 +144,10 @@ img {
      clip 不會產生捲動容器，黏在頂端的導覽列與 Hero（position: sticky）不受影響 */
   .home-page .layout { overflow-y: clip; }
   .home-page .footer {
-    --footer-rise: 24px;        /* 上升距離 */
+    --footer-rise: 30px;        /* 上升距離 */
     position: relative;         /* 讓下面的色塊以 Footer 定位（升到定位後沒有 transform，要靠它） */
     transform: translateY(var(--footer-rise));
-    transition: transform 1s cubic-bezier(0.33, 0.6, 0.35, 1);   /* 平緩減速：整段上升都看得到，最後慢慢停住 */
+    transition: transform 1.5s cubic-bezier(0.33, 0.6, 0.35, 1);   /* 平緩減速：整段上升都看得到，最後慢慢停住 */
   }
   .home-page .footer.is-risen { transform: none; }
   /* Footer 還沒升到定位時，和上方 ④ 之間會露出一段空隙：用一條和 ④ 同底色、跟著 Footer 移動的色塊填滿

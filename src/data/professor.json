@@ -24,12 +24,36 @@
     "text_en": ""
   },
   {
+    "section": "基本資料",
+    "key": "scopus_url",
+    "order": null,
+    "period": "",
+    "text_zh": "https://www.scopus.com/",
+    "text_en": ""
+  },
+  {
+    "section": "基本資料",
+    "key": "scholar_url",
+    "order": null,
+    "period": "",
+    "text_zh": "https://scholar.google.com/",
+    "text_en": ""
+  },
+  {
+    "section": "基本資料",
+    "key": "orcid_url",
+    "order": null,
+    "period": "",
+    "text_zh": "https://orcid.org/0000-0000-0000-0000",
+    "text_en": ""
+  },
+  {
     "section": "簡介",
     "key": "",
     "order": 1,
     "period": "",
-    "text_zh": "研究聚焦於人機互動、智慧服務與醫療資訊管理。",
-    "text_en": "Research focuses on human-computer interaction, intelligent services, and healthcare informatics."
+    "text_zh": "我研究人與 AI 的互動：人們為什麼信任語音助理、生成式 AI 何時創造價值、新科技如何走進醫療與金融現場。也帶學生把這些問題，做成看得見的作品與論文。",
+    "text_en": "I study how people interact with AI: why we trust voice assistants, when generative AI creates value, and how new technologies enter healthcare and finance. I also guide students in turning these questions into tangible projects and papers."
   },
   {
     "section": "學歷",

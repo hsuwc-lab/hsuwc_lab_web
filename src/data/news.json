@@ -22,5 +22,77 @@
     "link": "",
     "award_to": "",
     "honor": false
+  },
+  {
+    "id": "n-20261115-1",
+    "date": "2026-11-15",
+    "category": "Award",
+    "title_zh": "【測試】教授獲國科會傑出研究獎",
+    "title_en": "[Test] Professor receives NSTC Outstanding Research Award",
+    "summary_zh": "",
+    "summary_en": "",
+    "link": "https://example.com",
+    "award_to": "professor",
+    "honor": true
+  },
+  {
+    "id": "n-20261020-1",
+    "date": "2026-10-20",
+    "category": "Award",
+    "title_zh": "【測試】碩士生獲資管學會論文競賽首獎",
+    "title_en": "[Test] M.S. student wins first prize at CSIM paper competition",
+    "summary_zh": "",
+    "summary_en": "",
+    "link": "",
+    "award_to": "ms",
+    "honor": true
+  },
+  {
+    "id": "n-20260915-1",
+    "date": "2026-09-15",
+    "category": "Award",
+    "title_zh": "【測試】專題生獲大專生研究創作獎",
+    "title_en": "[Test] Undergraduate team wins NSTC student research award",
+    "summary_zh": "",
+    "summary_en": "",
+    "link": "https://example.com",
+    "award_to": "undergrad",
+    "honor": true
+  },
+  {
+    "id": "n-20260601-1",
+    "date": "2026-06-01",
+    "category": "Award",
+    "title_zh": "【測試】博士生獲最佳論文獎",
+    "title_en": "[Test] Ph.D. student wins Best Paper Award",
+    "summary_zh": "",
+    "summary_en": "",
+    "link": "",
+    "award_to": "phd",
+    "honor": true
+  },
+  {
+    "id": "n-20250510-1",
+    "date": "2025-05-10",
+    "category": "Award",
+    "title_zh": "【測試】教授獲校級優良教師",
+    "title_en": "[Test] Professor receives Excellent Teaching Award",
+    "summary_zh": "",
+    "summary_en": "",
+    "link": "",
+    "award_to": "professor",
+    "honor": false
+  },
+  {
+    "id": "n-20250301-1",
+    "date": "2025-03-01",
+    "category": "Award",
+    "title_zh": "【測試】碩士生獲黑客松佳作",
+    "title_en": "[Test] M.S. students receive honorable mention at hackathon",
+    "summary_zh": "",
+    "summary_en": "",
+    "link": "",
+    "award_to": "ms",
+    "honor": false
   }
 ]

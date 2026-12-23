@@ -104,8 +104,8 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 不要改用 `scrollend` 事件：實測連續滑動時會跳過區塊
 - ④ 訪客導覽（`HomeGuide.vue`）和 Footer 合為一頁：④ 的最小高度扣掉 `--home-footer-height`（`HomeView.vue` 量 `.footer` 的高度），`homeSnap.js` 把 ④ 的「底部」當成頁面最底部。改 Footer 內容後要確認 1280×720 時 ④＋Footer 仍放得進一個畫面
 - 研究團隊在 Hero 右欄（`HeroTeam.vue`，用 `ScrollRow` 的 `compact`）：Hero 黏在畫面上、只有一個畫面高，簡介或團隊變高時要在 1024×640、1280×720 確認右欄還放得下；收合時跟著 `.hero-intro` 淡出
-- 首頁 Footer 的上升動畫寫在 `base.css` 第 11 節（`transition` 1 秒），何時升起由 `HomeView.vue` 的 `updateFooter` 決定
-  - `.home-page .layout` 的 `overflow-y: clip` 是為了裁掉 Footer 往下移的 24px（否則頁面會變長、捲到底時跳動），不要改成 `hidden`（會變成捲動容器，黏在頂端的導覽列與 Hero 會失效）
+- 首頁 Footer 的上升動畫寫在 `base.css` 第 11 節（`transition` 1.5 秒），何時升起由 `HomeView.vue` 的 `updateFooter` 決定
+  - `.home-page .layout` 的 `overflow-y: clip` 是為了裁掉 Footer 往下移的那段距離（`--footer-rise`，目前 30px），否則頁面會變長、捲到底時跳動；不要改成 `hidden`（會變成捲動容器，黏在頂端的導覽列與 Hero 會失效）
   - Footer 的 `::before` 色塊用來填 Footer 下移時露出的空隙；改上升距離時改 `--footer-rise`，色塊高度會跟著變；④ 的下內距要比它大
 - 觸控板慣性會在對齊後繼續送出同方向的滾輪事件，`homeSnap.js` 以「同一次滑動」（事件間隔小於 120ms）過濾；調整數值後要重測慣性滑動
 - 新增首頁區塊時：
