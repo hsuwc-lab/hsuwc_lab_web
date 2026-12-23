@@ -73,14 +73,14 @@
 "collab": {
   "label": "Filter by research area and collaboration topic", "own": "Our Research Areas", "cross": "Cross-field", "notListed": "My field isn't listed",
   "count": "{n} items", "clear": "Clear selection", "toggle": "Filter ({n} selected)", "done": "Done",
-  "match": "Match", "any": "Any topic", "all": "All topics",
-  "noAll": "No work matches all of these topics yet.", "showAny": "Show the {n} items matching any topic"
+  "match": "Match", "any": "Any selected", "all": "All selected",
+  "noAll": "No work matches all of these selections yet.", "showAny": "Show the {n} items matching any selection", "more": "Browse all by discipline ({n})", "popTitle": "Cross-field · by discipline", "popHint": "Tick to select; your picks are added to the end of the Cross-field list",
+  "clusters": {"資訊": "Information Technology", "工程": "Engineering", "數理化": "Mathematics & Physical Sciences", "醫藥衛生": "Medicine & Health", "生命科學": "Life Sciences", "生物資源": "Bioresources", "地球與環境": "Earth & Environment", "建築與設計": "Architecture & Design", "藝術": "Arts", "社會與心理": "Social Sciences & Psychology", "大眾傳播": "Mass Communication", "外語": "Foreign Languages", "文史哲": "Humanities", "教育": "Education", "法政": "Law & Political Science", "管理": "Management", "財經": "Finance & Economics", "遊憩與運動": "Recreation & Sports", "other": "Other"}
 },
 "areas": {
   "label": "Research areas", "all": "Research Areas", "one": "Selected area", "many": "{n} areas selected",
-  "projects": "research project | research projects", "publications": "publication | publications", "recent": "Recent work",
-  "none": "No work tagged with this area yet", "only": "Show only this area", "pause": "Pause", "play": "Play",
-  "kind": { "project": "Project", "pub": "Paper" }
+  "projects": "research project | research projects", "publications": "publication | publications", "recent": { "projects": "Recent projects", "pubs": "Recent publications" },
+  "none": { "projects": "No projects tagged with this area yet", "pubs": "No publications tagged with this area yet" }, "pause": "Pause", "play": "Play"
 },
 "research": { "title": "Publications & Projects", "projects": "Projects", "publications": "Publications" },
 "news": { "title": "News & Awards" },

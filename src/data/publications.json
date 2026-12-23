@@ -11,9 +11,9 @@
     "url": "",
     "author_role": "first",
     "index": "SCI,Q1",
-    "area": "ecommerce",
+    "area": "ecommerce,consumer-behavior",
     "tags": "Augmented reality; Stimuli-organism-response; Impulse buying",
-    "collab_fields": "usability",
+    "collab_fields": "usability,marketing",
     "with_students": true
   },
   {
@@ -28,9 +28,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "hci,intelligent-services",
     "tags": "",
-    "collab_fields": "law",
+    "collab_fields": "law,usability,security",
     "with_students": true
   },
   {
@@ -45,9 +45,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "healthcare",
     "tags": "",
-    "collab_fields": "",
+    "collab_fields": "health,ltc",
     "with_students": true
   },
   {
@@ -62,9 +62,9 @@
     "url": "",
     "author_role": "first_corresponding",
     "index": "",
-    "area": "",
+    "area": "consumer-behavior",
     "tags": "",
-    "collab_fields": "law,usability",
+    "collab_fields": "law,usability,marketing,policy",
     "with_students": true
   },
   {
@@ -79,9 +79,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "hci,intelligent-services",
     "tags": "",
-    "collab_fields": "env",
+    "collab_fields": "env,usability",
     "with_students": true
   },
   {
@@ -96,9 +96,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "hci,ecommerce",
     "tags": "",
-    "collab_fields": "health,law"
+    "collab_fields": "health,law,fintech"
   },
   {
     "id": "pub-20261129-1807",
@@ -112,9 +112,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "consumer-behavior,ecommerce",
     "tags": "",
-    "collab_fields": "usability"
+    "collab_fields": "usability,marketing"
   },
   {
     "id": "pub-20261129-1808",
@@ -128,9 +128,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "healthcare",
     "tags": "",
-    "collab_fields": "law"
+    "collab_fields": "law,health,rehab"
   },
   {
     "id": "pub-20261129-1809",
@@ -144,9 +144,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "healthcare,intelligent-services",
     "tags": "",
-    "collab_fields": ""
+    "collab_fields": "health"
   },
   {
     "id": "pub-20261129-1810",
@@ -160,9 +160,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "healthcare",
     "tags": "",
-    "collab_fields": "law,usability"
+    "collab_fields": "law,usability,elearning"
   },
   {
     "id": "pub-20261129-1811",
@@ -176,9 +176,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "healthcare,intelligent-services",
     "tags": "",
-    "collab_fields": "env"
+    "collab_fields": "env,ltc,rehab"
   },
   {
     "id": "pub-20261129-1812",
@@ -192,9 +192,9 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "intelligent-services",
     "tags": "",
-    "collab_fields": "health,law"
+    "collab_fields": "health,law,security"
   },
   {
     "id": "pub-20261129-1813",
@@ -208,8 +208,8 @@
     "url": "",
     "author_role": "",
     "index": "",
-    "area": "",
+    "area": "intelligent-services",
     "tags": "",
-    "collab_fields": "usability"
+    "collab_fields": "usability,fintech,security"
   }
 ]

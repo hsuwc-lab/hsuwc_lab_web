@@ -19,7 +19,7 @@
     "outcomes_zh": "",
     "outcomes_en": "",
     "member_ids": "m-2022-li-muheng-phd,m-2025-wu-hsinping-ms",
-    "collab_fields": "health,design"
+    "collab_fields": "health,design,sports"
   },
   {
     "id": "p-202308-ep",
@@ -41,6 +41,6 @@
     "outcomes_zh": "",
     "outcomes_en": "",
     "member_ids": "",
-    "collab_fields": "health,env,nope"
+    "collab_fields": "health,env,nope,heritage"
   }
 ]

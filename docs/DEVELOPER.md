@@ -82,10 +82,11 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 - 篩選都由 `ResearchView.vue` 做，`ProjectList.vue`、`PublicationList.vue` 只負責顯示傳進來的 `items`
   - 左欄（`CollabFilter.vue`）兩組：本室研究領域（research 分頁，`?area=`）、跨領域合作（collab_fields，`?fields=`、`match=all`）
+  - 跨領域合作依總標記數排序（`getCollabOptions`）、只列前 `CROSS_LIMIT`（8）個；其餘在「依學群查看全部」浮動框，分組用 `groupCollabOptions`。浮動框的 Esc／點框外關閉在 `CollabFilter.vue`，只在打開時監聽 document 事件
   - 篩選列（`ResearchFilters.vue`）：研究著作的年份與類型
   - 每一組選項的筆數只受「其他組」條件影響（`ResearchView` 的 `baseRows`、`collabRows`）
   - 清單上方的研究領域介紹橫幅是 `ResearchAreaBanner.vue`（輪播、暫停、減少動態效果時不自動播放）
-- 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`parseAreaQuery`、`matchesAreas`、`getAreaSummary`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesCollab`…），兩個分頁共用，不要在元件裡各寫一份
+- 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`parseAreaQuery`、`getAreaSummary`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesSide`…），兩個分頁共用，不要在元件裡各寫一份
 - 所有篩選條件都在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）；網址有不認得的領域或主題 id 時，`ResearchView` 會自動整理掉
 - 左欄在 860px 以下收成按鈕（只有這一頁用 860px 斷點）
 - 分享列是共用元件 `ShareBar.vue`（專欄文章也用）；QR code 套件 `qrcode-generator`（版本固定）只在按下按鈕時動態 `import()`，不要改成靜態 import
@@ -166,6 +167,7 @@ project_status：ongoing、completed
 news_category：News、Event、Award、Publication
 icon：users、chip、heart、chart、book、cart
 award_to：professor、phd、ms、undergrad
+collab_cluster：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動（大學學群；和 content.js、validate.js 的 COLLAB_CLUSTERS 一致）
 
 同步程式靠第一列的欄名找資料，不看欄位位置，所以各分頁（包括「選項」）的欄位順序都可以依直覺調整。
 只有下面的資料驗證是試算表自己的功能，要用欄位字母設定：設定時先找到該欄名目前在哪一欄，再把範圍或公式裡的字母換成那一欄。設定好之後如果調整欄位順序，請打開資料驗證確認範圍仍指向正確的欄。
@@ -182,6 +184,7 @@ news.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^n-\d{
 news.date：日期 → 有效日期
 news.category：下拉選單（範圍）→ 選項分頁 news_category 欄第 2 列以下
 news.award_to：下拉選單（範圍）→ 選項分頁 award_to 欄第 2 列以下（非獲獎消息留空）
+collab_fields.group：下拉選單（範圍）→ 選項分頁 collab_cluster 欄第 2 列以下（可留空，歸到「其他」）
 news.honor：插入 → 核取方塊（勾選的獎列在首頁「成就與榮譽」）
 undergrad_projects.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^u-\d{4}-[a-z0-9]+$"), COUNTIF($A$2:$A$1000, A2) = 1)
 undergrad_projects.show：插入 → 核取方塊

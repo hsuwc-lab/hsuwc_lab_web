@@ -49,7 +49,7 @@ export const TABS = {
     },
   },
   // 合作主題：研究成果頁左欄「跨領域合作」的篩選選項
-  // group 欄目前不使用（左欄第一組改成 research 分頁的本室研究領域）；試算表還有這一欄，照樣讀進來、不影響畫面
+  // group 填大學學群（中文），研究成果頁左欄「依學群查看全部」的浮動框靠它分欄；空白歸到「其他」
   collab_fields: {
     from: 'student',
     hasId: true,

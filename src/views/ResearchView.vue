@@ -15,7 +15,7 @@ import ProjectList from '../components/research/ProjectList.vue'
 import PublicationList from '../components/research/PublicationList.vue'
 import {
   areaKeys, collabKeys, collabQuery, getCollabOptions, getProjects, getPublications, getResearchAreas,
-  getSetting, matchesAreas, matchesCollab, parseAreaQuery, parseCollabQuery, pick,
+  getSetting, matchesSide, parseAreaQuery, parseCollabQuery, pick,
 } from '../utils/content.js'
 
 const { t, locale } = useI18n()
@@ -63,7 +63,9 @@ const areaIds = computed(() => parseAreaQuery(route.query))
 
 // ===== 第二層篩選：合作主題（左欄核取方塊） =====
 // 網址：?fields=a,b（符合任一個）、加上 &match=all（全部都要有）；「我的領域不在這裡」是 ?fields=none
-const collab = computed(() => parseCollabQuery(route.query, Boolean(openText.value)))
+const collab = computed(() => parseCollabQuery(route.query, Boolean(openText.value), areaIds.value.length))
+// 左欄合計勾了幾個（研究領域＋合作主題）；兩個以上才出現「符合任一／同時符合」切換
+const sideCount = computed(() => areaIds.value.length + collab.value.ids.length)
 
 // 網址有不認得的領域或主題、只勾一個主題卻寫了 match=all 時，把網址整理乾淨（replace，不增加上一頁紀錄）
 // 例如 QR code 印出去之後主題被刪掉，掃進來的人仍看得到其他條件；舊連結的 ?area=other 也會被拿掉
@@ -71,7 +73,7 @@ watch(
   () => [route.query.area, route.query.fields, route.query.match],
   ([area, fields, match]) => {
     if (route.name !== 'research') return   // 正要離開這一頁時不動作
-    const clean = { area: areaIds.value.length ? areaIds.value.join(',') : undefined, ...collabQuery(collab.value) }
+    const clean = { area: areaIds.value.length ? areaIds.value.join(',') : undefined, ...collabQuery(collab.value, areaIds.value.length) }
     if ((area ?? undefined) !== clean.area || (fields ?? undefined) !== clean.fields || (match ?? undefined) !== clean.match) {
       router.replace({ query: { ...route.query, ...clean } })
     }
@@ -87,7 +89,7 @@ function toggleArea(id) {
 }
 
 function setCollab(next) {
-  router.replace({ query: { ...route.query, ...collabQuery({ ...collab.value, ...next }) } })
+  router.replace({ query: { ...route.query, ...collabQuery({ ...collab.value, ...next }, areaIds.value.length) } })
 }
 // 勾或取消一個主題；勾主題時一定會離開「我的領域不在這裡」
 function toggleField(id) {
@@ -110,14 +112,23 @@ function setMatch(match) {
   setCollab({ match })
 }
 
-// 各條件的組合：每一組的筆數只受「其他組」的條件影響，不受同一組其他勾選的影響
+// 年份、類型先套用；左欄的勾選另外用 matchesSide 一起比對（見 content.js）
 const byYearType = computed(() => allRows.value.filter(matchesYearType))
-// 套用領域、年份、類型：合作主題的筆數從這裡算
-const baseRows = computed(() => byYearType.value.filter((row) => matchesAreas(row, areaIds.value)))
-// 套用合作主題、年份、類型：研究領域的筆數從這裡算
-const collabRows = computed(() => byYearType.value.filter((row) => matchesCollab(row, collab.value.ids, collab.value.match)))
 
-// 左欄：本室研究領域（research 分頁，全部列出）、跨領域合作（只列出有成果標記的主題）；沒有選項的組不顯示
+// 左欄每個選項旁邊的筆數：「勾了它之後，它會帶來幾筆」
+//   符合任一（聯集）：有這個選項的筆數，不受其他勾選影響
+//   同時符合（交集）：有這個選項、而且符合其他所有勾選的筆數
+function optionCount(has, others) {
+  const rows = byYearType.value.filter(has)
+  if (collab.value.match !== 'all') return rows.length
+  return rows.filter((row) => matchesSide(row, others.areas, others.fields, 'all')).length
+}
+const without = (list, id) => list.filter((x) => x !== id)
+
+// 跨領域合作只列標記數最多的前 8 個（約剛好一個畫面高），其餘從「依學群查看全部」的浮動框勾選
+const CROSS_LIMIT = 8
+
+// 左欄：本室研究領域（research 分頁，全部列出）、跨領域合作（只列出有成果標記的主題，依總標記數排序，見 content.js 的 getCollabOptions）；沒有選項的組不顯示
 const sideGroups = computed(() =>
   [
     {
@@ -126,16 +137,17 @@ const sideGroups = computed(() =>
       options: getResearchAreas().map((area) => ({
         id: area.id,
         label: pick(area, 'title', locale.value),
-        count: collabRows.value.filter((row) => areaKeys(row).includes(area.id)).length,
+        count: optionCount((row) => areaKeys(row).includes(area.id), { areas: without(areaIds.value, area.id), fields: collab.value.ids }),
       })),
     },
     {
       key: 'cross',
       selected: collab.value.ids,
+      limit: CROSS_LIMIT,
       options: getCollabOptions().map((field) => ({
         id: field.id,
         label: pick(field, 'name', locale.value),
-        count: baseRows.value.filter((row) => collabKeys(row).includes(field.id)).length,
+        count: optionCount((row) => collabKeys(row).includes(field.id), { areas: areaIds.value, fields: without(collab.value.ids, field.id) }),
       })),
     },
   ].filter((group) => group.options.length),
@@ -143,9 +155,9 @@ const sideGroups = computed(() =>
 const hasSideFilter = computed(() => sideGroups.value.length > 0)
 
 // 最後顯示的清單
-const rows = computed(() => baseRows.value.filter((row) => matchesCollab(row, collab.value.ids, collab.value.match)))
+const rows = computed(() => byYearType.value.filter((row) => matchesSide(row, areaIds.value, collab.value.ids, collab.value.match)))
 // 「同時符合」零筆時，提示改看「符合任一」的筆數
-const anyCount = computed(() => baseRows.value.filter((row) => matchesCollab(row, collab.value.ids, 'any')).length)
+const anyCount = computed(() => byYearType.value.filter((row) => matchesSide(row, areaIds.value, collab.value.ids, 'any')).length)
 const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.length && anyCount.value > 0)
 
 // ===== 分享 =====
@@ -184,7 +196,7 @@ const shareUrl = computed(() => {
 
     <div class="research-main">
       <!-- 研究領域介紹：沒勾領域時輪播全部，勾一個固定在那個領域，勾多個在勾選的領域之間輪播 -->
-      <ResearchAreaBanner :selected="areaIds" @only="(id) => setAreas([id])" />
+      <ResearchAreaBanner :selected="areaIds" :tab="currentTab" />
 
       <ResearchFilters :tab="currentTab" :rows="allRows" :count="collab.none ? null : rows.length" />
 
@@ -195,8 +207,8 @@ const shareUrl = computed(() => {
       </div>
 
       <template v-else>
-        <!-- 勾兩個以上主題時，可以切換「符合任一」與「同時符合」 -->
-        <fieldset v-if="collab.ids.length >= 2" class="match-switch">
+        <!-- 左欄合計勾兩個以上（研究領域＋合作主題）時，可以切換「符合任一」（聯集）與「同時符合」（交集） -->
+        <fieldset v-if="sideCount >= 2" class="match-switch">
           <legend class="visually-hidden">{{ t('collab.match') }}</legend>
           <label :class="{ 'is-active': collab.match === 'any' }">
             <input type="radio" name="collab-match" value="any" :checked="collab.match === 'any'" @change="setMatch('any')" />

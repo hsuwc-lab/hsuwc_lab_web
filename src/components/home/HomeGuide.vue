@@ -11,7 +11,7 @@ const { t, locale } = useI18n()
 // more：說明下方的小字連結，告訴訪客會去到哪一頁
 const GUIDE = [
   { label: 'home.guide.collaboration', more: 'research.title', text: 'guide_collab_text', to: { name: 'research' } },
-  { label: 'home.guide.admissions', more: 'nav.people', text: 'guide_admissions_text', to: { name: 'people', hash: '#join' } },
+  { label: 'home.guide.admissions', more: 'nav.people', text: 'guide_admissions_text', to: { name: 'people' } },   // 成員頁最上方（先看到現在的團隊）；Join us 那一格才連到 #join
   { label: 'home.guide.undergrad', more: 'undergrad.title', text: 'guide_undergrad_text', to: { name: 'undergrad' } },
 ]
 

@@ -123,7 +123,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 檢查寫在 `scripts/sync/validate.js`
 - **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白、collab_fields 的 id 為 `other` 或 `none`（網址保留字）
-- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）
+- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 有填但不是大學學群（前端歸到「其他」）
 - professor「基本資料」的 `tagline`、`roles` 與四個 `*_url` 都是選填，**不是**必要列
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
 - 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
@@ -150,7 +150,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `/:lang/people/theses` | 研究團隊：學位論文 |
 | `/:lang/news` | 消息與獲獎 |
 
-導覽列主選單（順序固定）：首頁、研究、專欄、專題研究、研究團隊（下拉：成員、學位論文）、消息與獲獎。英文為 Home、Research、Perspectives、Undergraduate、People、News。
+導覽列主選單（順序固定）：首頁、研究成果、教授專欄、專題研究、研究團隊（下拉：成員、學位論文）、消息與獲獎。英文為 Home、Research、Perspectives、Undergraduate、People、News。
 
 ### 舊網址轉址
 
@@ -192,7 +192,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 選單文字為 80% 不透明度的白色，目前所在頁面為純白＋白色底線；電腦版下拉選單維持白底深字
 - 左：品牌區（Logo 尚未設計，目前只放文字）。第一行為實驗室簡稱（settings `lab_short_name`，Georgia），第二行為目前語言的實驗室全名（小字）；簡稱空白時第一行改顯示全名
 - 中：主選單，目前所在區段以純白粗體＋白色底線標示；只有「研究團隊」有下拉選單
-  - 詳情頁、子頁面歸到上層：計畫詳情標示「研究」、專欄文章標示「專欄」、學位論文標示「研究團隊」
+  - 詳情頁、子頁面歸到上層：計畫詳情標示「研究成果」、專欄文章標示「教授專欄」、學位論文標示「研究團隊」
 - 右：中文／EN 切換、深淺色切換（ThemeToggle）、搜尋圖示（目前只保留外觀，標示「即將推出」）
 - 品牌區固定 240px、每個選單項目固定 7rem，中英文共用，切換語言時選單位置不動（7rem 以最長的「Undergraduate」為準，「Perspectives」也放得下）
 - **1160px 以下收合成選單按鈕**（六個選單項目加品牌區與工具列約需 1100px）；只有導覽列提早收合，其他區塊仍用 960px 斷點。增減選單項目時要重新量測英文版寬度
@@ -281,7 +281,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   | 標題 | 說明（settings） | 小字連結 | 連到 |
   | --- | --- | --- | --- |
   | 學術合作／Collaboration | `guide_collab_text` | 研究成果 → | `/:lang/research` |
-  | 研究生招募／Graduate Admissions | `guide_admissions_text` | 研究團隊 → | `/:lang/people#join` |
+  | 研究生招募／Graduate Admissions | `guide_admissions_text` | 研究團隊 → | `/:lang/people`（成員頁最上方；研究團隊的「Join us」那一格才連到 `#join`） |
   | 大學部專題／Undergraduate Research | `guide_undergrad_text` | 大學部專題研究 → | `/:lang/undergrad` |
 
 ### Footer（全站共用）
@@ -379,9 +379,9 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 專欄
 
-- 路由 `/:lang/column`、`/:lang/column/:id`；標題「專欄」／「Perspectives」，小標籤 Essays，不顯示分頁列
+- 路由 `/:lang/column`、`/:lang/column/:id`；標題「教授專欄」／「Perspectives」（和選單同一個介面文字 `nav.column`），小標籤 Essays，不顯示分頁列
 - 列表：發布日期、標題、摘要，可依系列與標籤篩選；只顯示 `publish` 勾選的文章
-- 單篇文章頁：麵包屑只有「專欄」；標題、作者（`author_ids` 空白代表教授）、日期、系列、內文（中英文版）、原文連結、分享按鈕（共用元件 `ShareBar`，圓角小按鈕：複製連結、LINE、Facebook、QR code，分享的是該篇文章的網址）、同系列其他文章
+- 單篇文章頁：麵包屑只有「教授專欄」；標題、作者（`author_ids` 空白代表教授）、日期、系列、內文（中英文版）、原文連結、分享按鈕（共用元件 `ShareBar`，圓角小按鈕：複製連結、LINE、Facebook、QR code，分享的是該篇文章的網址）、同系列其他文章
 - 某語言沒有版本時顯示另一語言的版本
 - 文章標題由頁面顯示，**Google 文件內不要再打一次標題**，否則會重複
 
@@ -400,29 +400,42 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 #### 版面
 
 - 電腦版左欄篩選（`CollabFilter.vue`，220px，捲動時黏在導覽列下方）、右欄清單，兩個分頁共用；左欄沒有任何選項時整個不顯示，清單維持單欄寬度
-- 右欄由上而下：研究領域介紹橫幅（`ResearchAreaBanner.vue`）、篩選列（`ResearchFilters.vue`：研究著作的年份與類型、「共 N 筆」）、AND／OR 切換、清單、分享列
+- 右欄由上而下：研究領域介紹橫幅（`ResearchAreaBanner.vue`）、篩選列（`ResearchFilters.vue`：研究著作的年份與類型、「共 N 筆」）、「符合任一項／同時符合所有勾選」切換、清單、分享列
 - **860px 以下**（只有這一頁用這個斷點）：左欄改為清單上方的按鈕「篩選（已選 N）」／「Filter (N selected)」（N 為研究領域＋合作主題的勾選數），預設收起、有 `aria-expanded`；展開後每組排兩欄，名稱過長時換行、不截斷；底部有「清除選擇」與「完成」，按「完成」收起並把焦點還給按鈕
 
 #### 左欄篩選
 
-分兩組，小標題做成小標籤樣式；沒有選項的組連小標題一起不顯示。每個選項：核取方塊＋名稱＋筆數。兩組都可複選；組內是「符合任一」，兩組之間、和年份／類型同時生效（AND）。最下方有勾選時顯示「清除選擇」，研究領域與合作主題一起清掉（年份、類型不動）。
+分兩組，小標題做成小標籤樣式；沒有選項的組連小標題一起不顯示。每個選項：核取方塊＋名稱＋筆數。兩組都可複選。左欄**全部的勾選（研究領域＋合作主題）一起比對**，由清單上方的切換決定（`content.js` 的 `matchesSide`）；年份、類型另外同時生效：
+
+- **符合任一項**（預設，聯集）：符合任一個勾選就列出。例如勾「醫療資訊管理」＋「醫療照護」，列出醫療資訊管理的所有成果，加上有醫療照護合作的所有成果
+- **同時符合所有勾選**（交集）：每個勾選都要符合。同一例只列出醫療資訊管理裡、有醫療照護合作的成果——外領域學者勾自己的領域＋本室領域，看的就是這個
+- 左欄合計勾 **2 個以上**（不論在哪一組）才出現切換；合計少於 2 個時網址的 `match` 自動移除
+- 選項旁的筆數＝「勾了它會帶來幾筆」：符合任一項時是有這個選項的筆數（不受其他勾選影響）；同時符合時是有這個選項、又符合其他所有勾選的筆數
+
+最下方有勾選時顯示「清除選擇」，研究領域與合作主題一起清掉（年份、類型不動）。
 
 - **本室研究領域／Our Research Areas**（小標題淺藍底）：research 分頁的領域全部列出（依 `order`）
   - 網址 `?area=hci,healthcare`（依 research 順序；舊連結的單一 `?area=hci` 照樣有效）；不認得的 id 自動從網址移除。`area` 空白或對不到 research 的計畫與著作歸為「其他領域」（清單上仍顯示），但不能勾選，舊連結的 `?area=other` 也會被移除；research 的 id 不可取名 `other`
-  - 筆數：目前分頁套用合作主題、年份、類型後，屬於該領域的筆數（不受其他領域勾選影響）
+  - 筆數：見上方「選項旁的筆數」（目前分頁、套用年份與類型後計算）
   - 首頁完整介紹的研究專長、計畫詳情頁的研究領域，都連到 `?area=<id>`（只勾一個）
-- **跨領域合作／Cross-field**（小標題細框，和合作主題標籤同樣式）：collab_fields 分頁，**只列出至少有一筆計畫或著作標記的主題**，依 `order` 排序，空白排最後；collab_fields 的 `group` 欄目前不使用
-  - 筆數：目前分頁套用研究領域、年份、類型後，有該主題的筆數（不受其他主題勾選影響）
+- **跨領域合作／Cross-field**（小標題細框，和合作主題標籤同樣式）：collab_fields 分頁，**只列出至少有一筆計畫或著作標記的主題**
+  - 排序：依**全部計畫＋著作的總標記數**多到少（最常合作的在前），同數依 `order`（空白排最後），再依名稱。不用畫面上跟著篩選變動的筆數排序，勾選時清單才不會重新排列（`content.js` 的 `getCollabOptions`）
+  - **只列前 8 個**（`ResearchView.vue` 的 `CROSS_LIMIT`）；超過 8 個時下方出現「依學群查看全部（N）」／「Browse all by discipline (N)」。排在 8 名以外但已勾選的主題，接在清單最後一律顯示（左邊一條淡色線），從分享連結進來的人才看得到自己勾了什麼
+  - **依學群查看全部**：浮動白框（白底、上緣深藍粗線、一層淡陰影；電腦版浮在左欄右側、蓋在清單上，頂端對齊這一組，最寬 760px，太高時框內捲動）。學群（collab_fields `group`，大學學群）一欄一欄排，每欄約 150px、放不下往下一列接、同一學群不拆開；學群依組內總標記數多到少，`group` 空白或不認得的歸到最後的「其他」；組內依標記數。直接勾選，筆數同左欄。標題「跨領域合作・依學群」＋一句說明，右上「×」，下方「清除選擇」與「完成」
+  - 浮動框不是 modal：打開時焦點移進框裡；Esc、點框外、「×」、「完成」關閉，關閉後焦點回到「依學群查看全部」；開關不寫進網址
+  - 860px 以下：浮動框改成接在按鈕下方、佔滿篩選面板寬度，學群排兩欄
+  - 學群的英文由介面文字對照（`locales` 的 `collab.clusters`），試算表只填中文
+  - 筆數：見上方「選項旁的筆數」（目前分頁、套用年份與類型後計算）
   - 最後是「我的領域不在這裡／My field isn't listed」，settings `collab_open_text` 空白時不顯示。選取後清除其他合作主題勾選，清單位置改顯示 `collab_open_text`（保留換行）與聯絡 Email；再勾任何主題就回到清單
-  - 勾兩個以上主題時，清單上方顯示切換「符合任一主題／Any topic」與「同時符合所有主題／All topics」；AND 為零筆時顯示「目前沒有同時符合這些主題的成果。改看符合任一主題的 N 筆」，點了切回 OR；N 也是 0 時顯示一般的無資料訊息
-  - 網址：`?fields=health,env`；AND 加 `&match=all`，OR 不寫；「我的領域不在這裡」為 `?fields=none`。不認得的 id 自動從網址移除，少於兩個主題時移除 `match`；`fields` 依選項順序排列
+  - 切換的文字為「符合任一項／Any selected」與「同時符合所有勾選／All selected」；同時符合為零筆時顯示「目前沒有同時符合這些條件的成果。改看符合任一項的 N 筆」，點了切回符合任一項；N 也是 0 時顯示一般的無資料訊息
+  - 網址：`?fields=health,env`；同時符合加 `&match=all`（研究領域＋合作主題合計 2 個以上才有效），符合任一項不寫；「我的領域不在這裡」為 `?fields=none`。不認得的 id 自動從網址移除；`fields` 依選項順序排列
 - 改條件一律用 `router.replace`（`ResearchView` 也負責把網址整理乾淨）
-- 判斷寫在 `content.js`：研究領域 `areaKeys`、`parseAreaQuery`、`matchesAreas`、`getAreaSummary`；合作主題 `collabKeys`、`getCollabOptions`、`parseCollabQuery`、`collabQuery`、`matchesCollab`，不要在元件裡各寫一份
+- 判斷寫在 `content.js`：研究領域 `areaKeys`、`parseAreaQuery`、`getAreaSummary`；合作主題 `collabKeys`、`getCollabOptions`、`parseCollabQuery`、`collabQuery`；兩組一起比對 `matchesSide`，不要在元件裡各寫一份
 
 #### 研究領域介紹橫幅（`ResearchAreaBanner.vue`）
 
 - 清單上方，淺藍灰底、左側輔助藍粗線；兩個分頁都有
-- 每一則：領域圖示（`ResearchIcon`）、名稱、一句介紹（research `desc`）、「N 項研究計畫 · N 篇研究著作」、近期成果（計畫與著作混在一起依年份新到舊，最多 3 筆；計畫連到詳情頁，著作有 doi／url 才連外）、「只看這個領域 →」（等於只勾這一個領域；已經只勾一個時不顯示）
+- 每一則：領域圖示（`ResearchIcon`）、名稱、一句介紹（research `desc`）、「N 項研究計畫 · N 篇研究著作」、近期成果（**跟著分頁**：研究計畫分頁列「近期研究計畫」，依開始年月新到舊、連到詳情頁；研究著作分頁列「近期研究著作」，依年份新到舊、有 doi／url 才連外；各最多 3 筆，沒有時顯示「這個領域還沒有標記的研究計畫／研究著作」；**每筆只顯示一行**，標題太長時截斷成「…」、滑鼠移上去看完整標題；不滿 3 筆也保留 3 行的高度，兩個分頁的橫幅一樣高）。不放「只看這個領域」連結（要篩選請勾左欄），橫幅高度只到近期成果為止
 - 顯示哪些領域跟著左欄「本室研究領域」：**沒勾：全部領域輪播；勾一個：固定在那個領域；勾多個：只在勾選的領域之間輪播**
 - 輪播每 6 秒換一則；上方顯示「研究領域」／「已選領域」／「已選 N 個領域」與「第幾則 / 共幾則」，下方有圓點（可點選切換）、進度線、「暫停／播放」按鈕
 - 滑鼠移上去、鍵盤焦點在橫幅裡時暫停；開啟「減少動態效果」時不自動輪播、不顯示進度線與暫停鈕，用圓點手動切換
@@ -529,7 +542,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 研究團隊的兩個子頁面（成員、學位論文）：淺藍標題帶底部顯示分頁切換，目前頁面以底線標示（依網址自動判斷）
 - 研究成果頁的兩個分頁（研究計畫、研究著作）：同樣的分頁切換外觀，但只差在 `?tab=`，目前分頁由頁面指定（見「研究成果」）
 - 分頁切換的目前頁面都要有 `aria-current="page"`，讓螢幕閱讀器知道
-- 第二層頁面在標題上方顯示麵包屑：計畫詳情顯示「研究成果」、專欄文章顯示「專欄」
+- 第二層頁面在標題上方顯示麵包屑：計畫詳情顯示「研究成果」、專欄文章顯示「教授專欄」
 - 有分頁切換的頁面不顯示麵包屑；同一組子頁面的標題帶高度一致
 - 第一層頁面（研究成果、專欄、專題研究、消息與獲獎）不顯示麵包屑；專欄頁不顯示分頁列
 
@@ -689,7 +702,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags`、`with_students`、`collab_fields` |
 | news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link`、`award_to`、`honor` |
 | undergrad_projects | `id`、`year`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`members`、`order`、`show` |
-| collab_fields | `id`、`name_zh`、`name_en`、`group`、`order`（研究成果頁左欄「跨領域合作」的合作主題；`group` 目前不使用，可空白） |
+| collab_fields | `id`、`name_zh`、`name_en`、`group`、`order`（研究成果頁左欄「跨領域合作」的合作主題；`group` 填大學學群，可空白） |
 | columns | `id`、`date`、`series_zh`、`series_en`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`doc_zh`、`doc_en`、`author_ids`、`tags`、`original_url`、`publish` |
 | columns（JSON 輸出） | 同上，但 `doc_zh`、`doc_en` 不輸出，改為由 Google 文件轉出並過濾過的 HTML：`content_zh`、`content_en` |
 | meta（自動產生） | `updated_at` |
@@ -728,7 +741,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | news `category` | `News`、`Event`、`Award`、`Publication` |
 | news `award_to` | `professor`（教授）、`phd`（博士生）、`ms`（碩士生）、`undergrad`（專題生）；只有 `category` 為 `Award` 時填 |
 | settings `home_stats` | `pubs`、`projects`、`student_awards`、`student_journals` |
-| collab_fields `group` | 目前不使用（左欄第一組改為 research 分頁的本室研究領域，合作主題全部列在「跨領域合作」）；欄位保留，可空白 |
+| collab_fields `group` | 大學學群（中文）：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動；空白時歸到「其他」。增減學群時要同時改 `content.js` 與 `validate.js` 的 `COLLAB_CLUSTERS`、`locales` 的 `collab.clusters`、「選項」分頁 |
 
 新增圖示代碼時，要同時在 `ResearchIcon.vue` 加上圖示、在「選項」分頁加上選項。
 

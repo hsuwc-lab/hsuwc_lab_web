@@ -40,7 +40,7 @@
 | 研究領域（教授介紹的研究專長、研究成果頁左欄「本室研究領域」與領域介紹橫幅，都讀這一份） | 「網站資料－學生維護」→ research | 學生 |
 | 成員、校友、論文題目 | 「網站資料－學生維護」→ members | 學生 |
 | 研究計畫 | 「網站資料－學生維護」→ projects | 學生 |
-| 研究成果頁左欄「跨領域合作」的合作主題（選項、名稱、順序） | 「網站資料－學生維護」→ collab_fields（`group` 欄目前不使用，可空白） | 學生 |
+| 研究成果頁左欄「跨領域合作」的合作主題（選項、名稱、學群） | 「網站資料－學生維護」→ collab_fields。左欄依「被標記的次數」自動排序、只列前 8 個，其餘在「依學群查看全部」的浮動框裡；`group` 填大學學群（下拉選單，空白歸到「其他」）；`order` 只在次數相同時決定先後 | 學生 |
 | 計畫、論文屬於哪些研究領域 | projects／publications 的 `area`（填 research 的 id，半形逗號分隔）；研究成果頁的領域篩選與橫幅的筆數都靠它，論文沒填就不會出現在領域裡 | 學生／教授 |
 | 計畫屬於哪些合作主題 | 「網站資料－學生維護」→ projects 的 `collab_fields`（填 collab_fields 的 id，半形逗號分隔） | 學生 |
 | 論文屬於哪些合作主題 | 「網站資料－教授維護」→ publications 的 `collab_fields`（同上） | 教授 |
@@ -96,6 +96,7 @@
 | `⚠️ … home_stats 的「…」不在選項裡` | settings `home_stats` 打錯代碼 | 只能用 `pubs`、`projects`、`student_awards`、`student_journals`，半形逗號分隔 |
 | `❌ collab_fields：id 不能取名「other」` | 合作主題的 id 用了保留字 | 改成別的 id（`other`、`none` 不能用） |
 | `⚠️ … collab_fields「…」不在 collab_fields 分頁裡` | 計畫或論文填了不存在的合作主題 id | 對照 collab_fields 分頁修正（這是警告，網站會略過那個主題） |
+| `⚠️ collab_fields：… 的 group「…」不是大學學群` | 合作主題的學群打錯字或不在選項裡 | 從下拉選單重選（這是警告，網站會把它歸到「其他」） |
 | `⚠️ … 不是 http:// 或 https:// 開頭` | professor 的連結欄沒貼完整網址 | 從瀏覽器網址列整段複製貼上 |
 | `403`、`permission` | 試算表或資料夾沒分享給同步帳號 | 請維護程式的人處理（見 DEVELOPER.md） |
 

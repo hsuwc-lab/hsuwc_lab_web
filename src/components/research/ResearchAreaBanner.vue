@@ -1,5 +1,6 @@
 <script setup>
 // 研究成果頁清單上方的「研究領域介紹」橫幅：圖示、領域名稱、一句介紹、計畫與著作筆數、近期成果
+// 近期成果跟著分頁：研究計畫分頁列近期計畫、研究著作分頁列近期著作
 // 顯示哪些領域跟著左欄「本室研究領域」的勾選：
 //   沒勾：全部領域輪播；勾一個：固定在那個領域；勾多個：只在勾選的領域之間輪播
 // 輪播每 INTERVAL 毫秒換一則；滑鼠移上去、鍵盤焦點在橫幅裡、按了「暫停」時停住，
@@ -11,8 +12,8 @@ import { getAreaSummary, getResearchAreas, paperLink, pick } from '../../utils/c
 
 const props = defineProps({
   selected: { type: Array, required: true },   // 左欄勾選的研究領域 id
+  tab: { type: String, required: true },       // 'projects' | 'pubs'：近期成果只列目前分頁的那一種
 })
-const emit = defineEmits(['only'])             // 「只看這個領域」：請 ResearchView 改成只勾這一個
 
 const { t, locale } = useI18n()
 
@@ -72,6 +73,9 @@ function onFocusOut(event) {
   if (!event.currentTarget.contains(event.relatedTarget)) holding.value = false
 }
 
+// 目前分頁的近期成果：計畫連到詳情頁，著作有 doi／url 才連外
+const recentKey = computed(() => (props.tab === 'pubs' ? 'pubs' : 'projects'))
+
 const modeLabel = computed(() => {
   const n = props.selected.length
   if (!n) return t('areas.all')
@@ -115,34 +119,35 @@ const modeLabel = computed(() => {
             <b>{{ item.summary.publications }}</b> {{ t('areas.publications', item.summary.publications) }}
           </p>
           <div class="recent">
-            <p class="recent-heading">{{ t('areas.recent') }}</p>
-            <ul v-if="item.summary.recent.length" class="recent-list">
-              <li v-for="entry in item.summary.recent" :key="`${entry.type}-${entry.row.id}`">
-                <span class="recent-year">{{ entry.year || '' }}</span>
-                <span class="recent-kind">{{ t(`areas.kind.${entry.type}`) }}</span>
-                <RouterLink
-                  v-if="entry.type === 'project'"
-                  :to="{ name: 'project-detail', params: { id: entry.row.id } }"
-                  :tabindex="i === index ? null : -1"
-                >{{ pick(entry.row, 'title', locale) }}</RouterLink>
-                <a
-                  v-else-if="paperLink(entry.row)"
-                  :href="paperLink(entry.row)"
-                  target="_blank"
-                  rel="noopener"
-                  :tabindex="i === index ? null : -1"
-                >{{ entry.row.title }}</a>
-                <span v-else>{{ entry.row.title }}</span>
+            <p class="recent-heading">{{ t(`areas.recent.${recentKey}`) }}</p>
+            <ul v-if="item.summary.recent[recentKey].length" class="recent-list">
+              <li v-for="row in item.summary.recent[recentKey]" :key="row.id">
+                <template v-if="recentKey === 'projects'">
+                  <span class="recent-year">{{ String(row.start).slice(0, 4) }}</span>
+                  <RouterLink
+                    class="recent-title"
+                    :title="pick(row, 'title', locale)"
+                    :to="{ name: 'project-detail', params: { id: row.id } }"
+                    :tabindex="i === index ? null : -1"
+                  >{{ pick(row, 'title', locale) }}</RouterLink>
+                </template>
+                <template v-else>
+                  <span class="recent-year">{{ row.year || '' }}</span>
+                  <a
+                    v-if="paperLink(row)"
+                    class="recent-title"
+                    :title="row.title"
+                    :href="paperLink(row)"
+                    target="_blank"
+                    rel="noopener"
+                    :tabindex="i === index ? null : -1"
+                  >{{ row.title }}</a>
+                  <span v-else class="recent-title" :title="row.title">{{ row.title }}</span>
+                </template>
               </li>
             </ul>
-            <p v-else class="recent-none">{{ t('areas.none') }}</p>
+            <p v-else class="recent-none">{{ t(`areas.none.${recentKey}`) }}</p>
           </div>
-          <!-- 已經只勾這一個領域時不用再顯示 -->
-          <p v-if="!(selected.length === 1)" class="slide-only">
-            <button type="button" class="link-button" :tabindex="i === index ? null : -1" @click="emit('only', item.area.id)">
-              {{ t('areas.only') }} →
-            </button>
-          </p>
         </div>
       </div>
     </div>
@@ -208,26 +213,15 @@ const modeLabel = computed(() => {
 .recent { margin-top: 12px; }
 .recent-heading { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; color: var(--color-blue); }
 .recent-list { margin-top: 4px; padding: 0; list-style: none; }
-.recent-list li { display: flex; gap: 10px; padding: 3px 0; font-size: 0.92rem; }
+/* 近期成果固定佔三行的高度：每筆只顯示一行，標題太長時截斷成「…」（滑鼠移上去看完整標題）；
+   不滿三筆、或沒有成果時也留三行的空間，所以研究計畫與研究著作兩個分頁的橫幅一樣高、切換時不跳動 */
+.recent-list, .recent-none { min-height: calc(3 * var(--recent-row)); }
+.recent { --recent-row: calc(0.92rem * 1.6 + 6px); }
+.recent-list li { display: flex; gap: 10px; padding: 3px 0; font-size: 0.92rem; line-height: 1.6; }
 .recent-year { flex: none; width: 3.2em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.recent-kind {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 3px;
-  padding: 0 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-rule);
-  border-radius: 3px;
-}
-.recent-list a { min-width: 0; overflow-wrap: anywhere; }
+.recent-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .recent-none { margin-top: 4px; font-size: 0.85rem; color: var(--color-text-muted); }
 
-.slide-only { margin-top: 10px; font-size: 0.88rem; }
-.link-button { padding: 0; font: inherit; color: var(--color-blue); text-decoration: underline; background: none; border: 0; cursor: pointer; }
-.link-button:hover { color: var(--color-navy); }
 
 .banner-controls { display: flex; align-items: center; gap: 10px; padding: 0 24px 14px; }
 .dots { display: flex; gap: 2px; }

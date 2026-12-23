@@ -206,30 +206,23 @@ export function parseAreaQuery(query) {
   return getResearchAreas().map((area) => area.id).filter((id) => raw.has(id))
 }
 
-// 這筆計畫或著作符不符合勾選的領域：符合任一個就算（OR）；沒有勾任何領域時一律符合
-export function matchesAreas(row, ids) {
-  if (!ids.length) return true
-  return areaKeys(row).some((key) => ids.includes(key))
-}
-
-// 領域介紹橫幅的內容：這個領域有幾項計畫、幾篇著作，以及最近的成果（最多 limit 筆，計畫與著作混在一起，新到舊）
-// 回傳 { projects, publications, recent: [{ type: 'project' | 'pub', year, row }] }
+// 領域介紹橫幅的內容：這個領域有幾項計畫、幾篇著作，以及最近的計畫、最近的著作（各最多 limit 筆，新到舊）
+// 橫幅依目前分頁只顯示其中一種：研究計畫分頁顯示近期計畫、研究著作分頁顯示近期著作
+// 回傳 { projects, publications, recent: { projects: [row…], pubs: [row…] } }
 export function getAreaSummary(id, limit = 3) {
   const inArea = (row) => areaKeys(row).includes(id)
-  const areaProjects = getProjects().filter(inArea)
-  const areaPubs = getPublications().filter(inArea)
-  const recent = [
-    ...areaProjects.map((row) => ({ type: 'project', year: Number(String(row.start).slice(0, 4)) || 0, row })),
-    ...areaPubs.map((row) => ({ type: 'pub', year: row.year ?? 0, row })),
-  ]
-    .sort((a, b) => b.year - a.year)   // 同年時計畫排在著作前面（sort 是穩定排序，維持上面的順序）
-    .slice(0, limit)
-  return { projects: areaProjects.length, publications: areaPubs.length, recent }
+  const areaProjects = getProjects().filter(inArea)   // 已依開始年月新到舊
+  const areaPubs = getPublications().filter(inArea)   // 已依年份新到舊
+  return {
+    projects: areaProjects.length,
+    publications: areaPubs.length,
+    recent: { projects: areaProjects.slice(0, limit), pubs: areaPubs.slice(0, limit) },
+  }
 }
 
 // ===== 合作主題（研究成果頁左欄「跨領域合作」、每筆下方的標籤） =====
-// collab_fields 的 group 欄目前不使用：左欄第一組改成本室研究領域（research 分頁），合作主題全部列在「跨領域合作」
-// 依 order 排序，空白排最後
+// collab_fields 的 group 欄填大學學群（中文，見 COLLAB_CLUSTERS），左欄「依學群查看全部」的浮動框靠它分欄
+// 每筆下方的標籤依 order 排序，空白排最後；左欄的選項另外依標記數排序（getCollabOptions）
 function byCollabOrder(a, b) {
   const orderOf = (field) => field.order ?? Number.MAX_SAFE_INTEGER
   return orderOf(a) - orderOf(b)
@@ -249,38 +242,74 @@ export function getCollabTags(row) {
 }
 
 // 篩選選項：只列出至少有一筆計畫或著作標記的主題（兩個分頁的選項相同，筆數各自計算）
-const USED_COLLAB_IDS = new Set([...projects, ...publications].flatMap(collabKeys))
+// 依「全部計畫＋著作的總標記數」多到少排（最常合作的在前），同數依 order、再依名稱
+// 用總數而不是畫面上跟著篩選變動的筆數：勾選時清單才不會重新排列、要點的選項跑走
+const COLLAB_TOTALS = new Map()
+for (const id of [...projects, ...publications].flatMap(collabKeys)) COLLAB_TOTALS.set(id, (COLLAB_TOTALS.get(id) ?? 0) + 1)
+const COLLAB_OPTIONS = COLLAB_FIELDS.filter((field) => COLLAB_TOTALS.has(field.id))
+  .sort((a, b) => COLLAB_TOTALS.get(b.id) - COLLAB_TOTALS.get(a.id) || byCollabOrder(a, b) || a.name_zh.localeCompare(b.name_zh, 'zh-Hant'))
 export function getCollabOptions() {
-  return COLLAB_FIELDS.filter((field) => USED_COLLAB_IDS.has(field.id))
+  return COLLAB_OPTIONS
+}
+
+// 大學學群：collab_fields 的 group 欄只能填這些（試算表「選項」分頁同一份；英文在 locales 的 clusters）
+// 和 scripts/sync/validate.js 的 COLLAB_CLUSTERS 對應，增減時兩邊都要改
+export const COLLAB_CLUSTERS = [
+  '資訊', '工程', '數理化', '醫藥衛生', '生命科學', '生物資源', '地球與環境', '建築與設計', '藝術',
+  '社會與心理', '大眾傳播', '外語', '文史哲', '教育', '法政', '管理', '財經', '遊憩與運動',
+]
+// 合作主題屬於哪個學群：group 空白或不在清單裡的歸到「其他」（other）
+export function collabCluster(field) {
+  return COLLAB_CLUSTERS.includes(field.group) ? field.group : 'other'
+}
+
+// 依學群分組：[{ cluster, options: [...] }]；options 是傳進來的選項（保持原本的順序，也就是標記數多到少）
+// 學群依組內的總標記數多到少，「其他」排最後；options 每一項要有 id（對到 collab_fields）
+export function groupCollabOptions(options) {
+  const groups = new Map()
+  for (const option of options) {
+    const cluster = collabCluster(COLLAB_BY_ID.get(option.id) ?? {})
+    if (!groups.has(cluster)) groups.set(cluster, [])
+    groups.get(cluster).push(option)
+  }
+  const total = (list) => list.reduce((sum, option) => sum + (COLLAB_TOTALS.get(option.id) ?? 0), 0)
+  return [...groups.entries()]
+    .map(([cluster, list]) => ({ cluster, options: list, total: total(list) }))
+    .sort((a, b) => (a.cluster === 'other') - (b.cluster === 'other') || b.total - a.total)
 }
 
 // 解析網址上的合作主題條件：?fields=a,b&match=all；「我的領域不在這裡」是 ?fields=none
 // 只認得篩選選項裡有的 id；有任何認得的主題時 none 不算（勾主題會取消「不在這裡」）
 // allowNone：settings collab_open_text 空白時不顯示「不在這裡」，網址的 none 也不算
-// 回傳 { ids（依選項順序）, none, match: 'any' | 'all' }；少於兩個主題時 match 一律是 any
-export function parseCollabQuery(query, allowNone) {
+// areaCount：左欄勾了幾個本室研究領域。match 管的是左欄全部的勾選（研究領域＋合作主題），合計少於兩個時一律是 any
+// 回傳 { ids（依選項順序）, none, match: 'any' | 'all' }
+export function parseCollabQuery(query, allowNone, areaCount = 0) {
   const raw = new Set(splitList(typeof query.fields === 'string' ? query.fields : ''))
   const ids = getCollabOptions().map((field) => field.id).filter((id) => raw.has(id))
   const none = !ids.length && allowNone && raw.has('none')
-  const match = ids.length >= 2 && query.match === 'all' ? 'all' : 'any'
+  const match = ids.length + areaCount >= 2 && query.match === 'all' ? 'all' : 'any'
   return { ids, none, match }
 }
 
 // 把合作主題條件寫回網址的樣子（undefined 代表不寫這個參數）；parseCollabQuery 的反向
-export function collabQuery({ ids, none, match }) {
+export function collabQuery({ ids, none, match }, areaCount = 0) {
   if (none) return { fields: 'none', match: undefined }
   return {
     fields: ids.length ? ids.join(',') : undefined,
-    match: ids.length >= 2 && match === 'all' ? 'all' : undefined,   // OR 是預設，不寫
+    match: ids.length + areaCount >= 2 && match === 'all' ? 'all' : undefined,   // any 是預設，不寫
   }
 }
 
-// 這筆計畫或著作符不符合勾選的主題：any 是符合任一個（OR），all 是全部都要有（AND）
-// 沒有勾任何主題時一律符合
-export function matchesCollab(row, ids, match) {
-  if (!ids.length) return true
-  const keys = collabKeys(row)
-  return match === 'all' ? ids.every((id) => keys.includes(id)) : ids.some((id) => keys.includes(id))
+// 左欄全部的勾選（本室研究領域＋合作主題）一起比對：
+//   any：符合任一個勾選就算（聯集），例如「醫療資訊管理」或「有醫療照護合作」的都列出
+//   all：每個勾選都要符合（交集），例如「醫療資訊管理」裡「有醫療照護合作」的
+// 外領域的學者勾自己的領域＋本室領域，切到 all 就看得到雙方真的一起做過的成果；什麼都沒勾時一律符合
+export function matchesSide(row, areaIds, fieldIds, match) {
+  if (!areaIds.length && !fieldIds.length) return true
+  const areas = areaKeys(row)
+  const fields = collabKeys(row)
+  if (match === 'all') return areaIds.every((id) => areas.includes(id)) && fieldIds.every((id) => fields.includes(id))
+  return areaIds.some((id) => areas.includes(id)) || fieldIds.some((id) => fields.includes(id))
 }
 
 // 研究計畫：開始日期新到舊；依 id 取一個
