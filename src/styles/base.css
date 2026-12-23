@@ -8,6 +8,11 @@
 }
 
 /* 2. 網頁本體 */
+/* 瀏覽器自己捲到 #hash 的元素時（例如直接開啟帶 hash 的網址），讓出固定導覽列的高度，不讓目標被遮住 */
+html {
+  scroll-padding-top: var(--nav-height);
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -111,24 +116,38 @@ img {
   .section { padding-top: 52px; padding-bottom: 52px; }
 }
 
-/* 11. 首頁一區塊一頁（只在大螢幕） */
+/* 11. 首頁捲動對齊（只在大螢幕）
+   對齊點只有 Hero 頂端、研究領域、訪客導覽＋研究團隊、Footer；
+   完整介紹與成就與榮譽高度依內容、不設對齊點，才能一路捲完很長的內容 */
 @media (min-width: 961px) and (min-height: 640px) {
   html.snap-page {
-    scroll-snap-type: y mandatory;              /* 捲動停下時一定對齊 */
+    scroll-snap-type: y proximity;              /* 停在對齊點附近時才吸附，離得遠就停在原地，不會被拉回去 */
     scroll-padding-top: var(--nav-height);      /* 對齊時留出導覽列高度 */
   }
-  .snap-page main section {
+  /* 佔滿一個畫面、內容垂直置中的區塊（Hero、研究領域、訪客導覽＋研究團隊） */
+  .snap-page .snap-full {
     display: flex;
     flex-direction: column;
-    justify-content: center;                    /* 內容垂直置中 */
+    justify-content: center;
     min-height: calc(100vh - var(--nav-height));
-    scroll-snap-align: start;                   /* 對齊區塊開頭 */
-    scroll-snap-stop: always;                   /* 降低靈敏度：一次快速捲動最多只前進一個區塊，不會跳過 */
-    position: relative;                         /* 讓區塊底部的往下提示（ScrollHint）以區塊定位 */
+    position: relative;                         /* 讓區塊底部的往下提示（ScrollHint）與下面的對齊標記以區塊定位 */
   }
-  .snap-page main section > .container { width: 100%; }
+  .snap-page .snap-full > .container { width: 100%; }
+  /* 對齊點放在區塊頂端一個 1px 的標記上，而不是整個區塊：
+     Chrome 對「比畫面高的對齊區塊」會把區塊底部碰到畫面底部的位置也當成對齊點，
+     搭配 proximity 時，往下捲一小段就會一直被拉回那裡，捲不過去 */
+  .snap-page .snap-full::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+    pointer-events: none;
+  }
 
-  /* 一區塊佔滿一個畫面時，依螢幕大小放大首頁的文字、照片與內容寬度 */
+  /* 大螢幕時，依螢幕大小放大首頁的文字、照片與內容寬度 */
   .snap-page main { --home-scale: 1.05; font-size: calc(1rem * var(--home-scale)); }
   .snap-page main .container { max-width: calc(var(--container-width) * var(--home-scale) + 32px); }
   .snap-page footer { scroll-snap-align: end; }   /* 讓 Footer 也能捲到 */
@@ -155,8 +174,10 @@ img {
 
 /* 13. 篩選列 */
 .filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 32px; }
-.filters label { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--color-text-muted); }
+.filters label { display: flex; align-items: center; gap: 8px; max-width: 100%; font-size: 0.9rem; color: var(--color-text-muted); }
 .filters select {
+  min-width: 0;        /* 選項文字很長（例如英文研究領域名稱）時，手機版下拉選單縮到畫面內，不撐出橫向捲動 */
+  max-width: 100%;
   padding: 6px 10px;
   font: inherit;
   color: var(--color-text);
@@ -167,7 +188,7 @@ img {
 .filters-count { margin-left: auto; font-size: 0.85rem; color: var(--color-text-muted); }
 .empty { padding: 48px 0; text-align: center; color: var(--color-text-muted); }
 
-/* 14. 消息分類標籤（首頁最新消息、消息與獲獎） */
+/* 14. 消息分類標籤（消息與獲獎、專題研究頁的專題獲獎） */
 .tag { justify-self: start; padding: 2px 10px; font-size: calc(0.75rem * var(--home-scale)); font-weight: 600; white-space: nowrap; border-radius: 3px; }
 .tag-news { color: var(--tag-news-text); background: var(--tag-news-bg); }
 .tag-event { color: var(--tag-event-text); background: var(--tag-event-bg); }

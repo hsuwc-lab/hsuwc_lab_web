@@ -4,6 +4,10 @@ const DEGREES = ['phd', 'ms', 'exchange', 'undergrad']
 const ICONS = ['users', 'chip', 'heart', 'chart', 'book', 'cart']
 const AWARD_TO = ['professor', 'phd', 'ms', 'undergrad'] // news 的 award_to：獲獎者身分
 const PROFESSOR_BASICS = ['name', 'title', 'photo'] // 教授「基本資料」一定要有的 3 列
+// 教授「基本資料」的學術連結（選填）；和前端 src/utils/content.js 的 ACADEMIC_LINKS 對應
+const PROFESSOR_URLS = ['orcid_url', 'scholar_url', 'scopus_url', 'cv_url']
+// settings home_stats 可用的代碼；和前端 src/utils/content.js 的 getHomeStats 對應
+const HOME_STATS = ['pubs', 'projects', 'student_awards', 'student_journals']
 
 // 檢查全部資料，回傳 { errors: […], warnings: […] }
 export function validate(data) {
@@ -87,6 +91,23 @@ export function validate(data) {
   for (const u of data.undergrad_projects) {
     if (u.year === null) errors.push(`undergrad_projects：${describe(u)} 的 year 空白`)
   }
+
+  // 10. professor：學術連結有填時要是完整網址，否則前端會被當成站內相對路徑，連到不存在的頁面
+  for (const key of PROFESSOR_URLS) {
+    const row = data.professor.find((r) => r.section === '基本資料' && r.key === key)
+    for (const lang of ['zh', 'en']) {
+      const url = row?.[`text_${lang}`]
+      if (url && !/^https?:\/\//.test(url)) {
+        warnings.push(`professor：「基本資料」${key} 的 text_${lang}「${url}」不是 http:// 或 https:// 開頭`)
+      }
+    }
+  }
+
+  // 11. settings：home_stats 有不認得的代碼只警告，前端會略過那一項
+  const homeStats = data.settings.find((r) => r.key === 'home_stats')?.value_zh
+  splitList(homeStats)
+    .filter((code) => !HOME_STATS.includes(code))
+    .forEach((code) => warnings.push(`settings：home_stats 的「${code}」不在選項裡（${HOME_STATS.join('／')}），首頁會略過`))
 
   return { errors, warnings }
 }

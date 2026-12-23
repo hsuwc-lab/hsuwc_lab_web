@@ -32,7 +32,11 @@
 | 專欄文章 | 教授填 Google 表單並附上 Google 文件連結 | 教授 |
 | 實驗室名稱、介紹、Email | 「網站資料－學生維護」→ settings | 學生 |
 | 教授介紹、學經歷、課程 | 「網站資料－學生維護」→ professor | 學生 |
-| 首頁三個研究領域 | 「網站資料－學生維護」→ research | 學生 |
+| 首頁 Hero 的教授簡短介紹、ORCID／Google Scholar／Scopus／CV 連結 | 「網站資料－學生維護」→ professor「基本資料」的 `short_bio`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url`（選填） | 學生 |
+| 首頁「成就與榮譽」要顯示哪些數字 | 「網站資料－學生維護」→ settings 的 `home_stats`（只填中文欄） | 學生 |
+| 首頁「成就與榮譽」的精選獎項 | 「網站資料－學生維護」→ news 勾選 `honor`（最多顯示 5 則） | 學生 |
+| 指導研究生的期刊論文 | 「網站資料－教授維護」→ publications 勾選 `with_students` | 教授 |
+| 首頁研究領域 | 「網站資料－學生維護」→ research | 學生 |
 | 成員、校友、論文題目 | 「網站資料－學生維護」→ members | 學生 |
 | 研究計畫 | 「網站資料－學生維護」→ projects | 學生 |
 | 消息與獲獎 | 「網站資料－學生維護」→ news | 學生 |
@@ -44,7 +48,7 @@
 
 每個試算表的「說明」分頁有各欄位的填法。
 
-網站上的位置：研究計畫與論文都在「研究」頁（兩個分頁），專欄在「專欄」頁，教授介紹由首頁的「View Profile」進入。
+網站上的位置：教授介紹就在首頁（往下捲就是完整介紹）；研究計畫與論文都在「研究」頁（兩個分頁），專欄在「專欄」頁。
 
 ### 填試算表的規則
 
@@ -53,6 +57,8 @@
 - `_zh` 是中文、`_en` 是英文。只填一種也可以，網站會自動用另一種補上
 - `id` 每列都要有，而且不能重複；**已經上線的 id 不要改**，網址與關聯都靠它
 - members、undergrad_projects 的 `show` 沒勾的列不會出現在網站上（連姓名都不會公開）
+- 首頁「成就與榮譽」的數字是網站自動算的，不用自己填：論文數、計畫數來自 publications、projects；學生得獎次數來自 news 的 `award_to`；指導研究生期刊論文來自 publications 的 `with_students`。settings `home_stats` 只決定要顯示哪些、順序（例如 `pubs,projects,student_awards,student_journals`），數字是 0 的不會顯示
+- professor 的連結欄（`orcid_url` 等）要貼完整網址（`https://` 開頭），否則同步會出現警告
 - 獲獎消息（`category` 為 Award）要填 `award_to`：一則只放一個獎；師生一起得獎填學生；隊伍有專題生就填 undergrad，否則填學位最高者；交換生依原本學位填 ms 或 phd。詳細規則見 `CLAUDE.md`「獲獎消息的填寫規則」
 - 不想公開的東西（電話、學號、備註）可以放在表格最右邊自己加的欄，網站只讀固定的欄位
 
@@ -74,6 +80,8 @@
 | `❌ … id 重複` | 兩列用了同一個 id | 改掉其中一列的 id |
 | `❌ … 缺少欄位` | 第一列的欄位名稱被改了或刪了 | 對照 `docs/templates/` 的範本改回來 |
 | `⚠️ … 找不到照片` | 檔名和試算表不一樣 | 檢查大小寫、副檔名、空格（這是警告，網站仍會更新） |
+| `⚠️ … home_stats 的「…」不在選項裡` | settings `home_stats` 打錯代碼 | 只能用 `pubs`、`projects`、`student_awards`、`student_journals`，半形逗號分隔 |
+| `⚠️ … 不是 http:// 或 https:// 開頭` | professor 的連結欄沒貼完整網址 | 從瀏覽器網址列整段複製貼上 |
 | `403`、`permission` | 試算表或資料夾沒分享給同步帳號 | 請維護程式的人處理（見 DEVELOPER.md） |
 
 # 自動更新失效

@@ -1,37 +1,53 @@
 <script setup>
 import HomeHero from '../components/home/HomeHero.vue'
+import HomeProfile from '../components/home/HomeProfile.vue'
 import HomeResearch from '../components/home/HomeResearch.vue'
+import HomeHonors from '../components/home/HomeHonors.vue'
 import HomeTeam from '../components/home/HomeTeam.vue'
-import HomeNews from '../components/home/HomeNews.vue'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { COLLAPSE_QUERY, collapseDistance } from '../utils/homeCollapse.js'
 
-// Hero 收合效果的啟用條件，必須和下方 <style> 的 media query 一致
-const COLLAPSE_QUERY = '(min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)'
-
-// 收合進度超過這個值時，按鈕與右欄資訊改為不可點擊（和 HomeHero 淡出結束的時間點相同）
+// 收合進度超過這個值時，介紹、學術連結與照片改為不可點擊（和 HomeHero 淡出結束的時間點相同）
 const HIDE_AT = 0.4
 
 const stage = ref(null)
 
-// ── 備援：瀏覽器不支援 CSS scroll-driven animations 時，改用 JS 計算 --progress ──
 let media = null
 let observer = null
 let frame = 0
-let start = 0      // 開始收合時的捲動位置
-let distance = 1   // 從開始到收合完成要捲動的距離
+let start = 0      // 開始收合時的捲動位置（JS 備援用）
+let distance = 1   // 從開始到收合完成要捲動的距離（JS 備援用）
+// 瀏覽器支援 CSS scroll-driven animations 時，--progress 全部交給 CSS；不支援才用 JS 算
+const needsFallback = !CSS.supports('animation-timeline: view()')
 
 // 量測位置：只在尺寸改變時做，捲動時不讀版面，避免卡頓
 function measure() {
   const el = stage.value
-  if (!el || !media.matches) return
-  const hero = el.firstElementChild
+  if (!el) return
+  if (!media.matches) {
+    el.style.removeProperty('--head-shift')
+    return
+  }
+  const hero = el.querySelector('.hero')
+  const head = el.querySelector('.hero-head')
   const stickyTop = parseFloat(getComputedStyle(hero).top) || 0
-  start = el.getBoundingClientRect().top + window.scrollY - stickyTop
-  distance = Math.max(1, el.offsetHeight - hero.offsetHeight)
-  update()
+
+  // 姓名與職稱要移動多少：收合後的中心點落在上方 1/3 的正中央（Hero 頂端往下 1/6 個畫面）
+  // 姓名下面的介紹、學術連結有幾行不固定，起始位置只能實際量；offsetTop 不受 transform 影響，量到的是收合前的位置
+  let headTop = 0
+  for (let node = head; node && node !== hero; node = node.offsetParent) headTop += node.offsetTop
+  const headCenter = headTop + head.offsetHeight / 2
+  const viewHeight = window.innerHeight - stickyTop
+  el.style.setProperty('--head-shift', `${(viewHeight / 6 - headCenter).toFixed(1)}px`)
+
+  if (needsFallback) {
+    start = el.getBoundingClientRect().top + window.scrollY - stickyTop
+    distance = Math.max(1, collapseDistance())
+    update()
+  }
 }
 
-// 依捲動位置算出 0～1 的進度，寫進 CSS 變數
+// 依捲動位置算出 0～1 的進度，寫進 CSS 變數（JS 備援）
 function update() {
   frame = 0
   const el = stage.value
@@ -49,17 +65,19 @@ function onScroll() {
 onMounted(() => {
   document.documentElement.classList.add('snap-page')
 
-  if (CSS.supports('animation-timeline: view()')) return  // 支援的瀏覽器全部交給 CSS
-
   media = window.matchMedia(COLLAPSE_QUERY)
-  window.addEventListener('scroll', onScroll, { passive: true })
-  // 視窗大小、語言切換造成區塊高度改變時，重新量測
+  media.addEventListener('change', measure)
+  // 視窗大小、語言切換造成高度改變時，重新量測；姓名區與下方介紹的高度改變也會影響移動距離
   observer = new ResizeObserver(measure)
   observer.observe(stage.value)
+  stage.value.querySelectorAll('.hero-head, .hero-extra').forEach((node) => observer.observe(node))
+
+  if (needsFallback) window.addEventListener('scroll', onScroll, { passive: true })
 })
 
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('snap-page')
+  media?.removeEventListener('change', measure)
   window.removeEventListener('scroll', onScroll)
   observer?.disconnect()
   cancelAnimationFrame(frame)
@@ -67,13 +85,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- 舞台：包住 Hero 與研究領域，電腦版在這裡做收合效果 -->
+  <!-- 舞台：包住 Hero 與完整介紹，電腦版在這裡做收合效果 -->
   <div ref="stage" class="home-stage">
     <HomeHero />
-    <HomeResearch />
+    <HomeProfile />
   </div>
+  <HomeResearch />
+  <HomeHonors />
   <HomeTeam />
-  <HomeNews />
 </template>
 
 <style scoped>
@@ -89,20 +108,34 @@ onBeforeUnmount(() => {
   to { --progress: 1; }
 }
 
-/* 只在電腦版、且使用者沒有開啟「減少動態效果」時啟用 */
-@media (min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-  /* 第一個停靠點：Hero 整頁 */
-  .home-stage { scroll-snap-align: start; scroll-snap-stop: always; }   /* 不可被快速捲動跳過 */
+/* 對齊點：舞台頂端 = Hero 頂端（Hero 收合時是 sticky，不適合當對齊點，交給外層的舞台）
+   和 base.css 的 .snap-full 一樣放在 1px 的標記上：舞台包含很長的完整介紹，整個舞台當對齊區塊會捲不過去 */
+@media (min-width: 961px) and (min-height: 640px) {
+  .home-stage { position: relative; }
+  .home-stage::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+    pointer-events: none;
+  }
+}
 
+/* 收合效果：只在電腦版、且使用者沒有開啟「減少動態效果」時啟用（條件同 utils/homeCollapse.js） */
+@media (min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .home-stage {
       /* 以舞台本身在畫面中的位置作為時間軸；上方扣掉導覽列高度 */
       view-timeline: --stage block;
       view-timeline-inset: var(--nav-height) 0px;
-      /* contain：舞台頂端碰到導覽列下緣 → 舞台底端碰到畫面底部，正好是收合的捲動距離 */
+      /* 從舞台頂端碰到導覽列下緣開始，捲動固定距離（畫面高度扣掉導覽列的 2/3）就收合完成
+         不能用整個舞台的高度：完整介紹很長，越長動畫就越慢 */
       animation: stage-progress linear both;
       animation-timeline: --stage;
-      animation-range: contain 0% contain 100%;
+      animation-range: contain 0% contain calc((100vh - var(--nav-height)) * 2 / 3);
     }
   }
 }

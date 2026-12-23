@@ -1,10 +1,10 @@
 <script setup>
-// 首頁區段底部的「往下」提示：一個細線箭頭，點擊後捲到下一個區段
-// 只在電腦版「一區塊一頁」時顯示（條件同 base.css 第 11 節）；父層區段需為定位元素
+// 區段底部的「往下」提示：一個細線箭頭，點擊後捲到下一個區段
+// 目前只用在首頁 Hero 底部（捲到 #profile）；只在電腦版大螢幕顯示（條件同 base.css 第 11 節）；父層區段需為定位元素
 import { useI18n } from 'vue-i18n'
 
 defineProps({
-  to: { type: String, required: true },  // 下一個區段的 id，例如 '#research'
+  to: { type: String, required: true },  // 下一個區段的 id，例如 '#profile'
 })
 
 const { t } = useI18n()

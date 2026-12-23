@@ -27,26 +27,32 @@
     "explore": "Explore"
   },
   "home": {
-  "exploreResearch": "Explore Our Research",
   "nextSection": "Scroll to next section",
-  "latestNews": "Latest News",
-  "pi": "Principal Investigator",
-  "location": "Location",
+  "profile": "About the Professor",
   "researchAreas": "Research Areas",
-  "relatedProjects": "Related Projects",
-  "meetProfessor": "Meet Our Professor",
-  "viewProfile": "View Profile",
+  "relatedWork": "Related work",
+  "honors": "Achievements & Honors",
+  "featuredAwards": "Selected awards",
+  "viewAllAwards": "View all awards",
+  "awardTo": { "undergrad": "Undergraduate", "ms": "M.S.", "phd": "Ph.D." },
+  "stats": {
+    "pubs": "journal and conference paper | journal and conference papers",
+    "projects": "research project | research projects",
+    "student_awards": "student competition award supervised | student competition awards supervised",
+    "student_journals": "journal paper with graduate students | journal papers with graduate students"
+  },
+  "visitorGuide": "Visitor Guide",
+  "guide": { "collaboration": "Collaboration", "admissions": "Graduate Admissions", "undergrad": "Undergraduate Research" },
   "meetTeam": "Meet Our Team",
   "joinUs": "Join us?",
   "viewTeam": "View Our Team!",
   "teamList": "Current members, scroll sideways",
-  "next": "Next members",
-  "viewAll": "View All"
+  "next": "Next members"
 },
+"academic": { "label": "Academic links", "orcid": "ORCID", "scholar": "Google Scholar", "scopus": "Scopus", "cv": "Download CV" },
 "degrees": { "phd": "Ph.D. Student", "ms": "M.S. Student", "exchange": "Exchange Student", "undergrad": "Undergraduate Researcher", "alumni": "Alumni, Class of {year}" },
 "categories": { "News": "News", "Event": "Event", "Award": "Award", "Publication": "Publication" },
 "professor": {
-  "title": "Profile",
   "bio": "Biography", "education": "Education", "experience": "Experience", "expertise": "Research Expertise",
   "courses": "Courses", "service": "Academic Service", "officeHours": "Office Hours", "contact": "Contact"
 },

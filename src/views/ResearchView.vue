@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
+import AcademicLinks from '../components/AcademicLinks.vue'
 import ProjectList from '../components/research/ProjectList.vue'
 import PublicationList from '../components/research/PublicationList.vue'
 
@@ -31,10 +32,17 @@ const clearTo = computed(() => ({
 
 <template>
   <!-- Vue Router 判斷「目前頁面」時不看 query，兩個分頁會同時亮，所以由這裡指定目前分頁 -->
-  <PageHeader :title="t('research.title')" eyebrow="Research Outputs" :tabs="tabs" :current-tab="currentTab" />
+  <PageHeader :title="t('research.title')" eyebrow="Research Outputs" :tabs="tabs" :current-tab="currentTab">
+    <!-- 教授的學術連結：放在標題下方、分頁列上方，兩個分頁都看得到 -->
+    <AcademicLinks class="research-links" />
+  </PageHeader>
 
   <div class="container content">
     <PublicationList v-if="currentTab === 'pubs'" :clear-to="clearTo" />
     <ProjectList v-else :clear-to="clearTo" />
   </div>
 </template>
+
+<style scoped>
+.research-links { margin-top: 16px; }
+</style>

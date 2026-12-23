@@ -24,10 +24,10 @@ Vite build → GitHub Pages
 ## 目錄
 
 ```
-src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow…；home/ 放首頁各區塊，research/ 放研究成果頁的兩個分頁）
+src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow、AcademicLinks…；home/ 放首頁各區塊，research/ 放研究成果頁的兩個分頁）
 src/layouts/     MainLayout（導覽列＋Footer；Intro 是全螢幕，不用 layout）
 src/views/       各頁面（UndergradView 是專題研究頁，ResearchView 是研究成果頁）
-src/utils/       資料整理函式（content.js：排序、篩選、分組）
+src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計；homeCollapse.js：首頁 Hero 收合的共用設定）
 src/router/      路由（語言前綴、Intro 規則、改版前舊網址的轉址）
 src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
@@ -75,6 +75,16 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 選單項目固定寬 7rem，英文名稱比「Undergraduate」長就放不下；增減項目要重新量 1160px 前後的寬度
 - 頁面換網址時，在 `src/router/index.js` 留一條舊網址轉址（保留 query 與 hash），不要讓外面的舊連結失效
 - 只差在 query 的分頁（例如研究成果頁的 `?tab=pubs`），`PageHeader` 要傳 `current-tab`：Vue Router 判斷目前頁面時不看 query，否則每個分頁都會亮
+
+### 首頁（教授頁）的捲動與收合
+
+規格寫在 CLAUDE.md「首頁捲動」，改之前先讀。幾個容易踩到的地方：
+
+- 收合效果的啟用條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，`HomeView`、`HomeHero`、`HomeProfile` 的 `<style>` media query 要和它一致
+- 收合距離固定為「畫面高度扣掉導覽列的 2/3」，CSS（`animation-range`）、JS 備援（`HomeView.vue`）、捲到 `#profile`（`router/index.js`）三處都用同一個距離
+- 對齊點放在區塊頂端 1px 的 `::before` 標記上，不要直接把 `scroll-snap-align` 加在很高的區塊上（Chrome 會把區塊底部也當成對齊點，捲到那附近會一直被拉回去）
+- 新增首頁區塊時：要佔滿一個畫面並當對齊點的加 class `snap-full`；高度依內容的不加
+- 修改後在 1280×800、1440×900、1920×1080 看收合前、中、完成，並開啟「減少動態效果」確認內容都還在
 
 ### 改顏色、字體
 
@@ -134,11 +144,12 @@ news.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^n-\d{
 news.date：日期 → 有效日期
 news.category：下拉選單（範圍）→ 選項分頁 news_category 欄第 2 列以下
 news.award_to：下拉選單（範圍）→ 選項分頁 award_to 欄第 2 列以下（非獲獎消息留空）
-news.honor：插入 → 核取方塊
+news.honor：插入 → 核取方塊（勾選的獎列在首頁「成就與榮譽」）
 undergrad_projects.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^u-\d{4}-[a-z0-9]+$"), COUNTIF($A$2:$A$1000, A2) = 1)
 undergrad_projects.show：插入 → 核取方塊
 columns.date（教授試算表）：日期 → 有效日期
 columns.publish（教授試算表）：插入 → 核取方塊
+publications.with_students（教授試算表）：插入 → 核取方塊
 
 教授試算表的 publications、columns 第一列最後要保留 edit_url 欄
 

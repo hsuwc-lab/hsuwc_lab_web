@@ -18,11 +18,11 @@
 
 | 階段 | 內容 | 狀態 |
 | --- | --- | --- |
-| 2A | 導覽列重排與頁面搬家：研究計畫＋研究著作合併為研究成果頁（`/:lang/research`）、專欄搬到 `/:lang/column`、舊網址轉址 | **已完成（目前在這裡）** |
-| 2B | 首頁改版，教授介紹併入首頁（屆時 `/:lang/professor` 轉址） | 未開始 |
+| 2A | 導覽列重排與頁面搬家：研究計畫＋研究著作合併為研究成果頁（`/:lang/research`）、專欄搬到 `/:lang/column`、舊網址轉址 | 已完成 |
+| 2B | 首頁改為教授頁：教授 Hero、完整介紹、成就與榮譽、訪客導覽；`/:lang/professor` 轉址到首頁 | **已完成（目前在這裡）** |
 | 2C | 研究成果頁的合作主題篩選與分享（分享列、QR code、`/collaborate`） | 未開始 |
 
-本文件描述的是 2A 完成後的狀態；2B、2C 的內容尚未寫入規格。
+本文件描述的是 2B 完成後的狀態；2C 的內容尚未寫入規格。
 
 ## 給 AI 助理的工作方式
 
@@ -78,8 +78,8 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 
 ```
 src/
-├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、ThemeToggle…）
-│   ├── home/     首頁各區塊
+├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ThemeToggle…）
+│   ├── home/     首頁各區塊（HomeHero、HomeProfile、HomeResearch、HomeHonors、HomeTeam、ScrollHint）
 │   └── research/ 研究成果頁的兩個分頁內容（ProjectList、PublicationList）
 ├── layouts/      MainLayout（導覽列＋Footer）
 ├── views/        各路由頁面（IntroView 為全螢幕，不用 MainLayout）
@@ -88,7 +88,7 @@ src/
 ├── locales/      zh.json、en.json 介面文字
 ├── assets/       預設頭像等程式附帶的靜態資源
 ├── styles/       tokens.css（設計變數，含深色模式）、base.css、transitions.css
-└── utils/        資料整理函式（排序、篩選、語言、深淺色、Intro 記錄）
+└── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js）
 public/images/    同步下載的照片（members/、professor/、columns/）
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id，schema.js 放欄位白名單）
 .github/workflows/deploy.yml  同步＋建置＋部署
@@ -118,7 +118,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 檢查寫在 `scripts/sync/validate.js`
 - **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白
-- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`
+- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭
+- professor「基本資料」的 `short_bio` 與四個 `*_url` 都是選填，**不是**必要列
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
 - 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
 - `members`、`undergrad_projects` 只輸出 `show` 勾選者；`columns` 只輸出 `publish` 勾選者
@@ -133,8 +134,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | --- | --- |
 | `/` | 進站判斷：第一次造訪 → `/intro`；之後 → `/zh/`（或依瀏覽器語言選 `/en/`） |
 | `/intro` | Intro Page（任何時候都可進入） |
-| `/:lang/` | 首頁 |
-| `/:lang/professor` | 指導教授介紹（不在選單上，由首頁 View Profile 進入；2B 併入首頁） |
+| `/:lang/` | 首頁（教授頁：教授 Hero、完整介紹 `#profile`、研究領域、成就與榮譽、訪客導覽＋研究團隊） |
 | `/:lang/research` | 研究成果：研究計畫（預設）與研究著作（`?tab=pubs`）兩個分頁 |
 | `/:lang/research/projects/:id` | 研究計畫詳情 |
 | `/:lang/column`、`/:lang/column/:id` | 專欄列表與單篇文章 |
@@ -147,10 +147,11 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 舊網址轉址
 
-改版 2A 搬家前的網址寫在 `router/index.js` 轉到新網址，保留語言、查詢參數與 hash（外面可能還有書籤或分享出去的連結，不要刪）：
+改版前的網址寫在 `router/index.js` 轉到新網址，保留語言、查詢參數與 hash（外面可能還有書籤或分享出去的連結，不要刪）：
 
 | 舊網址 | 新網址 |
 | --- | --- |
+| `/:lang/professor`（2B） | `/:lang/` |
 | `/:lang/projects` | `/:lang/research` |
 | `/:lang/projects/:id` | `/:lang/research/projects/:id` |
 | `/:lang/professor/publications` | `/:lang/research?tab=pubs` |
@@ -170,46 +171,81 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ## 首頁規格
 
-以 `light-home.html` 為視覺依據。區塊順序：
+改版 2B 起首頁就是教授頁（原本的教授介紹頁併入首頁）。導覽列與 Footer 以 `light-home.html` 為視覺依據。區塊順序：
 
-**導覽列 → Hero → 研究領域 → 教授與團隊 → 最新消息 → Footer**
+**導覽列 → ① 教授 Hero → ② 完整介紹 → ③ 研究領域 → ④ 成就與榮譽 → ⑤ 訪客導覽＋研究團隊 → Footer**
 
-### 1. 導覽列（全站共用）
+首頁不再有「最新消息」區塊（消息請到消息與獲獎頁）。首頁的瀏覽器分頁標題維持實驗室全名。
+
+### 導覽列（全站共用）
 
 - **深藍背景（`--color-navy`，同 Footer）、白色文字**，底部一條半透明白色細分隔線；捲動時固定在頂部
 - 選單文字為 80% 不透明度的白色，目前所在頁面為純白＋白色底線；電腦版下拉選單維持白底深字
 - 左：品牌區（Logo 尚未設計，目前只放文字）。第一行為實驗室簡稱（settings `lab_short_name`，Georgia），第二行為目前語言的實驗室全名（小字）；簡稱空白時第一行改顯示全名
 - 中：主選單，目前所在區段以純白粗體＋白色底線標示；只有「研究團隊」有下拉選單
-  - 詳情頁、子頁面歸到上層：計畫詳情標示「研究」、專欄文章標示「專欄」、學位論文標示「研究團隊」；教授介紹頁不在選單上，標示「首頁」
+  - 詳情頁、子頁面歸到上層：計畫詳情標示「研究」、專欄文章標示「專欄」、學位論文標示「研究團隊」
 - 右：中文／EN 切換、深淺色切換（ThemeToggle）、搜尋圖示（目前只保留外觀，標示「即將推出」）
 - 品牌區固定 240px、每個選單項目固定 7rem，中英文共用，切換語言時選單位置不動（7rem 以最長的「Undergraduate」為準，「Perspectives」也放得下）
 - **1160px 以下收合成選單按鈕**（六個選單項目加品牌區與工具列約需 1100px）；只有導覽列提早收合，其他區塊仍用 960px 斷點。增減選單項目時要重新量測英文版寬度
 
-### 2. Hero
+### ① 教授 Hero（`HomeHero.vue`）
 
-- 淺藍灰底（`--color-bg-soft`），底部細分隔線；高度依內容，不佔滿整個螢幕
+- 淺藍灰底（`--color-bg-soft`），底部細分隔線；高度依內容
 - 左欄：
-  - 大標題：目前語言的實驗室全名（Georgia，細字重）。英文名較長，720px 以上依左欄寬度縮小字級、盡量排成一行；手機版自然換行
-  - 副標：另一語言的全名（Georgia 斜體、輔助藍）
-  - 兩個按鈕：「探索研究領域」（深藍實心，捲到研究領域）、「最新消息」（深藍外框，捲到最新消息）
-- 右欄：左側細分隔線，寬度固定在 260～340px，兩組實驗室資訊（小標籤＋內容），上下排列
-  - 主持人：兩行，不隨語言切換。第一行「中文姓名 中文職稱」（Georgia）；第二行「Prof. 英文姓名」（Georgia 斜體，`name` 的 `text_en` 空白時不顯示）。取自 professor 基本資料 `name`、`title`
-  - 地點：settings `address`，有 `map_url` 時加「在 Google 地圖開啟」連結
-- 960px 以下改為單欄，右欄資訊移到下方並改用上方分隔線，主持人與地點左右並排；720px 以下改回上下排列
+  - h1：教授中文姓名＋英文姓名（professor 基本資料 `name`），**不隨語言切換**；沒有英文名就只顯示中文。Georgia 細字重。720px 以上依左欄寬度縮小字級、盡量排成一行（要換行時只在中英文姓名之間換）；720px 以下自然換行
+  - 職稱（`title`）：Georgia 斜體、輔助藍，依語言
+  - 介紹（`short_bio`）：依語言，空白時不顯示
+  - 學術連結（共用元件 `AcademicLinks.vue`）：一排文字連結 ORCID、Google Scholar、Scopus、下載 CV／Download CV，對應 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`；新分頁開啟、`rel="noopener"`；只顯示有填的，都沒填就整行不顯示。中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的
+- 右欄：教授照片（`photo`），直式 4:5、小圓角，左側細分隔線；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
+- 720px 以下照片在上、文字在下
+- 底部有往下箭頭（`ScrollHint`），點擊捲到 `#profile`（見「首頁捲動」）
 
-### 3. 研究領域
+### ② 完整介紹（`HomeProfile.vue`，section id 為 `profile`）
+
+- 小標籤 Profile，區塊標題 h2「教授介紹」／「About the Professor」
+- 內容即原本的教授介紹頁：簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊（教授的聯絡資訊＋settings `address`，有 `map_url` 時加「在 Google 地圖開啟」）
+- 照片、姓名、職稱已在 ①，這裡不重複
+- 每一項一列：左邊項目名稱（h3）、右邊內容，列與列之間細線分隔；720px 以下名稱在上、內容在下
+- 學歷與經歷顯示期間（professor `period`）；整項都沒填期間時不留期間欄
+- 沒有內容的項目不顯示
+
+### ③ 研究領域（`HomeResearch.vue`）
 
 - 小標籤 OUR FOCUS ＋標題「研究領域」＋一行介紹（settings `research_intro`）
 - 電腦版：領域有幾個就排幾欄，上方一條深藍粗線，欄與欄之間以細線分隔（**不用卡片、不用毛玻璃**）
-- 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（Georgia）、一至兩行介紹、底部「相關計畫 →」
-- 整欄可點擊，連到研究成果頁的研究計畫分頁並以該領域篩選（`/:lang/research?area=…`，依 projects 的 `area`）
+- 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（Georgia）、一至兩行介紹、底部「相關成果 →」／「Related work →」
+- 整欄可點擊，連到研究成果頁並以該領域篩選（`/:lang/research?area=…`，依 projects 的 `area`）
 - 960px 以下，或領域超過五個時，改為列表：每列左邊圖示、右邊名稱與介紹，以上方細線分隔
 
-### 4. 教授與團隊
+### ④ 成就與榮譽（`HomeHonors.vue`）
 
-左右雙欄，中間細分隔線，呈現「教授帶領研究團隊」的關係；路由上指導教授與研究團隊仍是獨立頁面。
+- 小標籤 Achievements，標題「成就與榮譽」／「Achievements & Honors」
+- **統計數字**：由 `src/utils/content.js` 的 `getHomeStats` 從現有 JSON 計算，不另外填數字
 
-- 左欄「指導教授」：教授照片（直式 4:5、小圓角；沒有照片時顯示淺藍佔位）、中文姓名（Georgia）、英文姓名（有才顯示）、職稱、「View Profile」外框按鈕 → 教授介紹頁
+  | 代碼 | 計算方式 | 中文 | 英文（依數字分單複數） |
+  | --- | --- | --- | --- |
+  | `pubs` | publications 中 `type` 為 `journal` 或 `conference` 的筆數 | {n} 篇期刊與研討會論文 | journal and conference paper(s) |
+  | `projects` | projects 總筆數 | {n} 項研究計畫 | research project(s) |
+  | `student_awards` | news 中 `category = Award` 且 `award_to` 為 `phd`／`ms`／`undergrad` 的筆數 | {n} 次指導學生競賽得獎 | student competition award(s) supervised |
+  | `student_journals` | publications 中 `type = journal` 且 `with_students` 勾選的筆數 | {n} 篇指導研究生期刊論文 | journal paper(s) with graduate students |
+
+  - 顯示哪些、什麼順序由 settings `home_stats` 決定（只填 `value_zh`，半形逗號分隔）；不認得的代碼略過
+  - 數字為 0 的項目不顯示；`home_stats` 空白或全部為 0 時整行不顯示
+  - 一行小字橫排，數字用 `--font-display` 稍大一級，項目之間用間隔點，可自然換行；不用卡片、圖示、動畫
+- **精選獎項**（`getFeaturedAwards`）：news 中 `category = Award` 且 `honor` 勾選者，日期新到舊，最多 5 則；一則都沒有時改列最新 3 則 `award_to = professor` 的獎；還是沒有就不顯示清單
+  - 每列：年份＋標題，細線分隔、不用圖片、不放摘要；有 `link` 才可點（新分頁）
+  - 學生的獎在標題前加小標籤：`undergrad` 專題／Undergraduate、`ms` 碩士／M.S.、`phd` 博士／Ph.D.
+  - 右下「查看全部獲獎 →」／「View all awards →」，連到 `/:lang/news?category=Award`；清單不顯示時連結也不顯示
+- 數字和清單都沒有時，整個區塊不顯示
+
+### ⑤ 訪客導覽＋研究團隊（`HomeTeam.vue`）
+
+左右雙欄，中間細分隔線；960px 以下上下排列，訪客導覽在上。
+
+- 左欄「訪客導覽」（小標籤 Visitor Guide）：三個文字連結上下排列，以細線分隔，不用箭頭
+  - 學術合作／Collaboration → `/:lang/research`
+  - 研究生招募／Graduate Admissions → `/:lang/people#join`
+  - 大學部專題／Undergraduate Research → `/:lang/undergrad`
 - 右欄「研究團隊」：**現任博士生與碩士生圓形頭像橫向捲動**
   - 成員：members 中 `status = current`、`degree` 為 `phd` 或 `ms`、且 `show` 勾選者（交換生、專題生、校友不在首頁顯示）
   - 排序：博士生 → 碩士生；同身分依 `entry_year` 由早到晚
@@ -220,28 +256,44 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 內容不超出容器時，不顯示捲動條與箭頭
   - 支援鍵盤左右鍵與 aria 標籤
 - 首頁不列出歷屆成員
-- 960px 以下改為上下排列
 
-### 5. 最新消息
-
-- 淺藍灰底區塊；小標籤 LATEST NEWS ＋標題「最新消息」，右上「View All」連結 → 消息與獲獎頁
-- **只顯示最新三則，三則都是純文字橫向資訊列，佔滿區塊寬度**
-- 每列：日期（等寬數字）、分類標籤、標題、右側箭頭；列與列之間細分隔線
-- 分類：News、Event、Award、Publication，各用一組低飽和度的底色＋文字色（見色彩表）
-- **完全不使用圖片**
-- 720px 以下：日期與標籤一行、標題換到下一行
-
-### 6. Footer（全站共用）
+### Footer（全站共用）
 
 - 深藍背景、淺色文字，簡潔正式
 - 品牌區（同導覽列，點擊回 `/intro`）、主要頁面連結（和導覽列同樣六項、同樣順序）、Email（以文字顯示）、地址與「在 Google 地圖開啟」
 - 最底部一行：Copyright（settings `copyright`，年份自動產生）與「最後更新：YYYY-MM-DD」（`meta.json`）
 - **只放有實際連結的圖示**，沒有真實帳號的社群圖示一律不放
 
+### 首頁捲動
+
+只在電腦版大螢幕（`min-width: 961px` 且 `min-height: 640px`）啟用；手機與小視窗是一般的捲動頁面。
+
+**對齊（scroll-snap）**（`base.css` 第 11 節）
+
+- `scroll-snap-type: y proximity`：停在對齊點附近（約 1/3 個畫面內）才吸附，離得遠就停在原地；不用 mandatory，否則很長的完整介紹會捲不完
+- 對齊點只有：Hero 頂端、③ 研究領域、⑤ 訪客導覽＋研究團隊、Footer；② 完整介紹與 ④ 成就與榮譽不設對齊點
+- ①、③、⑤ 佔滿一個畫面、內容垂直置中（class `snap-full`）；② 與 ④ 高度依內容
+- 對齊點放在區塊頂端 1px 的標記（`::before`）上，不放在整個區塊：Chrome 對比畫面高的對齊區塊，會把「區塊底部碰到畫面底部」也當成對齊點，很長的區塊捲到底附近會一直被拉回去。Hero 的對齊點由外層 `.home-stage` 負責（收合時 Hero 是 sticky）
+- 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）
+
+**Hero 收合動畫**（另外還要 `prefers-reduced-motion: no-preference`；條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，和各元件的 media query 一致）
+
+- `.home-stage` 包住 ① 與 ②；Hero 佔滿一個畫面並黏在導覽列下方，② 從下方蓋上來（`position: relative`、`z-index: 1`、不透明背景、上緣細分隔線、最少 2/3 個畫面高）
+- 收合距離固定為 `calc((100vh - var(--nav-height)) * 2 / 3)`，**不用整個舞台的高度**（完整介紹越長動畫會越慢）。CSS 用 `animation-range: contain 0% contain <收合距離>`；不支援 scroll-driven animations 的瀏覽器由 `HomeView.vue` 的 JS 備援用同一個距離計算 `--progress`
+- 收合時只有姓名與職稱（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（姓名下方的介紹、學術連結行數不固定，CSS 算不出來）
+- 介紹、學術連結、照片、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
+- 開啟「減少動態效果」或螢幕太小時不收合，Hero 內容全部正常顯示
+
+**捲到區塊（`router/index.js` 的 `scrollBehavior`）**
+
+- `#profile`：收合動畫啟用時，捲到「收合剛完成」的位置（姓名在上方 1/3、完整介紹在下方 2/3），不捲到區塊頂端（Hero 會被整個蓋掉）；沒啟用時捲到區塊頂端
+- 其他 hash（`#join`、`#class-115`）：捲到區塊並讓出固定導覽列的高度；直接開啟帶 hash 的網址時，等頁面 `load` 之後再捲（否則瀏覽器自己的 hash 捲動會蓋掉結果，目標被導覽列遮住）
+- 按上一頁回到原位置；切換語言、只改篩選條件時停在原位
+
 ### 首頁與參考稿不同之處（以這裡為準）
 
 - 導覽列為深藍底白字（參考稿是白色導覽列）
-- 區塊順序為「研究領域 → 教授與團隊 → 最新消息」
+- 首頁是教授頁：Hero 放教授姓名與照片，區塊為「完整介紹 → 研究領域 → 成就與榮譽 → 訪客導覽＋研究團隊」，沒有最新消息
 - 參考稿中的名稱（如「HCI Lab」）皆為佔位，實際取自 settings
 - 研究領域使用線條圖示，不用 01／02／03 編號
 - 團隊成員數量依實際資料，最後一格連到 `#join`
@@ -258,10 +310,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 指導教授介紹
 
-照片、姓名與職稱、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊（含實驗室地址與地圖連結）。學歷與經歷顯示期間（professor `period`）。
-
-- 2A 起不在導覽列上，由首頁「View Profile」進入，導覽列標示「首頁」；標題帶不顯示分頁列
-- 2B 會把內容併入首頁，屆時 `/:lang/professor` 轉址
+改版 2B 起併入首頁（① 教授 Hero ＋ ② 完整介紹），沒有獨立頁面；舊網址 `/:lang/professor` 轉址到 `/:lang/`（保留 query 與 hash）。
 
 ### 專欄
 
@@ -276,6 +325,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 研究計畫與研究著作合併為一頁，路由 `/:lang/research`（`ResearchView.vue`）。
 
 - 標題帶：小標籤 Research Outputs，標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）
+- 標題下方、分頁列上方顯示教授的學術連結（`AcademicLinks.vue`，同首頁 Hero；都沒填就不顯示），兩個分頁都看得到
 - 兩個分頁：研究計畫（預設）、研究著作。目前分頁寫在網址 `?tab=pubs`；沒有 `tab` 或值不認得時顯示研究計畫
 - 兩個分頁的內容是 `components/research/` 的 `ProjectList.vue`、`PublicationList.vue`，篩選條件都寫在網址上
 - 切換分頁時保留網址上的其他篩選參數；「清除篩選」只清篩選、停在同一個分頁
@@ -368,7 +418,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 分頁切換的目前頁面都要有 `aria-current="page"`，讓螢幕閱讀器知道
 - 第二層頁面在標題上方顯示麵包屑：計畫詳情顯示「研究成果」、專欄文章顯示「專欄」
 - 有分頁切換的頁面不顯示麵包屑；同一組子頁面的標題帶高度一致
-- 第一層頁面（研究成果、專欄、專題研究、消息與獲獎、教授介紹）不顯示麵包屑；專欄與教授介紹頁不顯示分頁列
+- 第一層頁面（研究成果、專欄、專題研究、消息與獲獎）不顯示麵包屑；專欄頁不顯示分頁列
 
 ### 深淺色模式
 
@@ -385,7 +435,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 實驗室位置
 
-- Footer、Hero 右欄、教授介紹頁的聯絡資訊都顯示地址（settings `address`）
+- Footer 與首頁完整介紹的聯絡資訊都顯示地址（settings `address`）
 - 有 `map_url` 時加「在 Google 地圖開啟」連結，以新分頁開啟，**不內嵌地圖**
 
 ## 雙語
@@ -421,7 +471,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | 變數 | 色碼 | 用途 |
 | --- | --- | --- |
 | `--color-bg` | `#FFFFFF` | 頁面背景、下拉選單 |
-| `--color-bg-soft` | `#F4F7FA` | Intro、Hero、內頁標題帶、最新消息區塊 |
+| `--color-bg-soft` | `#F4F7FA` | Intro、Hero、內頁標題帶 |
 | `--color-navy` | `#1E3550` | 標題、主要按鈕、導覽列與 Footer 背景 |
 | `--color-blue` | `#2D6497` | 連結、小標籤、底線、副標 |
 | `--color-blue-soft` | `#E7EFF7` | hover 底色、頭像與照片佔位底色 |
@@ -515,7 +565,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | research | `id`、`order`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`icon` |
 | members | `id`、`name_zh`、`name_en`、`status`、`degree`、`entry_year`、`class_of`、`photo`、`thesis_title_zh`、`thesis_title_en`、`thesis_url`、`show` |
 | projects | `id`、`status`、`title_zh`、`title_en`、`start`、`end`、`pi_zh`、`pi_en`、`funder_zh`、`funder_en`、`project_no`、`area`、`summary_zh`、`summary_en`、`description_zh`、`description_en`、`outcomes_zh`、`outcomes_en`、`member_ids` |
-| publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags` |
+| publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags`、`with_students` |
 | news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link`、`award_to`、`honor` |
 | undergrad_projects | `id`、`year`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`members`、`order`、`show` |
 | columns | `id`、`date`、`series_zh`、`series_en`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`doc_zh`、`doc_en`、`author_ids`、`tags`、`original_url`、`publish` |
@@ -535,6 +585,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | `map_url` | Google 地圖連結 |
 | `join_text` | 研究團隊頁「想加入實驗室？」的說明 |
 | `undergrad_intro` | 專題研究頁標題帶的說明（保留儲存格內換行）；空白時不顯示，也不顯示下方的 Email |
+| `home_stats` | 首頁「成就與榮譽」要顯示哪些統計數字、什麼順序；**只填 `value_zh`**，半形逗號分隔，例如 `pubs,projects,student_awards,student_journals`（代碼見「首頁規格 ④」） |
 | `copyright` | Footer 版權文字（年份自動產生） |
 
 ### 代碼值
@@ -542,7 +593,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | 欄位 | 可用值 |
 | --- | --- |
 | professor `section` | 基本資料、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊 |
-| professor `key`（基本資料） | `name`、`title`、`photo` |
+| professor `key`（基本資料） | `name`、`title`、`photo`（必要）；`short_bio`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url`（選填） |
 | research `icon` | `users`、`chip`、`heart`、`chart`、`book`、`cart` |
 | members `status` | `current`、`alumni` |
 | members `degree` | `phd`（博士生）、`ms`（碩士生）、`exchange`（交換生）、`undergrad`（專題生） |
@@ -551,6 +602,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | publications `author_role` | `first`、`corresponding`、`first_corresponding`、`co_author` |
 | news `category` | `News`、`Event`、`Award`、`Publication` |
 | news `award_to` | `professor`（教授）、`phd`（博士生）、`ms`（碩士生）、`undergrad`（專題生）；只有 `category` 為 `Award` 時填 |
+| settings `home_stats` | `pubs`、`projects`、`student_awards`、`student_journals` |
 
 新增圖示代碼時，要同時在 `ResearchIcon.vue` 加上圖示、在「選項」分頁加上選項。
 
@@ -559,6 +611,8 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 - 日期：`2025-04-15`；年月：`2025-08`
 - 多個值：半形逗號分隔、不加空格（例如 `hci,healthcare`）；唯一例外是 undergrad_projects 的 `members`（成員姓名），半形逗號、全形逗號、頓號都可以
 - 勾選欄位：試算表中為核取方塊（TRUE／FALSE），JSON 中為布林值
+- 網址欄位（professor 的 `*_url`）要填完整網址，以 `http://` 或 `https://` 開頭
+- publications `with_students`：有研究生共同作者時勾選（首頁「指導研究生期刊論文」靠它計算）
 - 資料關聯：`projects.member_ids → members.id`、`projects.area`／`publications.area → research.id`、`columns.author_ids → members.id`
 - id 上架後不可修改（網址與資料關聯都靠它）
 
@@ -585,11 +639,12 @@ news 的 `category` 為 `Award` 時要填 `award_to`（獲獎者身分），專�
 4. 隊伍裡有專題生就填 `undergrad`，否則填隊伍中學位最高者
 5. 交換生依原本的學位填 `ms` 或 `phd`
 
-`honor`（核取方塊，標記重要獎項）目前只同步、尚未在畫面上顯示，留給首頁改版使用。
+`honor`（核取方塊，標記重要獎項）：勾選的獎會列在首頁「成就與榮譽」的精選獎項（日期新到舊，最多 5 則，所以請只勾真正重要的）；一則都沒勾時，首頁改列最新 3 則頒給教授的獎。
 
 ### 注意事項
 
 - **professor 的「基本資料」3 列（`name`、`title`、`photo`）必須存在**，內容可以空白但列不能刪。少了這幾列時畫面不會報錯，只會讓姓名、職稱整塊消失，不容易發現
+- professor「基本資料」的 `short_bio`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url` 是選填列，沒有這幾列或內容空白時，首頁不顯示對應的介紹或連結
 - 照片換新時要換檔名（同步只下載新檔名）
 
 ## 帳號與金鑰

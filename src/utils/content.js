@@ -27,9 +27,26 @@ export function getProfessorRow(key) {
   return professor.find((item) => item.section === '基本資料' && item.key === key)
 }
 
-// 取出教授「基本資料」某一項（name、title、photo、short_bio）
+// 取出教授「基本資料」某一項（name、title、photo、short_bio…）
 export function getProfessor(key, lang) {
   return pick(getProfessorRow(key), 'text', lang)
+}
+
+// 教授的學術連結：key 對應 professor「基本資料」的列，label 是 locales 的 key
+// 首頁 Hero 與研究成果頁共用（AcademicLinks.vue），順序就是畫面上的順序
+const ACADEMIC_LINKS = [
+  { key: 'orcid_url', label: 'academic.orcid' },
+  { key: 'scholar_url', label: 'academic.scholar' },
+  { key: 'scopus_url', label: 'academic.scopus' },
+  { key: 'cv_url', label: 'academic.cv' },
+]
+
+// 只回傳有填的連結：[{ key, label, url }]；都沒填就是 []
+// 中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的
+export function getAcademicLinks(lang) {
+  return ACADEMIC_LINKS
+    .map((link) => ({ ...link, url: getProfessor(link.key, lang) }))
+    .filter((link) => link.url)
 }
 
 // 全部身分的排序：博士生 → 碩士生 → 交換生 → 專題生
@@ -92,13 +109,6 @@ export function getThesisGroups() {
       nameOf(a).localeCompare(nameOf(b)),
     )
   return groupBy(list, (member) => member.class_of)
-}
-
-// 最新的3則消息，依日期由新到舊
-export function getLatestNews(count = 3) {
-  return [...news]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, count)
 }
 
 // 教授某個區塊（簡介、學歷…）的全部項目，依 order 排序；內容空白的列不要
@@ -195,4 +205,32 @@ export function getUndergradProjectGroups() {
   const orderOf = (item) => item.order ?? Number.MAX_SAFE_INTEGER
   const list = [...undergradProjects].sort((a, b) => b.year - a.year || orderOf(a) - orderOf(b))
   return groupBy(list, (item) => item.year)
+}
+
+// 首頁「成就與榮譽」的數字：每個代碼怎麼從現有 JSON 算出來
+// 新欄位（with_students）在舊 JSON 裡不存在時是 undefined，自然不會被算進去
+const STUDENT_AWARD_TO = ['phd', 'ms', 'undergrad']
+const HOME_STATS = {
+  pubs: () => publications.filter((p) => p.type === 'journal' || p.type === 'conference').length,
+  projects: () => projects.length,
+  student_awards: () => news.filter((n) => n.category === 'Award' && STUDENT_AWARD_TO.includes(n.award_to)).length,
+  student_journals: () => publications.filter((p) => p.type === 'journal' && p.with_students === true).length,
+}
+
+// 依 settings home_stats（只看 value_zh，半形逗號分隔）決定顯示哪些、什麼順序
+// 不認得的代碼與數字為 0 的項目略過；回傳 [{ key, count }]
+export function getHomeStats() {
+  return splitList(getSetting('home_stats', 'zh'))
+    .filter((key) => HOME_STATS[key])
+    .map((key) => ({ key, count: HOME_STATS[key]() }))
+    .filter((stat) => stat.count > 0)
+}
+
+// 首頁精選獎項：勾選 honor 的獲獎消息，新到舊，最多 5 則
+// 一則都沒勾時，改列最新 3 則頒給教授的獎；還是沒有就回傳 []
+export function getFeaturedAwards() {
+  const awards = getNews().filter((item) => item.category === 'Award')
+  const honors = awards.filter((item) => item.honor === true)
+  if (honors.length) return honors.slice(0, 5)
+  return awards.filter((item) => item.award_to === 'professor').slice(0, 3)
 }

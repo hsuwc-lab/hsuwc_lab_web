@@ -27,26 +27,32 @@
     "explore": "Explore"
   },
   "home": {
-  "exploreResearch": "探索研究領域",
   "nextSection": "捲動到下一個區段",
-  "latestNews": "最新消息",
-  "pi": "主持人",
-  "location": "地點",
+  "profile": "教授介紹",
   "researchAreas": "研究領域",
-  "relatedProjects": "相關計畫",
-  "meetProfessor": "指導教授",
-  "viewProfile": "View Profile",
+  "relatedWork": "相關成果",
+  "honors": "成就與榮譽",
+  "featuredAwards": "精選獎項",
+  "viewAllAwards": "查看全部獲獎",
+  "awardTo": { "undergrad": "專題", "ms": "碩士", "phd": "博士" },
+  "stats": {
+    "pubs": "篇期刊與研討會論文",
+    "projects": "項研究計畫",
+    "student_awards": "次指導學生競賽得獎",
+    "student_journals": "篇指導研究生期刊論文"
+  },
+  "visitorGuide": "訪客導覽",
+  "guide": { "collaboration": "學術合作", "admissions": "研究生招募", "undergrad": "大學部專題" },
   "meetTeam": "研究團隊",
   "joinUs": "Join us?",
   "viewTeam": "View Our Team!",
   "teamList": "現任成員，可左右捲動",
-  "next": "下一組成員",
-  "viewAll": "View All"
+  "next": "下一組成員"
 },
+"academic": { "label": "學術連結", "orcid": "ORCID", "scholar": "Google Scholar", "scopus": "Scopus", "cv": "下載 CV" },
 "degrees": { "phd": "博士生", "ms": "碩士生", "exchange": "交換生", "undergrad": "專題生", "alumni": "{year} 級校友" },
 "categories": { "News": "消息", "Event": "活動", "Award": "獲獎", "Publication": "論文發表" },
 "professor": {
-  "title": "介紹",
   "bio": "簡介", "education": "學歷", "experience": "經歷", "expertise": "研究專長",
   "courses": "開設課程", "service": "學術服務", "officeHours": "Office Hours", "contact": "聯絡資訊"
 },

@@ -54,7 +54,7 @@ export const TABS = {
       id: 'text', date: 'date', category: 'text', title_zh: 'text', title_en: 'text',
       summary_zh: 'text', summary_en: 'text', link: 'text',
       award_to: 'text', // 獲獎者身分：professor／phd／ms／undergrad（category 為 Award 時填）
-      honor: 'bool',    // 重要獎項；目前只同步、尚未顯示，留給首頁改版使用
+      honor: 'bool',    // 重要獎項：首頁「成就與榮譽」的精選獎項清單只列勾選的（最多 5 則）
     },
   },
   undergrad_projects: {
@@ -72,6 +72,7 @@ export const TABS = {
     fields: {
       id: 'text', year: 'number', type: 'text', title: 'text', authors: 'text', venue: 'text', details: 'text',
       doi: 'text', url: 'text', author_role: 'text', index: 'text', area: 'text', tags: 'text',
+      with_students: 'bool', // 有研究生共同作者：首頁「指導研究生期刊論文」的數字靠它計算
     },
   },
 

@@ -2,7 +2,7 @@
 :root {
   /* 色彩：背景 */
   --color-bg: #FFFFFF;          /* 頁面背景、導覽列 */
-  --color-bg-soft: #F4F7FA;     /* Intro、Hero、內頁標題帶、最新消息區塊 */
+  --color-bg-soft: #F4F7FA;     /* Intro、Hero、內頁標題帶 */
 
   /* 色彩：主色 */
   --color-navy: #1E3550;        /* 標題、主要按鈕、Footer 背景 */

@@ -1,0 +1,105 @@
+<script setup>
+// 首頁「成就與榮譽」：一行統計數字＋精選獎項清單
+// 數字與清單的挑選規則寫在 src/utils/content.js（getHomeStats、getFeaturedAwards）
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { getFeaturedAwards, getHomeStats, pick } from '../../utils/content.js'
+
+const { t, locale } = useI18n()
+
+// 資料只在建置時決定，不會變，所以不用 computed
+const stats = getHomeStats()
+const awards = getFeaturedAwards()
+
+// 學生的獎在標題前加小標籤；教授的獎不加
+const STUDENT_TAGS = ['undergrad', 'ms', 'phd']
+const awardRows = computed(() =>
+  awards.map((item) => ({
+    id: item.id,
+    year: item.date.slice(0, 4),
+    title: pick(item, 'title', locale.value),
+    link: item.link,
+    tag: STUDENT_TAGS.includes(item.award_to) ? t(`home.awardTo.${item.award_to}`) : '',
+  })),
+)
+</script>
+
+<template>
+  <!-- 數字和清單都沒有時，整個區塊不顯示 -->
+  <section v-if="stats.length || awards.length" id="honors" class="section honors">
+    <div class="container">
+      <p class="eyebrow">Achievements</p>
+      <h2 class="section-title">{{ t('home.honors') }}</h2>
+
+      <!-- 英文的單複數由 vue-i18n 依數字挑選（locales 用 | 分隔單數與複數） -->
+      <ul v-if="stats.length" class="stats">
+        <li v-for="stat in stats" :key="stat.key">
+          <span class="stat-num">{{ stat.count }}</span> {{ t(`home.stats.${stat.key}`, stat.count) }}
+        </li>
+      </ul>
+
+      <template v-if="awards.length">
+        <h3 class="awards-heading">{{ t('home.featuredAwards') }}</h3>
+        <ul class="awards">
+          <li v-for="award in awardRows" :key="award.id" class="award">
+            <span class="award-year">{{ award.year }}</span>
+            <span class="award-body">
+              <span v-if="award.tag" class="label label-blue award-tag">{{ award.tag }}</span>
+              <a v-if="award.link" :href="award.link" target="_blank" rel="noopener" class="award-title">{{ award.title }} ↗</a>
+              <span v-else class="award-title">{{ award.title }}</span>
+            </span>
+          </li>
+        </ul>
+        <p class="awards-more">
+          <RouterLink :to="{ name: 'news', query: { category: 'Award' } }" class="link-more">{{ t('home.viewAllAwards') }} →</RouterLink>
+        </p>
+      </template>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.honors { border-top: 1px solid var(--color-rule); }
+
+/* 統計：一行小字橫排，項目之間用間隔點，放不下時自然換行 */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin-top: 20px;
+  padding: 0;
+  list-style: none;
+  font-size: calc(0.95rem * var(--home-scale));
+  color: var(--color-text-muted);
+}
+/* 間隔點放在前一項的後面：換行時點留在上一行行尾，下一行不會以點開頭 */
+.stats li:not(:last-child)::after { content: '·'; margin: 0 14px; color: var(--color-text-muted); }
+.stat-num { font-family: var(--font-display); font-size: 1.25em; color: var(--color-navy); }
+
+/* 精選獎項：年份＋標題，細線分隔 */
+.awards-heading {
+  margin-top: 36px;
+  font-family: var(--font-sans);
+  font-size: calc(0.8rem * var(--home-scale));
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-blue);
+}
+.awards { margin-top: 12px; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
+.award {
+  display: grid;
+  grid-template-columns: calc(64px * var(--home-scale)) minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: calc(14px * var(--home-scale)) 2px;
+  border-bottom: 1px solid var(--color-rule);
+}
+.award-year { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.award-tag { margin-right: 10px; vertical-align: 1px; }
+.award-title { color: var(--color-text); }
+a.award-title { text-decoration: none; }
+a.award-title:hover { color: var(--color-blue); text-decoration: underline; }
+
+.awards-more { margin-top: 16px; text-align: right; }
+</style>

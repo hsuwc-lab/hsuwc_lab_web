@@ -3,7 +3,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '../layouts/MainLayout.vue'
 import IntroView from '../views/IntroView.vue'
 import HomeView from '../views/HomeView.vue'
-import ProfessorView from '../views/ProfessorView.vue'
 import ColumnView from '../views/ColumnView.vue'
 import ColumnDetailView from '../views/ColumnDetailView.vue'
 import PeopleView from '../views/PeopleView.vue'
@@ -15,7 +14,8 @@ import NewsView from '../views/NewsView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
 import { hasSeenIntro } from '../utils/introSeen.js'
 import { preferredLanguage } from '../utils/language.js'
-import { getSetting } from '../utils/content.js' 
+import { getSetting } from '../utils/content.js'
+import { COLLAPSE_QUERY, collapseDistance, navHeight } from '../utils/homeCollapse.js'
 
 const routes = [
   // 進站判斷：第一次到 Intro，之後直接到首頁
@@ -31,8 +31,6 @@ const routes = [
     component: MainLayout,
     children: [
       { path: '', name: 'home', component: HomeView },
-      // 改版 2A 後「指導教授」不在選單上，暫時由首頁 View Profile 進入；2B 併入首頁時再轉址
-      { path: 'professor', name: 'professor', component: ProfessorView, meta: { titleKey: 'professor.title' } },
       // 研究成果：研究計畫與研究著作兩個分頁，目前分頁寫在 ?tab=pubs（見 ResearchView.vue）
       { path: 'research', name: 'research', component: ResearchView, meta: { titleKey: 'research.title' } },
       { path: 'research/projects/:id', name: 'project-detail', component: ProjectDetailView, meta: { titleKey: 'research.projects' } },
@@ -63,6 +61,8 @@ const routes = [
       },
       { path: 'professor/column', redirect: (to) => ({ name: 'column', params: to.params, query: to.query, hash: to.hash }) },
       { path: 'professor/column/:id', redirect: (to) => ({ name: 'column-detail', params: to.params, query: to.query, hash: to.hash }) },
+      // 改版 2B：教授介紹併入首頁，舊的教授介紹頁轉到首頁
+      { path: 'professor', redirect: (to) => ({ name: 'home', params: to.params, query: to.query, hash: to.hash }) },
 
       // 語言正確但頁面不存在，例如 /zh/abc
       { path: ':pathMatch(.*)*', name: 'not-found-in-lang', component: NotFoundView, meta: { titleKey: 'common.notFound' } },
@@ -77,23 +77,33 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   // 換頁時的捲動位置
-  scrollBehavior(to, from, savedPosition) {
+  async scrollBehavior(to, from, savedPosition) {
     if (to.name === from.name && to.params.lang !== from.params.lang) return false
     // 同一頁只改篩選條件（query）：停在原位
     if (to.path === from.path && to.hash === from.hash) return false
     if (savedPosition) return savedPosition          // 按上一頁：回到原本位置
     if (to.hash) {
-      // 同一頁內跳到區塊（例如首頁「探索研究領域」）：平滑捲動；使用者偏好減少動態效果時直接跳轉
+      // 直接開啟帶 hash 的網址（書籤、分享連結、/professor#profile 轉址）時，瀏覽器會在頁面 load 時
+      // 自己捲到 hash 指的元素，把元素貼在畫面最上緣（被固定導覽列遮住），蓋掉這裡算好的位置；
+      // 所以等 load 之後再捲，讓這裡的結果最後生效
+      if (document.readyState !== 'complete') {
+        await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
+      }
+      // 同一頁內跳到區塊（例如首頁 Hero 的往下箭頭）：平滑捲動；使用者偏好減少動態效果時直接跳轉
       const samePage = to.path === from.path
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const behavior = samePage && !reduceMotion ? 'smooth' : 'auto'
-      // 以底部對齊為停靠點的區塊（首頁收合效果中的研究領域）：捲到底部貼齊畫面底部
       const el = document.querySelector(to.hash)
       // 找不到區塊（例如那一屆已經沒有論文）：回到頁面頂端
       if (!el) return { top: 0 }
-      if (getComputedStyle(el).scrollSnapAlign.includes('end')) {
-        el.scrollIntoView({ block: 'end', behavior })
-        return false
+      // 首頁的完整介紹（#profile）：收合效果啟用時，Hero 黏在畫面上、完整介紹從下方蓋上來，
+      // 捲到區塊頂端反而會把 Hero 整個蓋掉。改成捲到「收合剛完成」的位置：
+      // 舞台頂端碰到導覽列下緣，再往下捲一段收合距離（姓名在上方 1/3，完整介紹在下方 2/3）
+      // 收合效果沒啟用時（手機、減少動態效果）就照一般區塊處理，捲到區塊頂端
+      if (to.hash === '#profile' && window.matchMedia(COLLAPSE_QUERY).matches) {
+        const stage = el.closest('.home-stage')
+        const stageTop = stage.getBoundingClientRect().top + window.scrollY
+        return { top: stageTop - navHeight() + collapseDistance(), behavior }
       }
       return { el: to.hash, top: 80, behavior }       // 網址有 #join、#class-115：捲到該區塊（top 讓出固定導覽列的高度）
     }

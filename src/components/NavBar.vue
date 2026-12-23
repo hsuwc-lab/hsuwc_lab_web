@@ -34,10 +34,8 @@ const items = [
 ]
 
 // 目前頁面屬於哪個主選單：子頁面、詳情頁都歸到上層
-// 教授介紹頁不在選單上（由首頁 View Profile 進入），標示「首頁」
 const SECTION_OF = {
   home: 'home',
-  professor: 'home',
   research: 'research',
   'project-detail': 'research',
   column: 'column',
