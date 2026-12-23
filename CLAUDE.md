@@ -195,27 +195,38 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### ① 教授 Hero（`HomeHero.vue`）
 
-只放姓名、標語、職稱與照片；簡介、學歷、學術連結不放在這裡（簡介與學歷在 ②，學術連結在研究成果頁）。以下尺寸都乘上 `--home-scale`。
+放照片、職稱＋姓名、標語與簡介；學歷、經歷等放在 ②，學術連結在研究成果頁。以下尺寸都乘上 `--home-scale`。
 
 - 淺藍灰底（`--color-bg-soft`），底部細分隔線；電腦版佔滿一個畫面，內容上下置中
-- 721px 以上兩欄：左文字、右照片，欄距 48px
-- 左欄由上而下：
-  - h1 姓名（professor 基本資料 `name`）：中文一行、英文在下一行，兩行都是粗體 700，**不隨語言切換**；沒有英文名就只顯示中文。中文加 `lang="zh-Hant"`，英文加 `lang="en"`
-    - 中文：`clamp(2.8rem, 5.6vw, 4.4rem)`，字距 0.06em，`--color-navy`
+- 721px 以上兩欄：左欄照片（依照片寬度）、右欄職稱＋姓名 → 標語 → 簡介（最寬 34em），欄距 72px，上下置中；右欄左側一條細線（`--color-rule`，畫在 `.hero-intro::before`，收合時跟著淡出）和照片分開
+- **照片與姓名是主角**：照片大、姓名是整頁最大的字；標語與簡介字較小
+- 左欄：教授照片（`photo`）：寬度 `min(340px, (100vh - var(--nav-height)) * 0.6)`，直式 4:5、圓角 4px；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
+- 右欄由上而下：
+  - h1 職稱＋姓名（professor 基本資料 `title`、`name`）：「教授 許文錦」一行、「Prof. Wen-Chin Hsu」在下一行，**不隨語言切換**（職稱也是中英文各放在自己那一行）；姓名粗體 700，職稱字重 500、`--color-text-muted`，在姓名前面同一行。沒有英文名就只顯示中文那行。中文加 `lang="zh-Hant"`，英文加 `lang="en"`
+    - 中文：`clamp(2.8rem, 5.2vw, 4.4rem)`，字距 0.06em，`--color-navy`；職稱為姓名的 0.5 倍大
     - 英文：上距 12px，`clamp(1.2rem, 1.9vw, 1.5rem)`，`--color-text-muted`
-  - 標語（`tagline`）：依語言，空白時不顯示。**暫時**：試算表還沒有 `tagline` 列時，`HomeHero.vue` 先顯示寫在程式裡的假資料（`TAGLINE_PLACEHOLDER`，只在整列不存在時使用）；試算表加上這一列並同步後，要刪掉這段假資料。上距 48px，`clamp(1.2rem, 2vw, 1.6rem)`，字重 500，行高 1.5，`--font-hero`（中文為思源宋體），`--color-navy`。721px 以上中英文都排成一行；放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）
-  - 職稱（`roles`，多個以全形直線「｜」分隔，也接受半形「|」）：依語言；`roles` 空白時改顯示 `title`。上距 28px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`，不用斜體；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
-- 右欄：教授照片（`photo`），寬度 `min(內容寬度的 40%, (100vh - var(--nav-height)) * 0.6)`，直式 4:5、圓角 4px，右緣貼齊內容區、上下置中，不加分隔線；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
-- 720px 以下：照片在最上方、寬度滿版、高度 92vw（`object-fit: cover`、`object-position: 50% 20%`、無圓角），下方依序為姓名、標語、職稱
+  - 多個職稱（`roles`，以全形直線「｜」分隔，也接受半形「|」）：**只有試算表填了 `roles` 才顯示**（`title` 已在姓名行）；依語言，上距 20px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
+  - 標語（`tagline`）：上距 32px，依語言，空白時不顯示。`clamp(1.3rem, 2vw, 1.75rem)`，字重 500，行高 1.45，`--font-hero`（中文為思源宋體），`--color-navy`。721px 以上放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）。**暫時**：試算表還沒有 `tagline` 列時，`HomeHero.vue` 先顯示寫在程式裡的假資料（`TAGLINE_PLACEHOLDER`，只在整列不存在時使用）；試算表加上這一列並同步後，要刪掉這段假資料
+  - 簡介（professor「簡介」，可多段）：較小字，上距 28px，0.98rem，行高 1.85，`--font-sans`，`--color-text-muted`。Hero 佔一個畫面且黏在導覽列下方，**簡介請保持簡短**：約 70 字的中文（英文約 40 字）實測在 1024×640 以上都放得進一個畫面（中文 3 行、英文 4 行），再長可能超出畫面
+- 960px 以下欄距縮小；720px 以下上下排列，依序為照片（寬 `min(200px, 50vw)`）、職稱＋姓名、標語、簡介，右欄不加左側細線
+- 收合時移動的是 `.hero-head`（職稱＋姓名），照片、標語、簡介、職稱列淡出（見「首頁捲動」）
 - 底部有往下箭頭（`ScrollHint`），點擊捲到收合完成的位置（見「首頁捲動」）
 
 ### ② 完整介紹（`HomeProfile.vue`，section id 為 `profile`）
 
 - 小標籤 Profile，區塊標題 h2「教授介紹」／「About the Professor」
-- 內容即原本的教授介紹頁：簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊（教授的聯絡資訊＋settings `address`，有 `map_url` 時加「在 Google 地圖開啟」）
-- 照片、姓名、職稱已在 ①，這裡不重複
-- 每一項一列：左邊項目名稱（h3）、右邊內容，列與列之間細線分隔；720px 以下名稱在上、內容在下
-- 學歷與經歷顯示期間（professor `period`）；整項都沒填期間時不留期間欄
+- 內容：學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊（教授的聯絡資訊＋settings `address`）
+- 照片、職稱、姓名、標語、簡介已在 ①，這裡不重複
+- 目標：整段介紹放進一個畫面，重點清楚（收合效果啟用時佔滿一個畫面，內容較多時自動長高，不截斷、不收起）
+- 上方一條深藍粗線，下面分左右兩欄（左約 2/3、右約 1/3）；960px 以下改為上下排列（聯絡資訊在主要內容下方）
+  - 左欄：學歷 → 經歷 → 研究專長（細框標籤）→ 開設課程 → 學術服務
+  - 右欄：**聯絡資訊**獨立成淺底區塊（`--color-bg-soft`、上緣輔助藍粗線）
+- 每一項的名稱是小型藍色大寫標籤（h3）；同一項目內的細項只用間距分開，**不加分隔線**
+- 聯絡資訊區塊依序為：教授的聯絡資訊、Office Hours、地址（settings `address`）
+  - 有 `map_url` 時，地址旁邊放地圖圖示連結（細線定位圖示、輔助藍，同複製按鈕的大小；`aria-label`／`title` 為「在 Google 地圖開啟」，新分頁開啟），不放文字連結
+  - 聯絡資訊每一列若是「名稱：內容」（全形或半形冒號），拆成小字名稱＋內容；內容是 Email 時旁邊加複製按鈕（共用元件 `CopyButton.vue`）
+- 學歷與經歷顯示期間（professor `period`）；整項都沒填期間時不留期間欄；720px 以下期間在上、內容在下
+- 矮螢幕（高度 800px 以下）縮小標題與間距，讓 1280×720 也放得進一個畫面
 - 沒有內容的項目不顯示
 
 ### ③ 研究領域（`HomeResearch.vue`）
@@ -289,7 +300,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 樣式在 `base.css` 第 11 節，class `is-risen` 由 `HomeView.vue` 依捲動位置加上與拿掉（量完 Footer 高度後也會重新判斷，按上一頁回到底部時才會正確顯示）
   - 還沒升到定位時，Footer 與 ⑤ 之間的空隙由 Footer 上方一條同為 `--color-bg-soft` 的色塊填滿，和 ⑤ 底色相同
   - 首頁的 `.layout` 加 `overflow-y: clip`，裁掉往下移出去的部分，避免頁面變長
-- ② 完整介紹高度依內容
+- ② 完整介紹：至少佔滿一個畫面，內容垂直置中，內容比畫面高時自動長高
 - ④ 沒有資料時整個不顯示，其他區塊照常運作
 - 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）
 
@@ -298,11 +309,11 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **不用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，實測 Chrome 滑鼠滾輪在 1440×900 從 Hero 頂端或 ③ 往下滾 3 格（每格 100px）都會被拉回原位，使用者捲不動。改用 JS：只在知道使用者想往哪個方向時才動作（橫向的 `ScrollRow`、成員頭像仍用 CSS scroll-snap，沒有這個問題）
 - 停靠點（位置都扣掉導覽列高度，每次停下時重新計算）：
   1. Hero 頂端
-  2. 收合完成的位置（Hero 頂端＋收合距離）
+  2. 收合完成的位置（② 的頂端，此時 ② 蓋住整個 Hero）
   3. ② 的底部對齊畫面底部
   4. ③、④、⑤ 的頂端（④ 不顯示就沒有）
   5. 頁面最底部（⑤＋Footer 放得下一個畫面時，和 ⑤ 的頂端是同一個位置）
-- 自由捲動區（停在哪裡就是哪裡）：從收合完成到 ② 底部對齊畫面底部；③④ 比畫面高時，從它的頂端到底部對齊畫面底部也是自由捲動區，並多一個「底部對齊畫面底部」的停靠點；⑤＋Footer 比畫面高時，從 ⑤ 的頂端到頁面最底部是自由捲動區
+- 自由捲動區（停在哪裡就是哪裡）：② 比畫面高時，從收合完成到 ② 底部對齊畫面底部；③④ 比畫面高時，從它的頂端到底部對齊畫面底部也是自由捲動區，並多一個「底部對齊畫面底部」的停靠點；⑤＋Footer 比畫面高時，從 ⑤ 的頂端到頁面最底部是自由捲動區
 - 記錄方向：
   - 滾輪（`wheel`，`passive`，不 `preventDefault`）：`deltaY` 正負；按著 Ctrl（縮放）或以橫向為主時不算
   - 按鍵：ArrowDown、PageDown、Space 往下；ArrowUp、PageUp、Shift＋Space 往上；焦點在輸入框、下拉選單、按鈕、連結或 `ScrollRow` 時不算
@@ -321,15 +332,15 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 **Hero 收合動畫**（另外還要 `prefers-reduced-motion: no-preference`；條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，和各元件的 media query 一致）
 
-- `.home-stage` 包住 ① 與 ②；Hero 佔滿一個畫面並黏在導覽列下方，② 從下方蓋上來（`position: relative`、`z-index: 1`、不透明背景、上緣細分隔線、最少 2/3 個畫面高）
+- `.home-stage` 包住 ① 與 ②；Hero 佔滿一個畫面並黏在導覽列下方，② 從下方蓋上來（`position: relative`、`z-index: 1`、不透明背景、上緣細分隔線、最少一個畫面高）
 - 收合距離固定為 `calc((100vh - var(--nav-height)) * 2 / 3)`，**不用整個舞台的高度**（完整介紹越長動畫會越慢）。CSS 用 `animation-range: contain 0% contain <收合距離>`；不支援 scroll-driven animations 的瀏覽器由 `HomeView.vue` 的 JS 備援用同一個距離計算 `--progress`
-- 收合時只有中英文姓名（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（Hero 內容上下置中，姓名的起始位置要看標語、職稱有幾行，CSS 算不出來）
-- 標語、職稱、照片、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
+- 收合時只有職稱＋中英文姓名（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央；收合動畫結束後 ② 繼續上升，最後蓋住整個 Hero（包括姓名），停在 ② 頂端對齊導覽列下緣；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（Hero 內容上下置中，姓名的起始位置要看照片大小與職稱有幾行，CSS 算不出來）
+- 照片、標語、簡介、職稱列、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
 - 開啟「減少動態效果」或螢幕太小時不收合，Hero 內容全部正常顯示
 
 **捲到區塊（`router/index.js` 的 `scrollBehavior`）**
 
-- `#profile`：收合動畫啟用時，捲到「收合剛完成」的位置（姓名在上方 1/3、完整介紹在下方 2/3），不捲到區塊頂端（Hero 會被整個蓋掉）；沒啟用時捲到區塊頂端
+- `#profile`：收合動畫啟用時，捲到收合完成的位置（② 頂端對齊導覽列下緣，`homeCollapse.js` 的 `collapsedTop`）；沒啟用時捲到區塊頂端
 - 其他 hash（`#join`、`#class-115`）：捲到區塊並讓出固定導覽列的高度；直接開啟帶 hash 的網址時，等頁面 `load` 之後再捲（否則瀏覽器自己的 hash 捲動會蓋掉結果，目標被導覽列遮住）
 - 按上一頁回到原位置；切換語言、只改篩選條件時停在原位
 
@@ -392,7 +403,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 #### 合作主題篩選（第二層篩選）
 
 - 選項來自 collab_fields 分頁，**只列出至少有一筆計畫或著作標記的主題**（兩個分頁的選項相同）
-- 分兩組，小標題前有和標籤同色的小方塊當圖例：「同領域合作／Same-field」（`group = same`）、「跨領域合作／Cross-field」（`group = cross`，空白或不認得也歸這組）。各組依 `order` 排序，空白排最後；沒有選項的組連小標題一起不顯示
+- 分兩組，組別小標題做成和合作主題標籤同樣的樣式（同色底、框線），當作圖例：「同領域合作／Same-field」（`group = same`）、「跨領域合作／Cross-field」（`group = cross`，空白或不認得也歸這組）。各組依 `order` 排序，空白排最後；沒有選項的組連小標題一起不顯示
 - 每個選項：核取方塊＋名稱＋筆數。筆數是目前分頁套用領域、年份、類型篩選後，有該主題的筆數，不受其他主題勾選的影響
 - 最後是「我的領域不在這裡／My field isn't listed」，settings `collab_open_text` 空白時不顯示。選取後清除其他勾選，清單位置改顯示 `collab_open_text`（保留換行）與聯絡 Email；再勾任何主題就回到清單
 - 有勾選時顯示「清除選擇」（只清合作主題）
@@ -409,7 +420,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 #### 分享列
 
 - 清單最下方，標題「分享這一頁」／「Share this page」，共用元件 `ShareBar.vue`（深藍外框按鈕）：複製連結、LINE、Facebook、QR code
-- 下方一行「合作洽詢：{settings email}」；選了「我的領域不在這裡」時不顯示這一行（上方說明已經有 Email，不重複）
+- 下方一行「合作洽詢：{settings email}」，Email 旁邊有複製圖示按鈕（同研究團隊頁「想加入實驗室？」），按下複製到剪貼簿，圖示換成打勾 2 秒；選了「我的領域不在這裡」時不顯示這一行（上方說明已經有 Email，不重複）
 - 分享的網址：網站完整路徑（含 `BASE_URL`）＋ `collaborate` ＋目前的查詢參數，不含語言，例如 `https://hsuwc-lab.github.io/hsuwc_lab_web/collaborate?fields=health&match=all`
 - **`/collaborate` 已印成 QR code，不可移除或改名**；部署時另外複製 `index.html` 為 `collaborate.html`，讓 GitHub Pages 對這個網址回 200
 
@@ -522,7 +533,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### 實驗室位置
 
 - Footer 與首頁完整介紹的聯絡資訊都顯示地址（settings `address`）
-- 有 `map_url` 時加「在 Google 地圖開啟」連結，以新分頁開啟，**不內嵌地圖**
+- 有 `map_url` 時加 Google 地圖連結，以新分頁開啟，**不內嵌地圖**：Footer 為文字「在 Google 地圖開啟」，首頁完整介紹為地址旁的地圖圖示
 
 ## 雙語
 

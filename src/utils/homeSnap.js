@@ -35,7 +35,7 @@ function layout() {
   const profile = document.getElementById('profile')
   if (stage && profile) {
     const collapsed = collapsedTop()
-    // ② 完整介紹：從收合完成到 ② 底部對齊畫面底部，都是自由捲動區
+    // ② 完整介紹：收合完成時 ② 頂端對齊導覽列下緣；② 比畫面高時，到 ② 底部對齊畫面底部都是自由捲動區
     const profileEnd = Math.max(collapsed, bottomOf(profile))
     stops.push(topOf(stage), collapsed, profileEnd)
     free.push([collapsed, profileEnd])
@@ -68,7 +68,7 @@ function scrollToY(y) {
   window.scrollTo({ top: y, behavior: 'smooth' })
 }
 
-// 往下箭頭：捲到某個區塊。'#profile' 是收合完成的位置，其他是區塊頂端對齊導覽列下緣
+// 往下箭頭：捲到某個區塊頂端對齊導覽列下緣（'#profile' 是收合完成的位置，也就是 ② 的頂端）
 export function scrollToSection(hash) {
   if (hash === '#profile') return scrollToY(collapsedTop())
   const el = document.querySelector(hash)

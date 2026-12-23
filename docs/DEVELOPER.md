@@ -95,7 +95,8 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 規格寫在 CLAUDE.md「首頁捲動」，改之前先讀。幾個容易踩到的地方：
 
 - 收合效果的啟用條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，`HomeView`、`HomeHero`、`HomeProfile` 的 `<style>` media query 要和它一致
-- 收合距離固定為「畫面高度扣掉導覽列的 2/3」，CSS（`animation-range`）、JS 備援（`HomeView.vue`）、捲到 `#profile`（`router/index.js`）三處都用同一個距離
+- 收合動畫的距離固定為「畫面高度扣掉導覽列的 2/3」，CSS（`animation-range`）與 JS 備援（`HomeView.vue`）用同一個距離；動畫結束後 ② 繼續上升蓋住整個 Hero，「收合完成」的位置是 ② 的頂端（`homeCollapse.js` 的 `collapsedTop`，捲到 `#profile`、往下箭頭、停靠點共用）
+- ② 完整介紹佔滿一個畫面：內容增加後，在 1280×720 確認是否還放得下（`HomeProfile.vue` 有一組高度 800px 以下的緊湊間距）
 - **移除首頁的捲動對齊或往下箭頭前，必須先取得維護者同意**
 - 「一區塊一頁」的對齊寫在 `src/utils/homeSnap.js`，**不要改用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，Chrome 用滑鼠滾輪在對齊點附近往下滾 3 格會被拉回原位、捲不動。JS 版只在記錄到捲動方向（滾輪、方向鍵、PageUp／PageDown、空白鍵）時才動作，捲動停止 150ms 後捲到下一個或上一個停靠點；沒有方向（拖曳捲軸、hash 連結、上一頁、切換語言）就不動。停靠點與自由捲動區見 CLAUDE.md「首頁捲動」
 - 不要改用 `scrollend` 事件：實測連續滑動時會跳過區塊

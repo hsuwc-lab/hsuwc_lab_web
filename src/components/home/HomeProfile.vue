@@ -1,41 +1,66 @@
 <script setup>
 // 首頁的教授完整介紹（原本的教授介紹頁）；照片、姓名、職稱已在 Hero，這裡不重複
+// 簡介在 Hero（HomeHero.vue），這裡不重複
+// 版面：左欄是學歷、經歷、研究專長、開設課程、學術服務，右欄是聯絡資訊（淺底區塊）
+// 電腦版收合效果啟用時佔滿一個畫面，內容較多時自動長高
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getProfessorSection, getSetting } from '../../utils/content.js'
+import CopyButton from '../CopyButton.vue'
 import ScrollHint from './ScrollHint.vue'
 
 const { t, locale } = useI18n()
 
-// 各項：id 對應試算表 section，label 對應介面文字，layout 決定怎麼排
-//   text：一段一段的文字
-//   period：左邊期間、右邊內容（學歷、經歷）
-//   list：項目清單
-const SECTIONS = [
-  { id: '簡介', label: 'professor.bio', layout: 'text' },
-  { id: '學歷', label: 'professor.education', layout: 'period' },
-  { id: '經歷', label: 'professor.experience', layout: 'period' },
-  { id: '研究專長', label: 'professor.expertise', layout: 'list' },
-  { id: '開設課程', label: 'professor.courses', layout: 'list' },
-  { id: '學術服務', label: 'professor.service', layout: 'list' },
-  { id: 'Office Hours', label: 'professor.officeHours', layout: 'text' },
-]
+// 取某個 section 的項目（依目前語言、依 order 排序，空白的不要）
+const section = (id) => computed(() => getProfessorSection(id, locale.value))
 
-// 沒有內容的項目不顯示
-const sections = computed(() =>
-  SECTIONS
-    .map((section) => {
-      const items = getProfessorSection(section.id, locale.value)
-      // 學歷、經歷整項都沒填期間時，不留左邊的期間欄
-      return { ...section, items, hasPeriod: items.some((item) => item.period) }
+const expertise = section('研究專長')
+const officeHours = section('Office Hours')
+const contacts = section('聯絡資訊')
+
+// 學歷、經歷：左邊期間、右邊內容；整項都沒填期間時不留期間欄
+const TIMELINES = [
+  { id: '學歷', label: 'professor.education' },
+  { id: '經歷', label: 'professor.experience' },
+]
+const timelines = computed(() =>
+  TIMELINES
+    .map((item) => {
+      const items = getProfessorSection(item.id, locale.value)
+      return { ...item, items, hasPeriod: items.some((row) => row.period) }
     })
-    .filter((section) => section.items.length > 0),
+    .filter((item) => item.items.length),
 )
 
-// 聯絡資訊：教授的聯絡資訊＋實驗室地址與地圖
-const contacts = computed(() => getProfessorSection('聯絡資訊', locale.value))
+// 左欄研究專長下方的兩個清單
+const LISTS = [
+  { id: '開設課程', label: 'professor.courses' },
+  { id: '學術服務', label: 'professor.service' },
+]
+const lists = computed(() =>
+  LISTS
+    .map((item) => ({ ...item, items: getProfessorSection(item.id, locale.value) }))
+    .filter((item) => item.items.length),
+)
+
 const address = computed(() => getSetting('address', locale.value))
 const mapUrl = computed(() => getSetting('map_url', locale.value))
+
+// 聯絡資訊的每一列是試算表裡的一段文字，例如「Email：hsuwc@…」「電話：03-…」
+// 有「名稱：內容」的格式就拆成兩欄顯示（全形或半形冒號都可以）；網址開頭的 https: 不算名稱
+// 內容是 Email 時，旁邊加上複製按鈕
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const contactRows = computed(() =>
+  contacts.value.map((item) => {
+    const match = item.text.match(/^([^:：]{1,20})[:：]\s*(.+)$/)
+    const hasLabel = match && !/^https?$/i.test(match[1].trim())
+    const value = hasLabel ? match[2].trim() : item.text
+    return { label: hasLabel ? match[1].trim() : '', value, isEmail: EMAIL.test(value) }
+  }),
+)
+
+const hasContact = computed(() => contactRows.value.length || officeHours.value.length || address.value)
+const hasMain = computed(() => timelines.value.length || expertise.value.length || lists.value.length)
 </script>
 
 <template>
@@ -44,36 +69,82 @@ const mapUrl = computed(() => getSetting('map_url', locale.value))
       <p class="eyebrow">Profile</p>
       <h2 class="section-title">{{ t('home.profile') }}</h2>
 
-      <div v-if="sections.length || contacts.length || address" class="profile-rows">
-        <div v-for="section in sections" :key="section.id" class="profile-row">
-          <h3 class="profile-heading">{{ t(section.label) }}</h3>
+      <div v-if="hasMain || hasContact" class="profile-grid" :class="{ 'is-single': !hasMain || !hasContact }">
+        <!-- 左欄：主要內容 -->
+        <div v-if="hasMain" class="profile-main">
+          <section v-for="timeline in timelines" :key="timeline.id" class="block">
+            <h3 class="block-heading">{{ t(timeline.label) }}</h3>
+            <dl class="timeline" :class="{ 'no-period': !timeline.hasPeriod }">
+              <div v-for="(item, index) in timeline.items" :key="index" class="timeline-row">
+                <dt v-if="timeline.hasPeriod">{{ item.period }}</dt>
+                <dd>{{ item.text }}</dd>
+              </div>
+            </dl>
+          </section>
 
-          <div v-if="section.layout === 'text'">
-            <p v-for="(item, index) in section.items" :key="index" class="profile-text">{{ item.text }}</p>
-          </div>
+          <section v-if="expertise.length" class="block">
+            <h3 class="block-heading">{{ t('professor.expertise') }}</h3>
+            <ul class="expertise">
+              <li v-for="(item, index) in expertise" :key="index">{{ item.text }}</li>
+            </ul>
+          </section>
 
-          <dl v-else-if="section.layout === 'period'" class="timeline" :class="{ 'no-period': !section.hasPeriod }">
-            <div v-for="(item, index) in section.items" :key="index" class="timeline-row">
-              <dt v-if="section.hasPeriod">{{ item.period }}</dt>
-              <dd>{{ item.text }}</dd>
-            </div>
-          </dl>
-
-          <ul v-else class="profile-list">
-            <li v-for="(item, index) in section.items" :key="index">{{ item.text }}</li>
-          </ul>
+          <section v-for="list in lists" :key="list.id" class="block">
+            <h3 class="block-heading">{{ t(list.label) }}</h3>
+            <ul class="plain-list">
+              <li v-for="(item, index) in list.items" :key="index">{{ item.text }}</li>
+            </ul>
+          </section>
         </div>
 
-        <div v-if="contacts.length || address" class="profile-row">
-          <h3 class="profile-heading">{{ t('professor.contact') }}</h3>
-          <div class="profile-contact">
-            <p v-for="(item, index) in contacts" :key="index">{{ item.text }}</p>
-            <p v-if="address">{{ address }}</p>
-            <p v-if="address && mapUrl">
-              <a :href="mapUrl" target="_blank" rel="noopener">{{ t('common.openMap') }}</a>
-            </p>
-          </div>
-        </div>
+        <!-- 右欄：聯絡資訊（和其他內容分開，淺底區塊） -->
+        <aside v-if="hasContact" class="profile-side">
+          <section v-if="hasContact" class="contact">
+            <h3 class="block-heading">{{ t('professor.contact') }}</h3>
+            <dl class="contact-list">
+              <div v-for="(row, index) in contactRows" :key="`c${index}`" class="contact-row">
+                <dt v-if="row.label">{{ row.label }}</dt>
+                <dd>
+                  <span class="contact-value">{{ row.value }}</span>
+                  <CopyButton v-if="row.isEmail" :text="row.value" class="contact-copy" />
+                </dd>
+              </div>
+              <div v-if="officeHours.length" class="contact-row">
+                <dt>{{ t('professor.officeHours') }}</dt>
+                <dd v-for="(item, index) in officeHours" :key="`o${index}`">{{ item.text }}</dd>
+              </div>
+              <div v-if="address" class="contact-row">
+                <dt>{{ t('professor.address') }}</dt>
+                <dd>
+                  <span class="contact-value">{{ address }}</span>
+                  <!-- 地圖圖示：在新分頁開啟 Google 地圖；外觀同 Email 旁的複製按鈕（細線圖示、輔助藍） -->
+                  <a
+                    v-if="mapUrl"
+                    :href="mapUrl"
+                    target="_blank"
+                    rel="noopener"
+                    class="icon-btn contact-icon"
+                    :aria-label="t('common.openMap')"
+                    :title="t('common.openMap')"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+                      <circle cx="12" cy="10" r="2.3" />
+                    </svg>
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
       </div>
     </div>
     <ScrollHint to="#research" />
@@ -81,56 +152,110 @@ const mapUrl = computed(() => getSetting('map_url', locale.value))
 </template>
 
 <style scoped>
-/* 每一項一列：左邊項目名稱、右邊內容，列與列之間細線分隔 */
-.profile-rows { margin-top: 28px; border-top: 2px solid var(--color-navy); }
-.profile-row {
+/* 兩欄：左欄主要內容較寬、右欄聯絡資訊；上方一條深藍粗線 */
+.profile-grid {
   display: grid;
-  grid-template-columns: calc(200px * var(--home-scale)) minmax(0, 1fr);
-  gap: 32px;
-  padding: calc(22px * var(--home-scale)) 0;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: calc(56px * var(--home-scale));
+  margin-top: calc(24px * var(--home-scale));
+  padding-top: calc(28px * var(--home-scale));
+  border-top: 2px solid var(--color-navy);
 }
-.profile-row + .profile-row { border-top: 1px solid var(--color-rule); }
-.profile-heading {
-  padding-top: 3px;   /* 小字標題和右邊第一行文字對齊 */
+.profile-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+
+.block + .block { margin-top: calc(26px * var(--home-scale)); }
+/* 項目名稱：小型藍色標籤 */
+.block-heading {
+  margin-bottom: 10px;
   font-family: var(--font-sans);
-  font-size: calc(0.8rem * var(--home-scale));
+  font-size: calc(0.78rem * var(--home-scale));
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-blue);
 }
 
-.profile-text { max-width: 42em; line-height: 1.8; }
-.profile-text + .profile-text { margin-top: 12px; }
-
+/* 學歷、經歷：每筆一列，只用間距分開（不加分隔線） */
 .timeline { margin: 0; }
-.timeline-row { display: grid; grid-template-columns: calc(140px * var(--home-scale)) minmax(0, 1fr); gap: 16px; padding: 3px 0; }
+.timeline-row {
+  display: grid;
+  grid-template-columns: calc(130px * var(--home-scale)) minmax(0, 1fr);
+  gap: 16px;
+  padding: 3px 0;
+}
 .timeline-row dt { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .timeline-row dd { margin: 0; }
 .timeline.no-period .timeline-row { grid-template-columns: minmax(0, 1fr); }
 
-.profile-list { padding-left: 1.2em; }
-.profile-list li + li { margin-top: 4px; }
+/* 研究專長：標籤 */
+.expertise { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.expertise li {
+  padding: 3px 12px;
+  font-size: calc(0.9rem * var(--home-scale));
+  color: var(--color-navy);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+}
 
-.profile-contact p { overflow-wrap: anywhere; }
-.profile-contact p + p { margin-top: 4px; }
+/* 聯絡資訊：淺底區塊，和其他內容明顯分開 */
+.contact {
+  padding: calc(22px * var(--home-scale)) calc(24px * var(--home-scale));
+  background: var(--color-bg-soft);
+  border-top: 2px solid var(--color-blue);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.contact-list { margin: 0; }
+.contact-row + .contact-row { margin-top: 14px; }
+.contact-row dt { font-size: calc(0.8rem * var(--home-scale)); color: var(--color-text-muted); }
+.contact-row dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.contact-row dd:has(.contact-copy, .contact-icon) { display: flex; align-items: center; gap: 4px; }
+.contact-value { min-width: 0; color: var(--color-navy); user-select: all; }   /* 點一下就能全選，方便手動複製 */
+.contact-copy, .contact-icon { flex: none; margin: -6px 0; }   /* 按鈕的點擊範圍不撐高這一行 */
+/* 地圖圖示連結：和 CopyButton.vue 的 .copy-btn 同樣的大小與顏色 */
+.icon-btn { display: inline-flex; padding: 6px; color: var(--color-blue); border-radius: var(--radius); }
+.icon-btn:hover { color: var(--color-blue); background: var(--color-blue-soft); }
+.icon-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+.icon-btn svg { width: 18px; height: 18px; }
 
-/* 電腦版收合效果：完整介紹從下方蓋到 Hero 上，收合完成時佔畫面下方 2/3
-   高度依內容，可以自由捲動；最少 2/3 個畫面高，內容很少時 Hero 仍能完整收合 */
+.plain-list { padding: 0; list-style: none; }
+.plain-list li { padding: 3px 0; }
+
+/* 電腦版收合效果：完整介紹從下方上升，最後蓋住整個 Hero、佔滿一個畫面（內容垂直置中）
+   內容比畫面高時自動長高，可以自由捲動（utils/homeSnap.js 的自由捲動區） */
 @media (min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
   .profile {
     position: relative;
     z-index: 1;                              /* 疊在黏住的 Hero 上面 */
-    min-height: calc((100vh - var(--nav-height)) * 2 / 3);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100vh - var(--nav-height));
+    padding-top: 40px;
+    padding-bottom: 56px;                    /* 下內距要放得下往下箭頭 */
     background: var(--color-bg);             /* 不透明，才蓋得住 Hero */
     border-top: 1px solid var(--color-rule);
   }
+  .profile > .container { width: 100%; }
+}
+/* 矮螢幕（例如 1280×720 的筆電）：縮小標題與間距，讓目前的資料量放得進一個畫面 */
+@media (min-width: 961px) and (min-height: 640px) and (max-height: 800px) and (prefers-reduced-motion: no-preference) {
+  .profile { padding-top: 24px; padding-bottom: 44px; }
+  .profile .section-title { font-size: 1.75rem; }
+  .profile-grid { margin-top: 14px; padding-top: 18px; }
+  .block + .block { margin-top: 16px; }
+  .block-heading { margin-bottom: 6px; }
+  .timeline-row, .plain-list li { padding: 2px 0; }
+  .contact { padding: 16px 20px; }
+  .contact-row + .contact-row { margin-top: 8px; }
 }
 
-/* 720px 以下：項目名稱在上、內容在下 */
+/* 960px 以下：上下排列，聯絡資訊在主要內容下方 */
+@media (max-width: 960px) {
+  .profile-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+}
+
+/* 720px 以下：期間在上、內容在下 */
 @media (max-width: 720px) {
-  .profile-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .timeline-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .timeline-row + .timeline-row { margin-top: 6px; }
 }
 </style>

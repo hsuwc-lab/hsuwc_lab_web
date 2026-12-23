@@ -92,11 +92,11 @@ onMounted(() => {
 
   media = window.matchMedia(COLLAPSE_QUERY)
   media.addEventListener('change', measure)
-  // 視窗大小、語言切換造成高度改變時，重新量測；Hero 內容上下置中，左欄（姓名、標語、職稱）高度改變、
+  // 視窗大小、語言切換造成高度改變時，重新量測；Hero 內容上下置中，右欄（姓名、標語、簡介）高度改變、
   // 字體載入後換字也會改變姓名的起始位置
   observer = new ResizeObserver(measure)
   observer.observe(stage.value)
-  observer.observe(stage.value.querySelector('.hero-main'))
+  observer.observe(stage.value.querySelector('.hero-intro'))
   const footer = document.querySelector('.footer')
   if (footer) observer.observe(footer)
 

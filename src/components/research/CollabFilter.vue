@@ -44,11 +44,8 @@ function done() {
 
     <div id="collab-panel" class="collab-panel" :class="{ 'is-open': open }">
       <fieldset v-for="group in groups" :key="group.key" class="collab-group">
-        <legend class="collab-legend">
-          <!-- 圖例方塊：和清單裡的標籤同色（CollabTags.vue） -->
-          <span class="swatch" :class="`swatch-${group.key}`" aria-hidden="true"></span>
-          {{ t(`collab.${group.key}`) }}
-        </legend>
+        <!-- 小標題做成和清單裡的標籤同樣的樣式（CollabTags.vue），一看就知道對應哪一種標籤 -->
+        <legend class="collab-legend" :class="`collab-legend-${group.key}`">{{ t(`collab.${group.key}`) }}</legend>
         <ul class="collab-options">
           <li v-for="option in group.options" :key="option.field.id">
             <label class="collab-option">
@@ -78,19 +75,16 @@ function done() {
 
 .collab-group { margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
 .collab-legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 0;
+  margin-bottom: 10px;
+  padding: 1px 10px;
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
+  border: 1px solid transparent;
+  border-radius: 3px;
 }
-.swatch { width: 12px; height: 12px; border: 1px solid transparent; border-radius: 2px; }
-.swatch-same { background: var(--color-blue-soft); border-color: var(--color-blue); }
-.swatch-cross { background: transparent; border-color: var(--color-rule); }
+/* 顏色和 CollabTags.vue 的 .collab-same、.collab-cross 一致，改一邊要一起改 */
+.collab-legend-same { color: var(--color-blue); background: var(--color-blue-soft); }
+.collab-legend-cross { color: var(--color-navy); background: transparent; border-color: var(--color-rule); }
 
 .collab-options { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
 .collab-options li { border-bottom: 1px solid var(--color-rule); }

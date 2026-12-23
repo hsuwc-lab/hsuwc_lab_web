@@ -21,7 +21,9 @@
     "themeLight": "Switch to light mode",
     "email": "Email",
     "openMap": "Open in Google Maps",
-    "profName": "Prof. {name}"
+    "profName": "Prof. {name}",
+    "scrollPrev": "Previous",
+    "scrollNext": "Next"
   },
   "intro": {
     "explore": "Explore"
@@ -54,7 +56,7 @@
 "categories": { "News": "News", "Event": "Event", "Award": "Award", "Publication": "Publication" },
 "professor": {
   "bio": "Biography", "education": "Education", "experience": "Experience", "expertise": "Research Expertise",
-  "courses": "Courses", "service": "Academic Service", "officeHours": "Office Hours", "contact": "Contact"
+  "courses": "Courses", "service": "Academic Service", "officeHours": "Office Hours", "contact": "Contact", "address": "Address"
 },
 "filters": {
   "all": "All", "series": "Series", "tag": "Tag", "year": "Year", "type": "Type",
@@ -68,7 +70,7 @@
 "share": {
   "label": "Share", "copyLink": "Copy link", "copied": "Copied", "qr": "QR code",
   "qrTitle": "QR code", "qrAlt": "QR code: {url}", "qrError": "Unable to generate a QR code. Please use the link below.", "close": "Close",
-  "pageTitle": "Share this page", "contact": "Collaboration inquiries: {email}"
+  "copyEmail": "Copy email", "pageTitle": "Share this page", "contact": "Collaboration inquiries: {email}"
 },
 "collab": {
   "label": "Filter by collaboration topic", "same": "Same-field", "cross": "Cross-field", "notListed": "My field isn't listed",

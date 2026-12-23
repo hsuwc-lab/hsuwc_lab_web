@@ -23,7 +23,7 @@ const tags = computed(() => getCollabTags(props.row))
 <style scoped>
 .collab-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .collab-tag { padding: 1px 10px; font-size: 0.78rem; border: 1px solid transparent; border-radius: 3px; }
-/* 顏色和篩選左欄小標題前的圖例方塊一致（CollabFilter.vue） */
+/* 顏色和篩選左欄的組別小標題一致（CollabFilter.vue 的 .collab-legend-same、.collab-legend-cross），改一邊要一起改 */
 .collab-same { color: var(--color-blue); background: var(--color-blue-soft); }
 .collab-cross { color: var(--color-navy); background: transparent; border-color: var(--color-rule); }
 </style>

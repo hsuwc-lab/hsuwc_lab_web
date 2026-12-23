@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import AcademicLinks from '../components/AcademicLinks.vue'
 import ShareBar from '../components/ShareBar.vue'
+import CopyButton from '../components/CopyButton.vue'
 import ResearchFilters from '../components/research/ResearchFilters.vue'
 import CollabFilter from '../components/research/CollabFilter.vue'
 import ProjectList from '../components/research/ProjectList.vue'
@@ -187,9 +188,15 @@ const shareUrl = computed(() => {
       <section class="research-share">
         <ShareBar :url="shareUrl" :heading="t('share.pageTitle')" variant="outline" />
         <!-- 選了「我的領域不在這裡」時，上方說明已經有 Email，這裡不再重複 -->
-        <p v-if="email && !collab.none" class="share-contact">
-          {{ t('share.contact', { email }) }}
-        </p>
+        <!-- i18n-t：把 Email＋複製按鈕塞進「合作洽詢：{email}」，中英文的標點各自寫在 locales 裡 -->
+        <i18n-t v-if="email && !collab.none" keypath="share.contact" tag="p" scope="global" class="share-contact">
+          <template #email>
+            <span class="contact-email">
+              <span class="selectable">{{ email }}</span>
+              <CopyButton :text="email" />
+            </span>
+          </template>
+        </i18n-t>
       </section>
     </div>
   </div>
@@ -236,6 +243,9 @@ const shareUrl = computed(() => {
 
 .research-share { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--color-rule); }
 .share-contact { margin-top: 16px; font-size: 0.9rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+/* Email 文字＋複製按鈕（CopyButton.vue），同研究團隊頁「想加入實驗室？」 */
+.contact-email { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--color-navy); vertical-align: middle; }
+.contact-email .selectable { min-width: 0; overflow-wrap: anywhere; }
 
 .visually-hidden {
   position: absolute;

@@ -21,7 +21,9 @@
     "themeLight": "切換至淺色模式",
     "email": "Email",
     "openMap": "在 Google 地圖開啟",
-    "profName": "Prof. {name}"
+    "profName": "Prof. {name}",
+    "scrollPrev": "上一組",
+    "scrollNext": "下一組"
   },
   "intro": {
     "explore": "Explore"
@@ -54,7 +56,7 @@
 "categories": { "News": "消息", "Event": "活動", "Award": "獲獎", "Publication": "論文發表" },
 "professor": {
   "bio": "簡介", "education": "學歷", "experience": "經歷", "expertise": "研究專長",
-  "courses": "開設課程", "service": "學術服務", "officeHours": "Office Hours", "contact": "聯絡資訊"
+  "courses": "開設課程", "service": "學術服務", "officeHours": "Office Hours", "contact": "聯絡資訊", "address": "地址"
 },
 "filters": {
   "all": "全部", "series": "系列", "tag": "標籤", "year": "年份", "type": "類型",
@@ -68,7 +70,7 @@
 "share": {
   "label": "分享", "copyLink": "複製連結", "copied": "已複製", "qr": "QR code",
   "qrTitle": "QR code", "qrAlt": "QR code：{url}", "qrError": "無法產生 QR code，請直接使用下方網址。", "close": "關閉",
-  "pageTitle": "分享這一頁", "contact": "合作洽詢：{email}"
+  "copyEmail": "複製 Email", "pageTitle": "分享這一頁", "contact": "合作洽詢：{email}"
 },
 "collab": {
   "label": "依合作主題篩選", "same": "同領域合作", "cross": "跨領域合作", "notListed": "我的領域不在這裡",

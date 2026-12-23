@@ -105,9 +105,8 @@ const router = createRouter({
       const el = document.querySelector(to.hash)
       // 找不到區塊（例如那一屆已經沒有論文）：回到頁面頂端
       if (!el) return { top: 0 }
-      // 首頁的完整介紹（#profile）：收合效果啟用時，Hero 黏在畫面上、完整介紹從下方蓋上來，
-      // 捲到區塊頂端反而會把 Hero 整個蓋掉。改成捲到「收合剛完成」的位置：
-      // 舞台頂端碰到導覽列下緣，再往下捲一段收合距離（姓名在上方 1/3，完整介紹在下方 2/3）
+      // 首頁的完整介紹（#profile）：收合效果啟用時，捲到「收合完成」的位置（完整介紹頂端對齊導覽列下緣、佔滿畫面），
+      // 和往下箭頭、捲動停靠點同一個位置（utils/homeCollapse.js 的 collapsedTop）
       // 收合效果沒啟用時（手機、減少動態效果）就照一般區塊處理，捲到區塊頂端
       if (to.hash === '#profile' && window.matchMedia(COLLAPSE_QUERY).matches) {
         return { top: collapsedTop(), behavior }

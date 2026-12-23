@@ -14,10 +14,11 @@ export function collapseDistance() {
   return ((window.innerHeight - navHeight()) * 2) / 3
 }
 
-// 收合剛完成的捲動位置：舞台頂端碰到導覽列下緣，再往下捲一段收合距離（姓名在上方 1/3，完整介紹在下方 2/3）
+// 收合完成的捲動位置：完整介紹（#profile）頂端對齊導覽列下緣，蓋住整個 Hero、佔滿一個畫面
+// （收合動畫只用前面的收合距離；動畫結束後完整介紹繼續上升，把姓名也蓋過去）
 // router（捲到 #profile）、homeSnap.js（停靠點與往下箭頭）共用
 export function collapsedTop() {
-  const stage = document.querySelector('.home-stage')
-  if (!stage) return 0
-  return stage.getBoundingClientRect().top + window.scrollY - navHeight() + collapseDistance()
+  const profile = document.getElementById('profile')
+  if (!profile) return 0
+  return profile.getBoundingClientRect().top + window.scrollY - navHeight()
 }
