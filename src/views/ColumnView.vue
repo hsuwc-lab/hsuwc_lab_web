@@ -9,12 +9,6 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const tabs = computed(() => [
-  { label: t('nav.profile'), to: { name: 'professor' } },
-  { label: t('nav.column'), to: { name: 'column' } },
-  { label: t('nav.publications'), to: { name: 'publications' } },
-])
-
 // 整理成畫面要用的樣子
 const columns = computed(() =>
   getColumns().map((column) => ({
@@ -56,7 +50,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.column')" eyebrow="Professor" :tabs="tabs" />
+  <PageHeader :title="t('nav.column')" eyebrow="Essays" />
 
   <div class="container content">
     <div class="filters">

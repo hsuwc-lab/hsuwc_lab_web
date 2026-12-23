@@ -12,6 +12,18 @@
   - `intro-options.html`：**只採用 A 版（淺色）**
 - 參考稿與本文件不同時，一律以本文件為準
 
+## 改版進度（以教授為主）
+
+網站正在改版，方向是以教授為主，分三段在 `feat/redesign` 分支進行，完成前不合併回 main：
+
+| 階段 | 內容 | 狀態 |
+| --- | --- | --- |
+| 2A | 導覽列重排與頁面搬家：研究計畫＋研究著作合併為研究成果頁（`/:lang/research`）、專欄搬到 `/:lang/column`、舊網址轉址 | **已完成（目前在這裡）** |
+| 2B | 首頁改版，教授介紹併入首頁（屆時 `/:lang/professor` 轉址） | 未開始 |
+| 2C | 研究成果頁的合作主題篩選與分享（分享列、QR code、`/collaborate`） | 未開始 |
+
+本文件描述的是 2A 完成後的狀態；2B、2C 的內容尚未寫入規格。
+
 ## 給 AI 助理的工作方式
 
 - 回覆與程式註解使用**台灣正體中文**（「專案」「網路」「應用程式」「程式碼」「預設」，不用「項目」「網絡」「應用程序」「代碼」「默認」）
@@ -67,7 +79,8 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 ```
 src/
 ├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、ThemeToggle…）
-│   └── home/     首頁各區塊
+│   ├── home/     首頁各區塊
+│   └── research/ 研究成果頁的兩個分頁內容（ProjectList、PublicationList）
 ├── layouts/      MainLayout（導覽列＋Footer）
 ├── views/        各路由頁面（IntroView 為全螢幕，不用 MainLayout）
 ├── router/       路由設定（語言前綴、Intro 規則）
@@ -121,16 +134,28 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `/` | 進站判斷：第一次造訪 → `/intro`；之後 → `/zh/`（或依瀏覽器語言選 `/en/`） |
 | `/intro` | Intro Page（任何時候都可進入） |
 | `/:lang/` | 首頁 |
-| `/:lang/professor` | 指導教授：介紹 |
-| `/:lang/professor/column`、`/:lang/professor/column/:id` | 指導教授：專欄列表與單篇文章 |
-| `/:lang/professor/publications` | 指導教授：研究著作 |
+| `/:lang/professor` | 指導教授介紹（不在選單上，由首頁 View Profile 進入；2B 併入首頁） |
+| `/:lang/research` | 研究成果：研究計畫（預設）與研究著作（`?tab=pubs`）兩個分頁 |
+| `/:lang/research/projects/:id` | 研究計畫詳情 |
+| `/:lang/column`、`/:lang/column/:id` | 專欄列表與單篇文章 |
 | `/:lang/undergrad` | 專題研究（大學部專題） |
 | `/:lang/people` | 研究團隊：成員 |
 | `/:lang/people/theses` | 研究團隊：學位論文 |
-| `/:lang/projects`、`/:lang/projects/:id` | 研究計畫列表與詳情 |
 | `/:lang/news` | 消息與獲獎 |
 
-導覽列主選單：首頁、指導教授（下拉：介紹、專欄、研究著作）、專題研究、研究團隊（下拉：成員、學位論文）、研究計畫、消息與獲獎。
+導覽列主選單（順序固定）：首頁、研究、專欄、專題研究、研究團隊（下拉：成員、學位論文）、消息與獲獎。英文為 Home、Research、Perspectives、Undergraduate、People、News。
+
+### 舊網址轉址
+
+改版 2A 搬家前的網址寫在 `router/index.js` 轉到新網址，保留語言、查詢參數與 hash（外面可能還有書籤或分享出去的連結，不要刪）：
+
+| 舊網址 | 新網址 |
+| --- | --- |
+| `/:lang/projects` | `/:lang/research` |
+| `/:lang/projects/:id` | `/:lang/research/projects/:id` |
+| `/:lang/professor/publications` | `/:lang/research?tab=pubs` |
+| `/:lang/professor/column` | `/:lang/column` |
+| `/:lang/professor/column/:id` | `/:lang/column/:id` |
 
 ### Intro Page
 
@@ -154,9 +179,10 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **深藍背景（`--color-navy`，同 Footer）、白色文字**，底部一條半透明白色細分隔線；捲動時固定在頂部
 - 選單文字為 80% 不透明度的白色，目前所在頁面為純白＋白色底線；電腦版下拉選單維持白底深字
 - 左：品牌區（Logo 尚未設計，目前只放文字）。第一行為實驗室簡稱（settings `lab_short_name`，Georgia），第二行為目前語言的實驗室全名（小字）；簡稱空白時第一行改顯示全名
-- 中：主選單，目前所在區段以純白粗體＋白色底線標示；「指導教授」「研究團隊」有下拉選單
+- 中：主選單，目前所在區段以純白粗體＋白色底線標示；只有「研究團隊」有下拉選單
+  - 詳情頁、子頁面歸到上層：計畫詳情標示「研究」、專欄文章標示「專欄」、學位論文標示「研究團隊」；教授介紹頁不在選單上，標示「首頁」
 - 右：中文／EN 切換、深淺色切換（ThemeToggle）、搜尋圖示（目前只保留外觀，標示「即將推出」）
-- 品牌區固定 240px、每個選單項目固定 7rem，中英文共用，切換語言時選單位置不動（7rem 以最長的「Undergraduate」為準）
+- 品牌區固定 240px、每個選單項目固定 7rem，中英文共用，切換語言時選單位置不動（7rem 以最長的「Undergraduate」為準，「Perspectives」也放得下）
 - **1160px 以下收合成選單按鈕**（六個選單項目加品牌區與工具列約需 1100px）；只有導覽列提早收合，其他區塊仍用 960px 斷點。增減選單項目時要重新量測英文版寬度
 
 ### 2. Hero
@@ -176,7 +202,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 小標籤 OUR FOCUS ＋標題「研究領域」＋一行介紹（settings `research_intro`）
 - 電腦版：領域有幾個就排幾欄，上方一條深藍粗線，欄與欄之間以細線分隔（**不用卡片、不用毛玻璃**）
 - 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（Georgia）、一至兩行介紹、底部「相關計畫 →」
-- 整欄可點擊，連到研究計畫頁並以該領域篩選（依 projects 的 `area`）
+- 整欄可點擊，連到研究成果頁的研究計畫分頁並以該領域篩選（`/:lang/research?area=…`，依 projects 的 `area`）
 - 960px 以下，或領域超過五個時，改為列表：每列左邊圖示、右邊名稱與介紹，以上方細線分隔
 
 ### 4. 教授與團隊
@@ -208,7 +234,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### 6. Footer（全站共用）
 
 - 深藍背景、淺色文字，簡潔正式
-- 品牌區（同導覽列，點擊回 `/intro`）、主要頁面連結、Email（以文字顯示）、地址與「在 Google 地圖開啟」
+- 品牌區（同導覽列，點擊回 `/intro`）、主要頁面連結（和導覽列同樣六項、同樣順序）、Email（以文字顯示）、地址與「在 Google 地圖開啟」
 - 最底部一行：Copyright（settings `copyright`，年份自動產生）與「最後更新：YYYY-MM-DD」（`meta.json`）
 - **只放有實際連結的圖示**，沒有真實帳號的社群圖示一律不放
 
@@ -230,18 +256,43 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **白色內容區**：深色文字、淺灰分隔線
 - 導覽列與 Footer 同首頁
 
-### 指導教授：介紹
+### 指導教授介紹
 
 照片、姓名與職稱、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊（含實驗室地址與地圖連結）。學歷與經歷顯示期間（professor `period`）。
 
-### 指導教授：專欄
+- 2A 起不在導覽列上，由首頁「View Profile」進入，導覽列標示「首頁」；標題帶不顯示分頁列
+- 2B 會把內容併入首頁，屆時 `/:lang/professor` 轉址
 
+### 專欄
+
+- 路由 `/:lang/column`、`/:lang/column/:id`；標題「專欄」／「Perspectives」，小標籤 Essays，不顯示分頁列
 - 列表：發布日期、標題、摘要，可依系列與標籤篩選；只顯示 `publish` 勾選的文章
-- 單篇文章頁：標題、作者（`author_ids` 空白代表教授）、日期、系列、內文（中英文版）、原文連結、分享按鈕（複製連結、LINE、Facebook）、同系列其他文章
+- 單篇文章頁：麵包屑只有「專欄」；標題、作者（`author_ids` 空白代表教授）、日期、系列、內文（中英文版）、原文連結、分享按鈕（複製連結、LINE、Facebook）、同系列其他文章
 - 某語言沒有版本時顯示另一語言的版本
 - 文章標題由頁面顯示，**Google 文件內不要再打一次標題**，否則會重複
 
-### 指導教授：研究著作
+### 研究成果
+
+研究計畫與研究著作合併為一頁，路由 `/:lang/research`（`ResearchView.vue`）。
+
+- 標題帶：小標籤 Research Outputs，標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）
+- 兩個分頁：研究計畫（預設）、研究著作。目前分頁寫在網址 `?tab=pubs`；沒有 `tab` 或值不認得時顯示研究計畫
+- 兩個分頁的內容是 `components/research/` 的 `ProjectList.vue`、`PublicationList.vue`，篩選條件都寫在網址上
+- 切換分頁時保留網址上的其他篩選參數；「清除篩選」只清篩選、停在同一個分頁
+- 目前分頁由 `ResearchView` 傳給 `PageHeader` 的 `current-tab` 指定（Vue Router 判斷 active 時不看 query，交給它判斷兩個分頁會同時亮），並加上 `aria-current="page"`
+- 研究計畫與研究著作是兩個分開的列表，不混在一起；計畫詳情頁不列相關論文
+
+#### 研究計畫分頁（預設）
+
+- 分「執行中」與「已結案」兩組（依 `status`）
+- 每個計畫：名稱、執行期間、主持人、補助單位、計畫編號（有填才顯示）、摘要
+- 詳情頁（`/:lang/research/projects/:id`）：另顯示詳細介紹、研究成果、參與成員（連到研究團隊）。研究著作與研究計畫完全分開，詳情頁不列相關論文；麵包屑與返回連結回到研究成果頁，研究領域連結到 `/:lang/research?area=…`
+- 支援以研究領域篩選；一個計畫可屬於多個領域（`area` 半形逗號分隔），每個領域都篩得到
+- `area` 空白或對不到 research 的計畫歸為「其他領域」（網址 `/:lang/research?area=other`，只在有這類計畫時出現）；research 的 id 不可取名 `other`
+- 結束年月 `end` 空白時顯示「迄今」
+- **不使用計畫圖片**
+
+#### 研究著作分頁
 
 - 依年份分組，可依年份與類型篩選
 - 每筆：標題、作者、期刊或會議與卷期頁、類型標籤、作者角色、收錄等級
@@ -284,19 +335,11 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 篩選：學位（全部／博士／碩士）與級別；網址帶著 hash（例如 `#class-115`）進入時，篩選一律回到「全部」並捲到該分組（`router/index.js` 的 `beforeEnter`）
 - 沒有任何論文時，顯示「目前尚無學位論文」
 
-### 研究計畫
-
-- 分「執行中」與「已結案」兩組（依 `status`）
-- 每個計畫：名稱、執行期間、主持人、補助單位、計畫編號（有填才顯示）、摘要
-- 詳情頁：另顯示詳細介紹、研究成果、參與成員（連到研究團隊）。研究著作與研究計畫完全分開，詳情頁不列相關論文
-- 支援以研究領域篩選；一個計畫可屬於多個領域（`area` 半形逗號分隔），每個領域都篩得到
-- `area` 空白或對不到 research 的計畫歸為「其他領域」（網址 `?area=other`，只在有這類計畫時出現）；research 的 id 不可取名 `other`
-- 結束年月 `end` 空白時顯示「迄今」
-- **不使用計畫圖片**
-
 ### 消息與獲獎
 
 完整消息，依日期新到舊排列，可依分類與年份篩選，有摘要時顯示。不使用圖片。
+
+- 中文選單、頁面標題、分頁標題都是「消息與獲獎」；英文選單用 News，頁面標題與瀏覽器分頁標題用 News & Awards
 
 ### 搜尋
 
@@ -320,10 +363,12 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 子選單與麵包屑
 
-- 指導教授的三個子頁面（介紹、專欄、研究著作）、研究團隊的兩個子頁面（成員、學位論文）：淺藍標題帶底部顯示分頁切換，目前頁面以底線標示
-- 第二層頁面（計畫詳情、專欄文章）在標題上方顯示麵包屑，例如專欄文章顯示「指導教授 › 專欄」
-- 教授的三個子頁面（介紹、專欄、研究著作）與研究團隊的兩個子頁面（成員、學位論文）不顯示麵包屑，已有分頁切換可回到其他子頁；同一組子頁面的標題帶高度一致
-- 第一層頁面（專題研究、研究計畫、消息與獲獎）不顯示麵包屑
+- 研究團隊的兩個子頁面（成員、學位論文）：淺藍標題帶底部顯示分頁切換，目前頁面以底線標示（依網址自動判斷）
+- 研究成果頁的兩個分頁（研究計畫、研究著作）：同樣的分頁切換外觀，但只差在 `?tab=`，目前分頁由頁面指定（見「研究成果」）
+- 分頁切換的目前頁面都要有 `aria-current="page"`，讓螢幕閱讀器知道
+- 第二層頁面在標題上方顯示麵包屑：計畫詳情顯示「研究成果」、專欄文章顯示「專欄」
+- 有分頁切換的頁面不顯示麵包屑；同一組子頁面的標題帶高度一致
+- 第一層頁面（研究成果、專欄、專題研究、消息與獲獎、教授介紹）不顯示麵包屑；專欄與教授介紹頁不顯示分頁列
 
 ### 深淺色模式
 

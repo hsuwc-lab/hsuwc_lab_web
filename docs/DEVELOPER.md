@@ -24,11 +24,11 @@ Vite build → GitHub Pages
 ## 目錄
 
 ```
-src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow…；home/ 放首頁各區塊）
+src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow…；home/ 放首頁各區塊，research/ 放研究成果頁的兩個分頁）
 src/layouts/     MainLayout（導覽列＋Footer；Intro 是全螢幕，不用 layout）
-src/views/       各頁面（UndergradView 是專題研究頁）
+src/views/       各頁面（UndergradView 是專題研究頁，ResearchView 是研究成果頁）
 src/utils/       資料整理函式（content.js：排序、篩選、分組）
-src/router/      路由（語言前綴、Intro 規則）
+src/router/      路由（語言前綴、Intro 規則、改版前舊網址的轉址）
 src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
 src/styles/      tokens.css（顏色、字體）、base.css
@@ -67,6 +67,14 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 2. `scripts/sync/schema.js` 對應分頁的 `fields` 加上名稱與型別（text／number／bool／date）
 3. 頁面元件顯示它；有中英文就加 `_zh`、`_en`
 4. 更新 `docs/templates/` 的 CSV 與試算表「說明」分頁
+
+### 改導覽列、搬頁面
+
+- 主選單在 `src/components/NavBar.vue` 的 `items`，Footer 的頁面連結在 `SiteFooter.vue` 的 `links`，兩者順序要一致
+- 新增頁面時，在 NavBar 的 `SECTION_OF` 寫上它屬於哪個主選單，否則導覽列不會標示目前位置
+- 選單項目固定寬 7rem，英文名稱比「Undergraduate」長就放不下；增減項目要重新量 1160px 前後的寬度
+- 頁面換網址時，在 `src/router/index.js` 留一條舊網址轉址（保留 query 與 hash），不要讓外面的舊連結失效
+- 只差在 query 的分頁（例如研究成果頁的 `?tab=pubs`），`PageHeader` 要傳 `current-tab`：Vue Router 判斷目前頁面時不看 query，否則每個分頁都會亮
 
 ### 改顏色、字體
 

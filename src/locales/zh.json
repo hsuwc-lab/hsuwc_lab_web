@@ -1,20 +1,16 @@
 {
   "nav": {
     "home": "首頁",
-    "professor": "指導教授",
-    "profile": "介紹",
+    "research": "研究",
     "column": "專欄",
-    "publications": "研究著作",
     "undergrad": "專題研究",
     "people": "研究團隊",
     "members": "成員",
     "theses": "學位論文",
-    "projects": "研究計畫",
     "news": "消息與獲獎"
   },
   "common": {
     "notFound": "找不到頁面",
-    "backHome": "回到首頁",
     "mainNav": "主要選單",
     "footerNav": "頁尾選單",
     "menu": "選單",
@@ -24,7 +20,6 @@
     "themeDark": "切換至深色模式",
     "themeLight": "切換至淺色模式",
     "email": "Email",
-    "address": "地址",
     "openMap": "在 Google 地圖開啟",
     "profName": "Prof. {name}"
   },
@@ -45,13 +40,13 @@
   "joinUs": "Join us?",
   "viewTeam": "View Our Team!",
   "teamList": "現任成員，可左右捲動",
-  "previous": "上一組成員",
   "next": "下一組成員",
   "viewAll": "View All"
 },
 "degrees": { "phd": "博士生", "ms": "碩士生", "exchange": "交換生", "undergrad": "專題生", "alumni": "{year} 級校友" },
 "categories": { "News": "消息", "Event": "活動", "Award": "獲獎", "Publication": "論文發表" },
 "professor": {
+  "title": "介紹",
   "bio": "簡介", "education": "學歷", "experience": "經歷", "expertise": "研究專長",
   "courses": "開設課程", "service": "學術服務", "officeHours": "Office Hours", "contact": "聯絡資訊"
 },
@@ -61,10 +56,12 @@
   "category": "分類"
 },
 "column": {
-  "author": "作者", "readMore": "閱讀全文", "original": "原文連結", "share": "分享",
+  "author": "作者", "original": "原文連結", "share": "分享",
   "copyLink": "複製連結", "copied": "已複製", "sameSeries": "同系列文章",
   "back": "回到專欄列表", "notFound": "找不到這篇文章", "otherLanguage": "本文尚無中文版，以下為英文版。"
 },
+"research": { "title": "研究成果", "projects": "研究計畫", "publications": "研究著作" },
+"news": { "title": "消息與獲獎" },
 "publications": {
   "read": "閱讀論文",
   "types": { "journal": "期刊論文", "conference": "研討會論文", "book": "專書", "chapter": "專書章節" },

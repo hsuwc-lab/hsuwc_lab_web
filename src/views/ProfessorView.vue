@@ -8,12 +8,6 @@ import { getProfessor, getProfessorRow, getProfessorSection, getSetting } from '
 const { t, locale } = useI18n()
 const base = import.meta.env.BASE_URL
 
-const tabs = computed(() => [
-  { label: t('nav.profile'), to: { name: 'professor' } },
-  { label: t('nav.column'), to: { name: 'column' } },
-  { label: t('nav.publications'), to: { name: 'publications' } },
-])
-
 // 姓名不隨語言改變，所以不用 computed
 const nameRow = getProfessorRow('name')
 const nameZh = nameRow?.text_zh || ''
@@ -52,7 +46,7 @@ const mapUrl = computed(() => getSetting('map_url', locale.value))
 </script>
 
 <template>
-  <PageHeader :title="t('nav.profile')" eyebrow="Professor" :tabs="tabs" />
+  <PageHeader :title="t('professor.title')" eyebrow="Professor" />
 
   <div class="container content profile">
     <aside class="profile-side">

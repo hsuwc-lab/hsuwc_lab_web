@@ -1,20 +1,16 @@
 {
   "nav": {
     "home": "Home",
-    "professor": "Professor",
-    "profile": "Profile",
-    "column": "Column",
-    "publications": "Publications",
+    "research": "Research",
+    "column": "Perspectives",
     "undergrad": "Undergraduate",
     "people": "People",
     "members": "Members",
     "theses": "Theses",
-    "projects": "Projects",
     "news": "News"
   },
   "common": {
     "notFound": "Page not found",
-    "backHome": "Back to Home",
     "mainNav": "Main navigation",
     "footerNav": "Footer navigation",
     "menu": "Menu",
@@ -24,7 +20,6 @@
     "themeDark": "Switch to dark mode",
     "themeLight": "Switch to light mode",
     "email": "Email",
-    "address": "Address",
     "openMap": "Open in Google Maps",
     "profName": "Prof. {name}"
   },
@@ -45,13 +40,13 @@
   "joinUs": "Join us?",
   "viewTeam": "View Our Team!",
   "teamList": "Current members, scroll sideways",
-  "previous": "Previous members",
   "next": "Next members",
   "viewAll": "View All"
 },
 "degrees": { "phd": "Ph.D. Student", "ms": "M.S. Student", "exchange": "Exchange Student", "undergrad": "Undergraduate Researcher", "alumni": "Alumni, Class of {year}" },
 "categories": { "News": "News", "Event": "Event", "Award": "Award", "Publication": "Publication" },
 "professor": {
+  "title": "Profile",
   "bio": "Biography", "education": "Education", "experience": "Experience", "expertise": "Research Expertise",
   "courses": "Courses", "service": "Academic Service", "officeHours": "Office Hours", "contact": "Contact"
 },
@@ -61,10 +56,12 @@
   "category": "Category"
 },
 "column": {
-  "author": "Author", "readMore": "Read more", "original": "Original article", "share": "Share",
+  "author": "Author", "original": "Original article", "share": "Share",
   "copyLink": "Copy link", "copied": "Copied", "sameSeries": "More in this series",
-  "back": "Back to Column", "notFound": "Article not found", "otherLanguage": "This article is not yet available in English. The Chinese version is shown below."
+  "back": "Back to Perspectives", "notFound": "Article not found", "otherLanguage": "This article is not yet available in English. The Chinese version is shown below."
 },
+"research": { "title": "Publications & Projects", "projects": "Projects", "publications": "Publications" },
+"news": { "title": "News & Awards" },
 "publications": {
   "read": "Read paper",
   "types": { "journal": "Journal Article", "conference": "Conference Paper", "book": "Book", "chapter": "Book Chapter" },

@@ -11,7 +11,7 @@ import {
 const { t, locale } = useI18n()
 const route = useRoute()
 
-const crumbs = computed(() => [{ label: t('nav.projects'), to: { name: 'projects' } }])
+const crumbs = computed(() => [{ label: t('research.title'), to: { name: 'research' } }])
 
 const project = computed(() => getProject(route.params.id))
 const text = (field) => pick(project.value, field, locale.value)   // 少寫一點重複的 pick
@@ -66,10 +66,10 @@ function memberLink(member) {
           <div>
             <dt>{{ t('projects.area') }}</dt>
             <dd>
-              <!-- 每個領域一個連結，點了回列表並篩選；其他領域連到 ?area=other -->
+              <!-- 每個領域一個連結，點了回研究成果頁的研究計畫分頁並篩選；其他領域連到 ?area=other -->
               <template v-for="(item, index) in areas" :key="item.id">
                 <span v-if="index">、</span>
-                <RouterLink :to="{ name: 'projects', query: { area: item.id } }">{{ item.title }}</RouterLink>
+                <RouterLink :to="{ name: 'research', query: { area: item.id } }">{{ item.title }}</RouterLink>
               </template>
             </dd>
           </div>
@@ -96,7 +96,7 @@ function memberLink(member) {
           </ul>
         </section>
 
-        <RouterLink :to="{ name: 'projects' }" class="back">← {{ t('projects.back') }}</RouterLink>
+        <RouterLink :to="{ name: 'research' }" class="back">← {{ t('projects.back') }}</RouterLink>
       </div>
     </div>
   </template>
@@ -104,7 +104,7 @@ function memberLink(member) {
   <template v-else>
     <PageHeader :title="t('projects.notFound')" :crumbs="crumbs" />
     <div class="container content">
-      <RouterLink :to="{ name: 'projects' }">← {{ t('projects.back') }}</RouterLink>
+      <RouterLink :to="{ name: 'research' }">← {{ t('projects.back') }}</RouterLink>
     </div>
   </template>
 </template>

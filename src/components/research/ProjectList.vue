@@ -1,9 +1,15 @@
+<!-- 研究成果頁的「研究計畫」分頁：篩選列＋執行中／已結案兩組列表 -->
+
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import PageHeader from '../components/PageHeader.vue'
-import { formatMonth, getProjects, getResearchArea, getResearchAreas, pick, splitList } from '../utils/content.js'
+import { formatMonth, getProjects, getResearchArea, getResearchAreas, pick, splitList } from '../../utils/content.js'
+
+// 「清除篩選」要連到哪裡由研究成果頁決定（要留在同一個分頁）
+defineProps({
+  clearTo: { type: Object, required: true },
+})
 
 const {t, locale} = useI18n()
 const route = useRoute()
@@ -59,44 +65,40 @@ function setArea(value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.projects')" eyebrow="Research" />
-
-  <div class="container content">
-    <div class="filters">
-      <label>
-        {{ t('projects.area') }}
-        <select :value="currentArea" @change="setArea($event.target.value)">
-          <option value="">{{ t('filters.all') }}</option>
-          <option v-for="area in areaOptions" :key="area.id" :value="area.id">{{ area.title }}</option>
-        </select>
-      </label>
-      <span class="filters-count">{{ t('filters.count', { n: projects.length }) }}</span>
-    </div>
-
-    <section v-for="group in groups" :key="group.status" class="project-group">
-      <h2 class="group-title">{{ t(`projects.status.${group.status}`) }}</h2>
-      <ul class="project-list">
-        <li v-for="project in group.items" :key="project.id" class="project">
-          <p class="project-area">{{ project.areas.join('、') }}</p>
-          <h3 class="project-title">
-            <RouterLink :to="{ name: 'project-detail', params: { id: project.id } }">{{ project.title }}</RouterLink>
-          </h3>
-          <dl class="project-meta">
-            <div><dt>{{ t('projects.period') }}</dt><dd>{{ project.period }}</dd></div>
-            <div v-if="project.pi"><dt>{{ t('projects.pi') }}</dt><dd>{{ project.pi }}</dd></div>
-            <div v-if="project.funder"><dt>{{ t('projects.funder') }}</dt><dd>{{ project.funder }}</dd></div>
-            <div v-if="project.projectNo"><dt>{{ t('projects.projectNo') }}</dt><dd>{{ project.projectNo }}</dd></div>
-          </dl>
-          <p v-if="project.summary" class="project-summary">{{ project.summary }}</p>
-        </li>
-      </ul>
-    </section>
-
-    <p v-if="!projects.length" class="empty">
-      {{ t('filters.empty') }}
-      <RouterLink :to="{ name: 'projects' }">{{ t('filters.clear') }}</RouterLink>
-    </p>
+  <div class="filters">
+    <label>
+      {{ t('projects.area') }}
+      <select :value="currentArea" @change="setArea($event.target.value)">
+        <option value="">{{ t('filters.all') }}</option>
+        <option v-for="area in areaOptions" :key="area.id" :value="area.id">{{ area.title }}</option>
+      </select>
+    </label>
+    <span class="filters-count">{{ t('filters.count', { n: projects.length }) }}</span>
   </div>
+
+  <section v-for="group in groups" :key="group.status" class="project-group">
+    <h2 class="group-title">{{ t(`projects.status.${group.status}`) }}</h2>
+    <ul class="project-list">
+      <li v-for="project in group.items" :key="project.id" class="project">
+        <p class="project-area">{{ project.areas.join('、') }}</p>
+        <h3 class="project-title">
+          <RouterLink :to="{ name: 'project-detail', params: { id: project.id } }">{{ project.title }}</RouterLink>
+        </h3>
+        <dl class="project-meta">
+          <div><dt>{{ t('projects.period') }}</dt><dd>{{ project.period }}</dd></div>
+          <div v-if="project.pi"><dt>{{ t('projects.pi') }}</dt><dd>{{ project.pi }}</dd></div>
+          <div v-if="project.funder"><dt>{{ t('projects.funder') }}</dt><dd>{{ project.funder }}</dd></div>
+          <div v-if="project.projectNo"><dt>{{ t('projects.projectNo') }}</dt><dd>{{ project.projectNo }}</dd></div>
+        </dl>
+        <p v-if="project.summary" class="project-summary">{{ project.summary }}</p>
+      </li>
+    </ul>
+  </section>
+
+  <p v-if="!projects.length" class="empty">
+    {{ t('filters.empty') }}
+    <RouterLink :to="clearTo">{{ t('filters.clear') }}</RouterLink>
+  </p>
 </template>
 
 <style scoped>

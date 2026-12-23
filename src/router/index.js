@@ -6,11 +6,10 @@ import HomeView from '../views/HomeView.vue'
 import ProfessorView from '../views/ProfessorView.vue'
 import ColumnView from '../views/ColumnView.vue'
 import ColumnDetailView from '../views/ColumnDetailView.vue'
-import PublicationsView from '../views/PublicationsView.vue'
 import PeopleView from '../views/PeopleView.vue'
 import ThesesView from '../views/ThesesView.vue'
 import UndergradView from '../views/UndergradView.vue'
-import ProjectsView from '../views/ProjectsView.vue'
+import ResearchView from '../views/ResearchView.vue'
 import ProjectDetailView from '../views/ProjectDetailView.vue'
 import NewsView from '../views/NewsView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
@@ -32,10 +31,13 @@ const routes = [
     component: MainLayout,
     children: [
       { path: '', name: 'home', component: HomeView },
-      { path: 'professor', name: 'professor', component: ProfessorView, meta: { titleKey: 'nav.profile' } },
-      { path: 'professor/column', name: 'column', component: ColumnView, meta: { titleKey: 'nav.column' } },
-      { path: 'professor/column/:id', name: 'column-detail', component: ColumnDetailView, meta: { titleKey: 'nav.column' } },
-      { path: 'professor/publications', name: 'publications', component: PublicationsView, meta: { titleKey: 'nav.publications' } },
+      // 改版 2A 後「指導教授」不在選單上，暫時由首頁 View Profile 進入；2B 併入首頁時再轉址
+      { path: 'professor', name: 'professor', component: ProfessorView, meta: { titleKey: 'professor.title' } },
+      // 研究成果：研究計畫與研究著作兩個分頁，目前分頁寫在 ?tab=pubs（見 ResearchView.vue）
+      { path: 'research', name: 'research', component: ResearchView, meta: { titleKey: 'research.title' } },
+      { path: 'research/projects/:id', name: 'project-detail', component: ProjectDetailView, meta: { titleKey: 'research.projects' } },
+      { path: 'column', name: 'column', component: ColumnView, meta: { titleKey: 'nav.column' } },
+      { path: 'column/:id', name: 'column-detail', component: ColumnDetailView, meta: { titleKey: 'nav.column' } },
       { path: 'undergrad', name: 'undergrad', component: UndergradView, meta: { titleKey: 'undergrad.title' } },
       { path: 'people', name: 'people', component: PeopleView, meta: { titleKey: 'nav.members' } },
       {
@@ -49,9 +51,19 @@ const routes = [
           if (to.hash && Object.keys(to.query).length) return { path: to.path, hash: to.hash }
         },
       },
-      { path: 'projects', name: 'projects', component: ProjectsView, meta: { titleKey: 'nav.projects' } },
-      { path: 'projects/:id', name: 'project-detail', component: ProjectDetailView, meta: { titleKey: 'nav.projects' } },
-      { path: 'news', name: 'news', component: NewsView, meta: { titleKey: 'nav.news' } },
+      { path: 'news', name: 'news', component: NewsView, meta: { titleKey: 'news.title' } },
+
+      // 改版 2A 搬家前的舊網址：外面可能還有人存著舊連結（書籤、分享、論文附的網址），轉到新網址
+      // 語言、查詢參數（例如 ?area=hci、?year=2023）與 hash 都原樣帶過去
+      { path: 'projects', redirect: (to) => ({ name: 'research', params: to.params, query: to.query, hash: to.hash }) },
+      { path: 'projects/:id', redirect: (to) => ({ name: 'project-detail', params: to.params, query: to.query, hash: to.hash }) },
+      {
+        path: 'professor/publications',
+        redirect: (to) => ({ name: 'research', params: to.params, query: { ...to.query, tab: 'pubs' }, hash: to.hash }),
+      },
+      { path: 'professor/column', redirect: (to) => ({ name: 'column', params: to.params, query: to.query, hash: to.hash }) },
+      { path: 'professor/column/:id', redirect: (to) => ({ name: 'column-detail', params: to.params, query: to.query, hash: to.hash }) },
+
       // 語言正確但頁面不存在，例如 /zh/abc
       { path: ':pathMatch(.*)*', name: 'not-found-in-lang', component: NotFoundView, meta: { titleKey: 'common.notFound' } },
     ],

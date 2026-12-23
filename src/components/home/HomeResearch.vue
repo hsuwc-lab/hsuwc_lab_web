@@ -35,7 +35,7 @@ const areas = computed(() =>
         <RouterLink
           v-for="area in areas"
           :key="area.id"
-          :to="{ name: 'projects', query: { area: area.id } }"
+          :to="{ name: 'research', query: { area: area.id } }"
           class="area"
         >
           <ResearchIcon :name="area.icon" />

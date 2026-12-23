@@ -1,13 +1,24 @@
 <script setup>
 // 從外面傳進來的屬性：只有 title 必填，其他可以不給
-defineProps({
+const props = defineProps({
   title: { type: String, required: true },       // 頁面標題
   eyebrow: { type: String, default: '' },        // 小型英文標籤
   lead: { type: String, default: '' },           // 標題下方一行說明
   preLine: { type: Boolean, default: false },    // 說明來自試算表、要保留儲存格內的換行時設為 true
   crumbs: { type: Array, default: () => [] },    // 麵包屑：[{ label, to }]
-  tabs: { type: Array, default: () => [] },      // 子選單：[{ label, to }]
+  tabs: { type: Array, default: () => [] },      // 子選單：[{ label, to }]，搭配 currentTab 時每項要多一個 key
+  // 由外部指定目前分頁（填分頁的 key）。不給時依網址自動判斷；
+  // 但 Vue Router 判斷時不看 query，分頁只差在 ?tab= 的頁面（研究成果）一定要給
+  currentTab: { type: String, default: '' },
 })
+
+// 外部指定目前分頁時：自己加上 is-active 與 aria-current，並蓋掉 RouterLink 依網址自動加的 aria-current
+// 沒指定時回傳空物件，交給 RouterLink 的 exact-active-class 與內建 aria-current 處理
+function tabAttrs(tab) {
+  if (!props.currentTab) return {}
+  const active = tab.key === props.currentTab
+  return { class: { 'is-active': active }, 'aria-current': active ? 'page' : null }
+}
 </script>
 
 <template>
@@ -32,7 +43,8 @@ defineProps({
           :key="tab.label"
           :to="tab.to"
           class="tab"
-          exact-active-class="is-active"
+          :exact-active-class="currentTab ? '' : 'is-active'"
+          v-bind="tabAttrs(tab)"
         >{{ tab.label }}</RouterLink>
       </nav>
     </div>

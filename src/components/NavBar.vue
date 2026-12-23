@@ -16,17 +16,11 @@ const shortName = computed(() => setting('lab_short_name'))
 const fullName = computed(() => setting('lab_name'))
 
 // 主選單：name 對應路由名稱，label 對應介面文字代號
+// 順序固定（改版 2A 決定），Footer 的頁面連結也用同樣順序
 const items = [
   { name: 'home', label: 'nav.home' },
-  {
-    name: 'professor',
-    label: 'nav.professor',
-    children: [
-      { name: 'professor', label: 'nav.profile' },
-      { name: 'column', label: 'nav.column' },
-      { name: 'publications', label: 'nav.publications' },
-    ],
-  },
+  { name: 'research', label: 'nav.research' },
+  { name: 'column', label: 'nav.column' },
   { name: 'undergrad', label: 'nav.undergrad' },
   {
     name: 'people',
@@ -36,22 +30,21 @@ const items = [
       { name: 'theses', label: 'nav.theses' },
     ],
   },
-  { name: 'projects', label: 'nav.projects' },
   { name: 'news', label: 'nav.news' },
 ]
 
 // 目前頁面屬於哪個主選單：子頁面、詳情頁都歸到上層
+// 教授介紹頁不在選單上（由首頁 View Profile 進入），標示「首頁」
 const SECTION_OF = {
   home: 'home',
-  professor: 'professor',
-  column: 'professor',
-  'column-detail': 'professor',
-  publications: 'professor',
+  professor: 'home',
+  research: 'research',
+  'project-detail': 'research',
+  column: 'column',
+  'column-detail': 'column',
   undergrad: 'undergrad',
   people: 'people',
   theses: 'people',
-  projects: 'projects',
-  'project-detail': 'projects',
   news: 'news',
 }
 const currentSection = computed(() => SECTION_OF[route.name])

@@ -8,10 +8,7 @@ import { getColumn, getColumns, getMember, getProfessorRow, pick, splitList } fr
 const { t, locale } = useI18n()
 const route = useRoute()
 
-const crumbs = computed(() => [
-  { label: t('nav.professor'), to: { name: 'professor' } },
-  { label: t('nav.column'), to: { name: 'column' } },
-])
+const crumbs = computed(() => [{ label: t('nav.column'), to: { name: 'column' } }])
 
 // 依網址的 id 取文章；找不到時是 undefined
 const column = computed(() => getColumn(route.params.id))
