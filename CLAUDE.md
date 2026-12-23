@@ -81,8 +81,8 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 ```
 src/
 ├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、ThemeToggle…）
-│   ├── home/     首頁各區塊（HomeHero、HomeProfile、HomeResearch、HomeHonors、HomeTeam、ScrollHint、ProfessorName）
-│   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、下拉選單（ResearchFilters）、合作主題左欄（CollabFilter）與標籤（CollabTags）
+│   ├── home/     首頁各區塊（HomeHero、HeroTeam、HomeProfile、HomeHonors、HomeGuide、ScrollHint、ProfessorName）
+│   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、篩選列（ResearchFilters）、左欄篩選（CollabFilter）、研究領域介紹橫幅（ResearchAreaBanner）、合作主題標籤（CollabTags）
 ├── layouts/      MainLayout（導覽列＋Footer）
 ├── views/        各路由頁面（IntroView 為全螢幕，不用 MainLayout）
 ├── router/       路由設定（語言前綴、Intro 規則）
@@ -121,7 +121,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 檢查寫在 `scripts/sync/validate.js`
 - **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白、collab_fields 的 id 為 `other` 或 `none`（網址保留字）
-- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 空白或不是 `same`／`cross`（前端歸到跨領域合作）
+- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）
 - professor「基本資料」的 `tagline`、`roles` 與四個 `*_url` 都是選填，**不是**必要列
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
 - 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
@@ -139,7 +139,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `/` | 進站判斷：第一次造訪 → `/intro`；之後 → `/zh/`（或依瀏覽器語言選 `/en/`） |
 | `/intro` | Intro Page（任何時候都可進入） |
 | `/collaborate` | 合作洽詢短網址：依瀏覽器語言轉到 `/zh/research` 或 `/en/research`，保留 query 與 hash；不經過 Intro、不記錄「已看過 Intro」。**已印成 QR code，不可移除或改名** |
-| `/:lang/` | 首頁（教授頁：教授 Hero、完整介紹 `#profile`、研究領域、成就與榮譽、訪客導覽＋研究團隊） |
+| `/:lang/` | 首頁（教授頁：教授 Hero（含研究團隊）、完整介紹 `#profile`、成就與榮譽、訪客導覽） |
 | `/:lang/research` | 研究成果：研究計畫（預設）與研究著作（`?tab=pubs`）兩個分頁，左欄依合作主題篩選 |
 | `/:lang/research/projects/:id` | 研究計畫詳情 |
 | `/:lang/column`、`/:lang/column/:id` | 專欄列表與單篇文章 |
@@ -178,7 +178,9 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 改版 2B 起首頁就是教授頁（原本的教授介紹頁併入首頁）。導覽列與 Footer 以 `light-home.html` 為視覺依據。區塊順序：
 
-**導覽列 → ① 教授 Hero → ② 完整介紹 → ③ 研究領域 → ④ 成就與榮譽 → ⑤ 訪客導覽＋研究團隊 → Footer**
+**導覽列 → ① 教授 Hero（含研究團隊）→ ② 完整介紹 → ③ 成就與榮譽 → ④ 訪客導覽 → Footer**
+
+原本的「研究領域」區塊已刪除（研究領域改由 ② 的研究專長標籤與研究成果頁呈現）；研究團隊從最後一頁移到 ① 的右欄。
 
 首頁不再有「最新消息」區塊（消息請到消息與獲獎頁）。首頁的瀏覽器分頁標題維持實驗室全名。
 
@@ -195,37 +197,48 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### ① 教授 Hero（`HomeHero.vue`）
 
-放照片、職稱＋姓名、標語與簡介；學歷、經歷等放在 ②，學術連結在研究成果頁。以下尺寸都乘上 `--home-scale`。
+放照片、職稱＋姓名、標語、簡介與研究團隊；學歷、經歷等放在 ②，學術連結在研究成果頁。以下尺寸都乘上 `--home-scale`。
 
 - 淺藍灰底（`--color-bg-soft`），底部細分隔線；電腦版佔滿一個畫面，內容上下置中
-- 721px 以上兩欄：左欄照片＋職稱＋姓名（依內容寬度）、右欄標語＋簡介（最寬 34em），欄距 72px，上下置中；右欄左側一條細線（`--color-rule`）和左欄分開
+- 721px 以上兩欄：左欄照片＋職稱＋姓名（依內容寬度）、右欄標語＋簡介＋研究團隊（最寬 34em），欄距 72px，上下置中；右欄左側一條細線（`--color-rule`）和左欄分開
 - **照片與姓名是主角**：照片大、姓名是整頁最大的字；標語與簡介字較小
 - 左欄由上而下：
   - 教授照片（`photo`）：寬度 `min(300px, (100vh - var(--nav-height)) * 0.42)`，直式 4:5、圓角 4px，下距 28px；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
   - h1 職稱＋姓名（共用元件 `ProfessorName.vue`，professor 基本資料 `title`、`name`）：「教授 許文錦」一行、「Prof. Wen-Chin Hsu」在下一行，**不隨語言切換**（職稱也是中英文各放在自己那一行）；姓名粗體 700，職稱字重 500、`--color-text-muted`，在姓名前面同一行。沒有英文名就只顯示中文那行。中文加 `lang="zh-Hant"`，英文加 `lang="en"`
-    - 中文：`clamp(2.8rem, 5.2vw, 4.4rem)`，字距 0.06em，`--color-navy`；職稱為姓名的 0.5 倍大
-    - 英文：上距 12px，`clamp(1.2rem, 1.9vw, 1.5rem)`，`--color-text-muted`
+    - 排成兩欄：左欄職稱、右欄姓名，**英文姓名的開頭對齊中文姓名**（「Wen-Chin Hsu」對齊「許文錦」）；同一行的職稱與姓名對齊文字基線；沒有職稱時只有一欄
+    - 中文：`clamp(2.2rem, 4vw, 3.4rem)`，字距 0.06em，`--color-navy`；中文職稱為中文姓名的 0.5 倍大
+    - 英文：兩行間距 10px，`clamp(1rem, 1.5vw, 1.2rem)`，`--color-text-muted`；英文職稱和英文姓名同樣大
     - 所有尺寸都乘上 `--pname-k`（Hero 為 1），完整介紹標題那一份用較小的倍率，比例完全相同，收合動畫才對得齊
   - 多個職稱（`roles`，以全形直線「｜」分隔，也接受半形「|」）：**只有試算表填了 `roles` 才顯示**（`title` 已在姓名行）；依語言，上距 20px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
 - 右欄由上而下：
   - 標語（`tagline`）：依語言，空白時不顯示。`clamp(1.3rem, 2vw, 1.75rem)`，字重 500，行高 1.45，`--font-hero`（中文為思源宋體），`--color-navy`。721px 以上放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）。**暫時**：試算表還沒有 `tagline` 列時，`HomeHero.vue` 先顯示寫在程式裡的假資料（`TAGLINE_PLACEHOLDER`，只在整列不存在時使用）；試算表加上這一列並同步後，要刪掉這段假資料
   - 簡介（professor「簡介」，可多段）：較小字，上距 28px，0.98rem，行高 1.85，`--font-sans`，`--color-text-muted`。Hero 佔一個畫面且黏在導覽列下方，**簡介請保持簡短**：約 70 字的中文（英文約 40 字）實測在 1024×640 以上都放得進一個畫面（中文 3 行、英文 4 行），再長可能超出畫面
-- 960px 以下欄距縮小；720px 以下上下排列，依序為照片（寬 `min(200px, 50vw)`）、職稱＋姓名、標語、簡介，右欄不加左側細線
-- 收合時照片、標語、簡介、職稱列淡出，職稱＋姓名由 ② 標題那一份接手、移到 ② 的標題位置（見「首頁捲動」）
+  - **研究團隊**（`HeroTeam.vue`）：接在簡介下方，上面一條細線；呈現「教授帶領團隊」，頭像比教授照片小很多
+    - 標題：小標籤 Our People＋「研究團隊」／「Meet Our Team」同一行（不加人數統計）
+    - 成員：members 中 `status = current`、`degree` 為 `phd` 或 `ms`、且 `show` 勾選者（交換生、專題生、校友不在首頁顯示）；排序博士生 → 碩士生，同身分依 `entry_year` 由早到晚（`content.js` 的 `getCurrentMembers`）
+    - 一次顯示五格，頭像 64px（乘 `--home-scale`）；橫向捲動＋CSS scroll-snap（共用 `ScrollRow`，加 `compact` 縮小箭頭、間距與捲動條）；720px 以下一次約顯示三個半
+    - 每格由上而下：圓形頭像（沒有照片時顯示 `src/assets/default-avatar.svg`）、中文姓名、英文姓名（沒有時保留一行空白以維持對齊；太長時截成一行）、學籍身分（依語言）
+    - **最後一格為「Join us? View Our Team!」**：虛線圓框＋「+」，連到 `/:lang/people#join`
+    - 下方可拖曳的捲動條；電腦版右上有左右箭頭按鈕，手機版用手指滑動；內容不超出時不顯示捲動條與箭頭；支援鍵盤左右鍵與 aria 標籤
+    - 首頁不列出歷屆成員
+    - 簡介＋團隊實測在 1024×640、1280×720、1440×900、1920×1080 都放得進一個畫面；簡介再變長時要重新確認
+- 960px 以下欄距縮小；720px 以下上下排列，依序為照片（寬 `min(200px, 50vw)`）、職稱＋姓名、標語、簡介、研究團隊，右欄不加左側細線
+- 收合時照片、標語、簡介、研究團隊、職稱列淡出，職稱＋姓名由 ② 標題那一份接手、移到 ② 的標題位置（見「首頁捲動」）
 - 底部有往下箭頭（`ScrollHint`），點擊捲到收合完成的位置（見「首頁捲動」）
 
 ### ② 完整介紹（`HomeProfile.vue`，section id 為 `profile`）
 
 - 底色和 Hero 相同（`--color-bg-soft`），兩頁看起來是同一張紙
 - 標題：
-  - 收合動畫啟用時：**教授職稱＋姓名**（`ProfessorName.vue`，`--pname-k: 0.5`，`aria-hidden`，只是視覺）取代「Profile／教授介紹」；Hero 的姓名收合時移到這裡（見「首頁捲動」）。h2「教授介紹」／「About the Professor」仍在，只給螢幕閱讀器
+  - 收合動畫啟用時：**教授職稱＋姓名**（`ProfessorName.vue`，`--pname-k: 0.64`，`aria-hidden`，只是視覺）取代「Profile／教授介紹」；Hero 的姓名收合時移到這裡（見「首頁捲動」）。h2「教授介紹」／「About the Professor」仍在，只給螢幕閱讀器
   - 其他情況（手機、小視窗、減少動態效果）：小標籤 Profile＋區塊標題 h2「教授介紹」／「About the Professor」，不顯示姓名那一份
 - 內容：學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊（教授的聯絡資訊＋settings `address`）
+- **研究專長**直接讀研究領域（research 分頁，和研究成果頁左欄同一份），不讀 professor 的「研究專長」：每一項是可點的標籤（領域線條圖示＋名稱，白底細框；滑鼠移上去或鍵盤停下時變淺藍底、出現「→」），連到研究成果頁並勾選該領域（`/:lang/research?area=<id>`）
 - 照片、職稱、姓名、標語、簡介已在 ①，這裡不重複
 - 目標：整段介紹放進一個畫面，重點清楚（收合效果啟用時佔滿一個畫面，內容較多時自動長高，不截斷、不收起）
 - 上方一條深藍粗線，下面分左右兩欄（左約 2/3、右約 1/3）；960px 以下改為上下排列（聯絡資訊在主要內容下方）
-  - 左欄：學歷 → 經歷 → 研究專長（細框標籤）→ 開設課程 → 學術服務
-  - 右欄：**聯絡資訊**獨立成白底區塊（`--color-bg`、上緣輔助藍粗線；完整介紹本身是淺藍灰底）
+  - 左欄：學歷 → 經歷 → 研究專長（可點的標籤）→ 開設課程 → 學術服務；整欄向右縮排（大螢幕 40px、961px 以下 24px、720px 以下不縮排），和上方的姓名標題、深藍粗線錯開
+  - 右欄：**聯絡資訊**獨立成白底區塊（`--color-bg`、上緣輔助藍粗線；完整介紹本身是淺藍灰底），下方是**學術連結**（小標籤「學術連結」＋文字連結 ORCID、Google Scholar、Scopus、下載 CV，共用 `AcademicLinks.vue`，規則同研究成果頁：只顯示有填的、新分頁開啟，都沒填就整塊不顯示）
 - 每一項的名稱是小型藍色大寫標籤（h3）；同一項目內的細項只用間距分開，**不加分隔線**
 - 聯絡資訊區塊依序為：教授的聯絡資訊、Office Hours、地址（settings `address`）
   - 有 `map_url` 時，地址旁邊放地圖圖示連結（細線定位圖示、輔助藍，同複製按鈕的大小；`aria-label`／`title` 為「在 Google 地圖開啟」，新分頁開啟），不放文字連結
@@ -234,15 +247,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 矮螢幕（高度 800px 以下）縮小標題與間距，讓 1280×720 也放得進一個畫面
 - 沒有內容的項目不顯示
 
-### ③ 研究領域（`HomeResearch.vue`）
-
-- 小標籤 OUR FOCUS ＋標題「研究領域」＋一行介紹（settings `research_intro`）
-- 電腦版：領域有幾個就排幾欄，上方一條深藍粗線，欄與欄之間以細線分隔（**不用卡片、不用毛玻璃**）
-- 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（Georgia）、一至兩行介紹、底部「相關成果 →」／「Related work →」
-- 整欄可點擊，連到研究成果頁並以該領域篩選（`/:lang/research?area=…`，依 projects 與 publications 的 `area`；研究計畫、研究著作兩個分頁都有效）
-- 960px 以下，或領域超過五個時，改為列表：每列左邊圖示、右邊名稱與介紹，以上方細線分隔
-
-### ④ 成就與榮譽（`HomeHonors.vue`）
+### ③ 成就與榮譽（`HomeHonors.vue`）
 
 - 小標籤 Achievements，標題「成就與榮譽」／「Achievements & Honors」
 - **統計數字**：由 `src/utils/content.js` 的 `getHomeStats` 從現有 JSON 計算，不另外填數字
@@ -263,24 +268,19 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 右下「查看全部獲獎 →」／「View all awards →」，連到 `/:lang/news?category=Award`；清單不顯示時連結也不顯示
 - 數字和清單都沒有時，整個區塊不顯示
 
-### ⑤ 訪客導覽＋研究團隊（`HomeTeam.vue`）
+### ④ 訪客導覽（`HomeGuide.vue`，section id 為 `guide`）
 
-左右雙欄，中間細分隔線；960px 以下上下排列，訪客導覽在上。
+首頁最後一頁，和 Footer 合為一頁（見「首頁捲動」）。研究團隊已移到 ① 的右欄。
 
-- 左欄「訪客導覽」（小標籤 Visitor Guide）：三個文字連結上下排列，以細線分隔，不用箭頭
-  - 學術合作／Collaboration → `/:lang/research`
-  - 研究生招募／Graduate Admissions → `/:lang/people#join`
-  - 大學部專題／Undergraduate Research → `/:lang/undergrad`
-- 右欄「研究團隊」：**現任博士生與碩士生圓形頭像橫向捲動**
-  - 成員：members 中 `status = current`、`degree` 為 `phd` 或 `ms`、且 `show` 勾選者（交換生、專題生、校友不在首頁顯示）
-  - 排序：博士生 → 碩士生；同身分依 `entry_year` 由早到晚
-  - 一次顯示四位，頭像尺寸固定不縮小；橫向捲動＋CSS scroll-snap；720px 以下一次約顯示兩個半
-  - 每格由上而下：圓形頭像（沒有照片時顯示 `src/assets/default-avatar.svg`）、中文姓名、英文姓名（沒有時保留一行空白以維持對齊）、學籍身分（依語言）
-  - **最後一格為「Join us? View Our Team!」**：虛線圓框＋「+」，連到 `/:lang/people#join`
-  - 下方可拖曳的捲動條顯示目前位置；電腦版右上有左右箭頭按鈕，手機版用手指滑動
-  - 內容不超出容器時，不顯示捲動條與箭頭
-  - 支援鍵盤左右鍵與 aria 標籤
-- 首頁不列出歷屆成員
+- 置中：小標籤 Visitor Guide＋標題「訪客導覽」／「Visitor Guide」
+- 下方三欄（上方一條深藍粗線，欄與欄之間細線）；720px 以下上下排列、以細線分隔、靠左
+- 每欄整格可點，由上而下：標題、一句說明（settings，空白時不顯示）、去哪一頁的小字連結「… →」（三欄的「→」對齊同一條線）
+
+  | 標題 | 說明（settings） | 小字連結 | 連到 |
+  | --- | --- | --- | --- |
+  | 學術合作／Collaboration | `guide_collab_text` | 研究成果 → | `/:lang/research` |
+  | 研究生招募／Graduate Admissions | `guide_admissions_text` | 研究團隊 → | `/:lang/people#join` |
+  | 大學部專題／Undergraduate Research | `guide_undergrad_text` | 大學部專題研究 → | `/:lang/undergrad` |
 
 ### Footer（全站共用）
 
@@ -299,26 +299,26 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 **版面**（`base.css` 第 11 節，首頁的 `<html>` 加上 class `home-page`；只看寬高，不看減少動態效果）
 
-- ① Hero、③ 研究領域、④ 成就與榮譽：至少佔滿一個畫面（`100vh - var(--nav-height)`），內容垂直置中，內容比畫面高時自動長高（class `full-screen`）
-- ⑤ 訪客導覽＋研究團隊**和 Footer 合為一頁**：⑤ 的高度至少是一個畫面扣掉 Footer 高度，內容在淺藍底（`--color-bg-soft`）中垂直置中；Footer 高度隨內容與語言改變，由 `HomeView.vue` 量測後寫進 `--home-footer-height`。矮螢幕時 ⑤ 的上下內距縮小（`min(72px, 6vh)`），讓 ⑤＋Footer 放得進一個畫面
-- **Footer 浮動上升**（只在首頁、且啟用條件成立時）：Footer 版面不變、全寬緊接在 ⑤ 下方，平常在原位下方 24px；捲到最後一頁（Footer 整個進入畫面）後，花 1 秒直接浮上來（不淡入，平緩減速）。Footer 完全離開畫面時回到下方，下次捲到會再播一次
+- ① Hero、③ 成就與榮譽：至少佔滿一個畫面（`100vh - var(--nav-height)`），內容垂直置中，內容比畫面高時自動長高（class `full-screen`）
+- ④ 訪客導覽**和 Footer 合為一頁**：④ 的高度至少是一個畫面扣掉 Footer 高度，內容在淺藍底（`--color-bg-soft`）中垂直置中；Footer 高度隨內容與語言改變，由 `HomeView.vue` 量測後寫進 `--home-footer-height`。矮螢幕時 ④ 的上下內距縮小（`min(72px, 6vh)`），讓 ④＋Footer 放得進一個畫面
+- **Footer 浮動上升**（只在首頁、且啟用條件成立時）：Footer 版面不變、全寬緊接在 ④ 下方，平常在原位下方 24px；捲到最後一頁（Footer 整個進入畫面）後，花 1 秒直接浮上來（不淡入，平緩減速）。Footer 完全離開畫面時回到下方，下次捲到會再播一次
   - 樣式在 `base.css` 第 11 節，class `is-risen` 由 `HomeView.vue` 依捲動位置加上與拿掉（量完 Footer 高度後也會重新判斷，按上一頁回到底部時才會正確顯示）
-  - 還沒升到定位時，Footer 與 ⑤ 之間的空隙由 Footer 上方一條同為 `--color-bg-soft` 的色塊填滿，和 ⑤ 底色相同
+  - 還沒升到定位時，Footer 與 ④ 之間的空隙由 Footer 上方一條同為 `--color-bg-soft` 的色塊填滿，和 ④ 底色相同
   - 首頁的 `.layout` 加 `overflow-y: clip`，裁掉往下移出去的部分，避免頁面變長
 - ② 完整介紹：至少佔滿一個畫面，內容垂直置中，內容比畫面高時自動長高
-- ④ 沒有資料時整個不顯示，其他區塊照常運作
+- ③ 沒有資料時整個不顯示，其他區塊照常運作
 - 大螢幕時依螢幕大小放大首頁文字與寬度（`--home-scale`：1.05／1.12／1.2）
 
 **依方向對齊**（`src/utils/homeSnap.js`，`HomeView` 在 `onMounted` 啟用、`onBeforeUnmount` 移除所有監聽與計時器）
 
-- **不用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，實測 Chrome 滑鼠滾輪在 1440×900 從 Hero 頂端或 ③ 往下滾 3 格（每格 100px）都會被拉回原位，使用者捲不動。改用 JS：只在知道使用者想往哪個方向時才動作（橫向的 `ScrollRow`、成員頭像仍用 CSS scroll-snap，沒有這個問題）
+- **不用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，實測 Chrome 滑鼠滾輪在 1440×900 從 Hero 頂端或當時的研究領域區塊往下滾 3 格（每格 100px）都會被拉回原位，使用者捲不動。改用 JS：只在知道使用者想往哪個方向時才動作（橫向的 `ScrollRow`、成員頭像仍用 CSS scroll-snap，沒有這個問題）
 - 停靠點（位置都扣掉導覽列高度，每次停下時重新計算）：
   1. Hero 頂端
   2. 收合完成的位置（② 的頂端，此時 ② 蓋住整個 Hero）
   3. ② 的底部對齊畫面底部
-  4. ③、④、⑤ 的頂端（④ 不顯示就沒有）
-  5. 頁面最底部（⑤＋Footer 放得下一個畫面時，和 ⑤ 的頂端是同一個位置）
-- 自由捲動區（停在哪裡就是哪裡）：② 比畫面高時，從收合完成到 ② 底部對齊畫面底部；③④ 比畫面高時，從它的頂端到底部對齊畫面底部也是自由捲動區，並多一個「底部對齊畫面底部」的停靠點；⑤＋Footer 比畫面高時，從 ⑤ 的頂端到頁面最底部是自由捲動區
+  4. ③、④ 的頂端（③ 不顯示就沒有）
+  5. 頁面最底部（④＋Footer 放得下一個畫面時，和 ④ 的頂端是同一個位置）
+- 自由捲動區（停在哪裡就是哪裡）：② 比畫面高時，從收合完成到 ② 底部對齊畫面底部；③ 比畫面高時，從它的頂端到底部對齊畫面底部也是自由捲動區，並多一個「底部對齊畫面底部」的停靠點；④＋Footer 比畫面高時，從 ④ 的頂端到頁面最底部是自由捲動區
 - 記錄方向：
   - 滾輪（`wheel`，`passive`，不 `preventDefault`）：`deltaY` 正負；按著 Ctrl（縮放）或以橫向為主時不算
   - 按鍵：ArrowDown、PageDown、Space 往下；ArrowUp、PageUp、Shift＋Space 往上；焦點在輸入框、下拉選單、按鈕、連結或 `ScrollRow` 時不算
@@ -331,8 +331,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 **往下箭頭**（`ScrollHint.vue`）
 
-- 放在 ①、②、③、④ 的底部，⑤ 不放；只在啟用條件成立時顯示
-- 點擊後捲到下一個實際存在的區塊：① → 收合完成的位置，② → ③，③ → ④（④ 不顯示時到 ⑤，由 `content.js` 的 `hasHomeHonors` 判斷），④ → ⑤；位置和停靠點相同，不改網址
+- 放在 ①、②、③ 的底部，④ 不放；只在啟用條件成立時顯示
+- 點擊後捲到下一個實際存在的區塊：① → 收合完成的位置，② → ③（③ 不顯示時到 ④，由 `content.js` 的 `hasHomeHonors` 判斷），③ → ④；位置和停靠點相同，不改網址
 - 放在區塊的下內距裡，不蓋到內容；是 `<a href>`，有 `aria-label`，鍵盤可用 Tab 停下、Enter 觸發
 
 **Hero 收合動畫**（另外還要 `prefers-reduced-motion: no-preference`；條件寫在 `src/utils/homeCollapse.js` 的 `COLLAPSE_QUERY`，和各元件的 media query 一致）
@@ -356,9 +356,9 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### 首頁與參考稿不同之處（以這裡為準）
 
 - 導覽列為深藍底白字（參考稿是白色導覽列）
-- 首頁是教授頁：Hero 放教授姓名與照片，區塊為「完整介紹 → 研究領域 → 成就與榮譽 → 訪客導覽＋研究團隊」，沒有最新消息
+- 首頁是教授頁：Hero 放教授姓名與照片，區塊為「完整介紹 → 成就與榮譽 → 訪客導覽」，研究團隊在 Hero 右欄，沒有研究領域區塊、沒有最新消息
 - 參考稿中的名稱（如「HCI Lab」）皆為佔位，實際取自 settings
-- 研究領域使用線條圖示，不用 01／02／03 編號
+- 研究領域（完整介紹的研究專長、研究成果頁）使用線條圖示，不用 01／02／03 編號
 - 團隊成員數量依實際資料，最後一格連到 `#join`
 
 ## 內頁規格
@@ -388,7 +388,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 研究計畫與研究著作合併為一頁，路由 `/:lang/research`（`ResearchView.vue`）。
 
 - 標題帶由上而下：小標籤 Research Outputs、標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）、說明（settings `collab_intro`，保留儲存格內的換行，空白時不顯示）、教授的學術連結、分頁列
-- 學術連結（`AcademicLinks.vue`）：一排文字連結 ORCID、Google Scholar、Scopus、下載 CV／Download CV，對應 professor 基本資料的 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`；新分頁開啟、`rel="noopener"`；只顯示有填的，都沒填就整行不顯示；中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的。兩個分頁都看得到
+- 學術連結（`AcademicLinks.vue`）：一排文字連結 ORCID、Google Scholar、Scopus、下載 CV／Download CV，對應 professor 基本資料的 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`；新分頁開啟、`rel="noopener"`；只顯示有填的，都沒填就整行不顯示；中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的。兩個分頁都看得到；首頁完整介紹的聯絡資訊下方也用同一個元件
 - 兩個分頁：研究計畫（預設）、研究著作。目前分頁寫在網址 `?tab=pubs`；沒有 `tab` 或值不認得時顯示研究計畫
 - 篩選都在 `ResearchView` 做，`components/research/` 的 `ProjectList.vue`、`PublicationList.vue` 只顯示傳進來的清單；篩選條件都寫在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）
 - 切換分頁、切換語言時保留網址上的所有篩選參數；「清除篩選」清掉全部條件（領域、年份、類型、合作主題），停在同一個分頁
@@ -397,34 +397,39 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 #### 版面
 
-- 有合作主題時：電腦版左欄合作主題篩選（`CollabFilter.vue`，220px，捲動時黏在導覽列下方）、右欄清單，兩個分頁共用
-- 一個合作主題都沒有時，左欄整個不顯示，清單維持原本的寬度與樣子
-- 右欄由上而下：下拉選單列（`ResearchFilters.vue`）、AND／OR 切換、清單、分享列
-- **860px 以下**（只有這一頁用這個斷點）：左欄改為清單上方的按鈕「篩選合作主題（已選 N）」／「Filter by topic (N selected)」，預設收起、有 `aria-expanded`；展開後每組排兩欄，名稱過長時換行、不截斷；底部有「清除選擇」與「完成」，按「完成」收起並把焦點還給按鈕
+- 電腦版左欄篩選（`CollabFilter.vue`，220px，捲動時黏在導覽列下方）、右欄清單，兩個分頁共用；左欄沒有任何選項時整個不顯示，清單維持單欄寬度
+- 右欄由上而下：研究領域介紹橫幅（`ResearchAreaBanner.vue`）、篩選列（`ResearchFilters.vue`：研究著作的年份與類型、「共 N 筆」）、AND／OR 切換、清單、分享列
+- **860px 以下**（只有這一頁用這個斷點）：左欄改為清單上方的按鈕「篩選（已選 N）」／「Filter (N selected)」（N 為研究領域＋合作主題的勾選數），預設收起、有 `aria-expanded`；展開後每組排兩欄，名稱過長時換行、不截斷；底部有「清除選擇」與「完成」，按「完成」收起並把焦點還給按鈕
 
-#### 下拉選單（第一層篩選）
+#### 左欄篩選
 
-- 研究領域 `?area=`：兩個分頁都有，規則相同。一筆可屬於多個領域（`area` 半形逗號分隔），每個領域都篩得到；`area` 空白或對不到 research 的歸為「其他領域」（`?area=other`，只在有這類資料時出現）；research 的 id 不可取名 `other`。選項只列這個分頁有用到的領域，但網址上的領域（例如首頁「相關成果」帶來的）即使這個分頁沒有資料也會列出，讓選單和篩選條件一致
-- 年份 `?year=`、類型 `?type=`：只有研究著作分頁
-- 共用邏輯在 `content.js` 的 `areaKeys`、`getAreaOptionIds`、`filterByArea`，不要在元件裡各寫一份
-- 和合作主題同時生效（AND）
+分兩組，小標題做成小標籤樣式；沒有選項的組連小標題一起不顯示。每個選項：核取方塊＋名稱＋筆數。兩組都可複選；組內是「符合任一」，兩組之間、和年份／類型同時生效（AND）。最下方有勾選時顯示「清除選擇」，研究領域與合作主題一起清掉（年份、類型不動）。
 
-#### 合作主題篩選（第二層篩選）
+- **本室研究領域／Our Research Areas**（小標題淺藍底）：research 分頁的領域全部列出（依 `order`）
+  - 網址 `?area=hci,healthcare`（依 research 順序；舊連結的單一 `?area=hci` 照樣有效）；不認得的 id 自動從網址移除。`area` 空白或對不到 research 的計畫與著作歸為「其他領域」（清單上仍顯示），但不能勾選，舊連結的 `?area=other` 也會被移除；research 的 id 不可取名 `other`
+  - 筆數：目前分頁套用合作主題、年份、類型後，屬於該領域的筆數（不受其他領域勾選影響）
+  - 首頁完整介紹的研究專長、計畫詳情頁的研究領域，都連到 `?area=<id>`（只勾一個）
+- **跨領域合作／Cross-field**（小標題細框，和合作主題標籤同樣式）：collab_fields 分頁，**只列出至少有一筆計畫或著作標記的主題**，依 `order` 排序，空白排最後；collab_fields 的 `group` 欄目前不使用
+  - 筆數：目前分頁套用研究領域、年份、類型後，有該主題的筆數（不受其他主題勾選影響）
+  - 最後是「我的領域不在這裡／My field isn't listed」，settings `collab_open_text` 空白時不顯示。選取後清除其他合作主題勾選，清單位置改顯示 `collab_open_text`（保留換行）與聯絡 Email；再勾任何主題就回到清單
+  - 勾兩個以上主題時，清單上方顯示切換「符合任一主題／Any topic」與「同時符合所有主題／All topics」；AND 為零筆時顯示「目前沒有同時符合這些主題的成果。改看符合任一主題的 N 筆」，點了切回 OR；N 也是 0 時顯示一般的無資料訊息
+  - 網址：`?fields=health,env`；AND 加 `&match=all`，OR 不寫；「我的領域不在這裡」為 `?fields=none`。不認得的 id 自動從網址移除，少於兩個主題時移除 `match`；`fields` 依選項順序排列
+- 改條件一律用 `router.replace`（`ResearchView` 也負責把網址整理乾淨）
+- 判斷寫在 `content.js`：研究領域 `areaKeys`、`parseAreaQuery`、`matchesAreas`、`getAreaSummary`；合作主題 `collabKeys`、`getCollabOptions`、`parseCollabQuery`、`collabQuery`、`matchesCollab`，不要在元件裡各寫一份
 
-- 選項來自 collab_fields 分頁，**只列出至少有一筆計畫或著作標記的主題**（兩個分頁的選項相同）
-- 分兩組，組別小標題做成和合作主題標籤同樣的樣式（同色底、框線），當作圖例：「同領域合作／Same-field」（`group = same`）、「跨領域合作／Cross-field」（`group = cross`，空白或不認得也歸這組）。各組依 `order` 排序，空白排最後；沒有選項的組連小標題一起不顯示
-- 每個選項：核取方塊＋名稱＋筆數。筆數是目前分頁套用領域、年份、類型篩選後，有該主題的筆數，不受其他主題勾選的影響
-- 最後是「我的領域不在這裡／My field isn't listed」，settings `collab_open_text` 空白時不顯示。選取後清除其他勾選，清單位置改顯示 `collab_open_text`（保留換行）與聯絡 Email；再勾任何主題就回到清單
-- 有勾選時顯示「清除選擇」（只清合作主題）
-- 可複選，預設符合任一主題（OR）；勾兩個以上時，清單上方顯示切換「符合任一主題／Any topic」與「同時符合所有主題／All topics」
-- AND 為零筆時顯示「目前沒有同時符合這些主題的成果。改看符合任一主題的 N 筆」，點了切回 OR；N 也是 0 時顯示一般的無資料訊息
-- 網址：`?fields=health,env`；AND 加 `&match=all`，OR 不寫；「我的領域不在這裡」為 `?fields=none`。不認得的 id 自動從網址移除，少於兩個主題時移除 `match`（`ResearchView` 以 `router.replace` 整理）；`fields` 依選項順序排列
-- 判斷寫在 `content.js` 的 `collabKeys`、`getCollabOptions`、`parseCollabQuery`、`collabQuery`、`matchesCollab`
+#### 研究領域介紹橫幅（`ResearchAreaBanner.vue`）
+
+- 清單上方，淺藍灰底、左側輔助藍粗線；兩個分頁都有
+- 每一則：領域圖示（`ResearchIcon`）、名稱、一句介紹（research `desc`）、「N 項研究計畫 · N 篇研究著作」、近期成果（計畫與著作混在一起依年份新到舊，最多 3 筆；計畫連到詳情頁，著作有 doi／url 才連外）、「只看這個領域 →」（等於只勾這一個領域；已經只勾一個時不顯示）
+- 顯示哪些領域跟著左欄「本室研究領域」：**沒勾：全部領域輪播；勾一個：固定在那個領域；勾多個：只在勾選的領域之間輪播**
+- 輪播每 6 秒換一則；上方顯示「研究領域」／「已選領域」／「已選 N 個領域」與「第幾則 / 共幾則」，下方有圓點（可點選切換）、進度線、「暫停／播放」按鈕
+- 滑鼠移上去、鍵盤焦點在橫幅裡時暫停；開啟「減少動態效果」時不自動輪播、不顯示進度線與暫停鈕，用圓點手動切換
+- 各則疊在同一格，高度取最高的那則，切換時版面不跳動；沒顯示的那幾則對螢幕閱讀器隱藏、鍵盤 Tab 不會停在上面
 
 #### 合作主題標籤（`CollabTags.vue`）
 
-- 每筆計畫與著作最下方顯示它的合作主題，沒有就不顯示；同領域排前面
-- 同領域：`--color-blue-soft` 底、`--color-blue` 字；跨領域：透明底、`--color-rule` 框線、`--color-navy` 字
+- 每筆計畫與著作最下方顯示它的合作主題，沒有就不顯示；依 `order` 排序
+- 透明底、`--color-rule` 框線、`--color-navy` 字（和左欄「跨領域合作」小標題同樣式）
 
 #### 分享列
 
@@ -635,7 +640,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 ### 版面
 
 - 內容最大寬度約 1120px，左右至少 16px 邊距
-- 斷點：1160px（只有導覽列收合）、960px（雙欄改單欄、研究領域改列表）、860px（只有研究成果頁：合作主題左欄收成按鈕）、720px（三欄改單欄、消息列改兩行）
+- 斷點：1160px（只有導覽列收合）、960px（雙欄改單欄）、860px（只有研究成果頁：左欄篩選收成按鈕）、720px（三欄改單欄、消息列改兩行）
 - 區塊之間以留白與細線分隔，不用大面積色塊
 
 ### 圖片使用原則
@@ -682,7 +687,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags`、`with_students`、`collab_fields` |
 | news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link`、`award_to`、`honor` |
 | undergrad_projects | `id`、`year`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`members`、`order`、`show` |
-| collab_fields | `id`、`name_zh`、`name_en`、`group`、`order`（研究成果頁的合作主題） |
+| collab_fields | `id`、`name_zh`、`name_en`、`group`、`order`（研究成果頁左欄「跨領域合作」的合作主題；`group` 目前不使用，可空白） |
 | columns | `id`、`date`、`series_zh`、`series_en`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`doc_zh`、`doc_en`、`author_ids`、`tags`、`original_url`、`publish` |
 | columns（JSON 輸出） | 同上，但 `doc_zh`、`doc_en` 不輸出，改為由 Google 文件轉出並過濾過的 HTML：`content_zh`、`content_en` |
 | meta（自動產生） | `updated_at` |
@@ -694,13 +699,14 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | `lab_name` | 實驗室全名（中：人機共生與智慧服務研究室／英：Human-AI Symbiosis & Smart Services Lab） |
 | `lab_short_name` | 導覽列、Footer、分頁標題用的簡稱 |
 | `department` | 系所名稱，Intro 頂端小標籤與底部一行 |
-| `research_intro` | 首頁研究領域的一行介紹 |
+| `research_intro` | 目前不使用（首頁研究領域區塊已刪除）；試算表可以刪掉這一列 |
 | `email` | 聯絡信箱 |
 | `address` | 實驗室地址 |
 | `map_url` | Google 地圖連結 |
 | `join_text` | 研究團隊頁「想加入實驗室？」的說明 |
+| `guide_collab_text`、`guide_admissions_text`、`guide_undergrad_text` | 首頁訪客導覽三個連結下方的一句說明（學術合作、研究生招募、大學部專題；選填，空白時不顯示） |
 | `undergrad_intro` | 專題研究頁標題帶的說明（保留儲存格內換行）；空白時不顯示，也不顯示下方的 Email |
-| `home_stats` | 首頁「成就與榮譽」要顯示哪些統計數字、什麼順序；**只填 `value_zh`**，半形逗號分隔，例如 `pubs,projects,student_awards,student_journals`（代碼見「首頁規格 ④」） |
+| `home_stats` | 首頁「成就與榮譽」要顯示哪些統計數字、什麼順序；**只填 `value_zh`**，半形逗號分隔，例如 `pubs,projects,student_awards,student_journals`（代碼見「首頁規格 ③」） |
 | `collab_intro` | 研究成果頁標題帶的說明（選填，保留儲存格內換行）；空白時不顯示 |
 | `collab_open_text` | 研究成果頁「我的領域不在這裡」選取後顯示的說明（選填，保留儲存格內換行）；空白時不顯示這個選項 |
 | `copyright` | Footer 版權文字（年份自動產生） |
@@ -709,7 +715,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 
 | 欄位 | 可用值 |
 | --- | --- |
-| professor `section` | 基本資料、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊 |
+| professor `section` | 基本資料、簡介、學歷、經歷、研究專長（目前不使用，研究專長改讀 research 分頁）、開設課程、學術服務、Office Hours、聯絡資訊 |
 | professor `key`（基本資料） | `name`、`title`、`photo`（必要）；`tagline`、`roles`、`orcid_url`、`scholar_url`、`scopus_url`、`cv_url`（選填） |
 | research `icon` | `users`、`chip`、`heart`、`chart`、`book`、`cart` |
 | members `status` | `current`、`alumni` |
@@ -720,7 +726,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | news `category` | `News`、`Event`、`Award`、`Publication` |
 | news `award_to` | `professor`（教授）、`phd`（博士生）、`ms`（碩士生）、`undergrad`（專題生）；只有 `category` 為 `Award` 時填 |
 | settings `home_stats` | `pubs`、`projects`、`student_awards`、`student_journals` |
-| collab_fields `group` | `same`（同領域合作）、`cross`（跨領域合作；空白或不認得也歸這組） |
+| collab_fields `group` | 目前不使用（左欄第一組改為 research 分頁的本室研究領域，合作主題全部列在「跨領域合作」）；欄位保留，可空白 |
 
 新增圖示代碼時，要同時在 `ResearchIcon.vue` 加上圖示、在「選項」分頁加上選項。
 

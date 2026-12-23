@@ -117,7 +117,7 @@ img {
 }
 
 /* 11. 首頁「一區塊一頁」的版面與放大（只在大螢幕）
-   Hero、研究領域、成就與榮譽、訪客導覽＋研究團隊至少佔滿一個畫面、內容垂直置中，內容較多時自動長高；
+   Hero、成就與榮譽、訪客導覽至少佔滿一個畫面、內容垂直置中，內容較多時自動長高；
    完整介紹高度依內容。捲動對齊由 utils/homeSnap.js 依捲動方向處理，
    刻意不用垂直 CSS scroll-snap：實測 Chrome 滑鼠滾輪會在對齊點附近被拉回原位、捲不動
    （橫向的 ScrollRow、成員頭像仍用 scroll-snap，沒有這個問題） */
@@ -150,8 +150,8 @@ img {
     transition: transform 1s cubic-bezier(0.33, 0.6, 0.35, 1);   /* 平緩減速：整段上升都看得到，最後慢慢停住 */
   }
   .home-page .footer.is-risen { transform: none; }
-  /* Footer 還沒升到定位時，和上方 ⑤ 之間會露出一段空隙：用一條和 ⑤ 同底色、跟著 Footer 移動的色塊填滿
-     升到定位後色塊疊在 ⑤ 的下內距上（同色、內距至少 38px），看不出來也不蓋到內容 */
+  /* Footer 還沒升到定位時，和上方 ④ 之間會露出一段空隙：用一條和 ④ 同底色、跟著 Footer 移動的色塊填滿
+     升到定位後色塊疊在 ④ 的下內距上（同色、內距至少 38px），看不出來也不蓋到內容 */
   .home-page .footer::before {
     content: '';
     position: absolute;

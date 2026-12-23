@@ -31,8 +31,6 @@
   "home": {
   "nextSection": "Scroll to next section",
   "profile": "About the Professor",
-  "researchAreas": "Research Areas",
-  "relatedWork": "Related work",
   "honors": "Achievements & Honors",
   "featuredAwards": "Selected awards",
   "viewAllAwards": "View all awards",
@@ -73,10 +71,16 @@
   "copyEmail": "Copy email", "pageTitle": "Share this page", "contact": "Collaboration inquiries: {email}"
 },
 "collab": {
-  "label": "Filter by collaboration topic", "same": "Same-field", "cross": "Cross-field", "notListed": "My field isn't listed",
-  "count": "{n} items", "clear": "Clear selection", "toggle": "Filter by topic ({n} selected)", "done": "Done",
+  "label": "Filter by research area and collaboration topic", "own": "Our Research Areas", "cross": "Cross-field", "notListed": "My field isn't listed",
+  "count": "{n} items", "clear": "Clear selection", "toggle": "Filter ({n} selected)", "done": "Done",
   "match": "Match", "any": "Any topic", "all": "All topics",
   "noAll": "No work matches all of these topics yet.", "showAny": "Show the {n} items matching any topic"
+},
+"areas": {
+  "label": "Research areas", "all": "Research Areas", "one": "Selected area", "many": "{n} areas selected",
+  "projects": "research project | research projects", "publications": "publication | publications", "recent": "Recent work",
+  "none": "No work tagged with this area yet", "only": "Show only this area", "pause": "Pause", "play": "Play",
+  "kind": { "project": "Project", "pub": "Paper" }
 },
 "research": { "title": "Publications & Projects", "projects": "Projects", "publications": "Publications" },
 "news": { "title": "News & Awards" },

@@ -1,9 +1,8 @@
 <script setup>
 import HomeHero from '../components/home/HomeHero.vue'
 import HomeProfile from '../components/home/HomeProfile.vue'
-import HomeResearch from '../components/home/HomeResearch.vue'
 import HomeHonors from '../components/home/HomeHonors.vue'
-import HomeTeam from '../components/home/HomeTeam.vue'
+import HomeGuide from '../components/home/HomeGuide.vue'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { COLLAPSE_QUERY, collapseDistance, collapsedTop, navHeight } from '../utils/homeCollapse.js'
 import { startHomeSnap } from '../utils/homeSnap.js'
@@ -24,10 +23,10 @@ const needsFallback = !CSS.supports('animation-timeline: view()')
 
 // 量測位置：只在尺寸改變時做，捲動時不讀版面，避免卡頓
 function measure() {
-  // Footer 高度：⑤ 訪客導覽＋研究團隊和 Footer 合為一頁，⑤ 的高度是一個畫面扣掉它（HomeTeam.vue）
+  // Footer 高度：④ 訪客導覽和 Footer 合為一頁，④ 的高度是一個畫面扣掉它（HomeGuide.vue）
   const footer = document.querySelector('.footer')
   if (footer) document.documentElement.style.setProperty('--home-footer-height', `${footer.offsetHeight}px`)
-  // ⑤ 的高度會跟著改變、Footer 的位置也跟著變，要重新判斷要不要浮上來
+  // ④ 的高度會跟著改變、Footer 的位置也跟著變，要重新判斷要不要浮上來
   // （按上一頁回到頁面底部時，捲動位置在這之前就還原了，之後不會再有捲動事件）
   onFooterScroll()
 
@@ -189,9 +188,8 @@ onBeforeUnmount(() => {
     <HomeHero />
     <HomeProfile />
   </div>
-  <HomeResearch />
   <HomeHonors />
-  <HomeTeam />
+  <HomeGuide />
 </template>
 
 <style scoped>

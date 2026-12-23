@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { getProfessor, getProfessorRow, getProfessorSection, pick } from '../../utils/content.js'
 import ScrollHint from './ScrollHint.vue'
 import ProfessorName from './ProfessorName.vue'
+import HeroTeam from './HeroTeam.vue'
 
 const { locale } = useI18n()
 const base = import.meta.env.BASE_URL
@@ -60,12 +61,13 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
         </div>
       </div>
 
-      <!-- 右欄：標語＋簡介 -->
-      <div v-if="taglineParts.length || bio.length" class="hero-intro hero-fade">
+      <!-- 右欄：標語＋簡介＋研究團隊（教授帶領的學生，接在教授自己的介紹下面） -->
+      <div class="hero-intro hero-fade">
         <p v-if="taglineParts.length" class="hero-tagline">
           <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
         </p>
         <p v-for="(item, index) in bio" :key="index" class="hero-bio">{{ item.text }}</p>
+        <HeroTeam />
       </div>
     </div>
     <!-- 包一層 hero-fade：收合時跟著淡出並設為 hidden，鍵盤不會停在被蓋住的箭頭上 -->

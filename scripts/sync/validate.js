@@ -8,8 +8,6 @@ const PROFESSOR_BASICS = ['name', 'title', 'photo'] // 教授「基本資料」�
 const PROFESSOR_URLS = ['orcid_url', 'scholar_url', 'scopus_url', 'cv_url']
 // settings home_stats 可用的代碼；和前端 src/utils/content.js 的 getHomeStats 對應
 const HOME_STATS = ['pubs', 'projects', 'student_awards', 'student_journals']
-// collab_fields 的 group；和前端 src/utils/content.js 的 collabGroup 對應
-const COLLAB_GROUPS = ['same', 'cross']
 // collab_fields 不能用的 id：網址 ?fields=none 代表「我的領域不在這裡」，other 保留給「其他」
 const COLLAB_RESERVED_IDS = ['other', 'none']
 
@@ -114,13 +112,10 @@ export function validate(data) {
     .forEach((code) => warnings.push(`settings：home_stats 的「${code}」不在選項裡（${HOME_STATS.join('／')}），首頁會略過`))
 
   // 12. collab_fields：id 不能用保留字（id 空白或重複已由第 1 項的通用檢查涵蓋）
-  //     group 不對只警告，前端會歸到跨領域合作
+  //     group 欄目前不使用（合作主題全部列在研究成果頁左欄的「跨領域合作」），不檢查
   for (const f of data.collab_fields) {
     if (COLLAB_RESERVED_IDS.includes(f.id)) {
       errors.push(`collab_fields：id 不能取名「${f.id}」（${COLLAB_RESERVED_IDS.join('、')} 是網址保留字）`)
-    }
-    if (!COLLAB_GROUPS.includes(f.group)) {
-      warnings.push(`collab_fields：${describe(f)} 的 group「${f.group}」空白或不在選項裡（same／cross），會歸到跨領域合作`)
     }
   }
 

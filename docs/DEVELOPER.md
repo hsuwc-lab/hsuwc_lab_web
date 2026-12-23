@@ -81,10 +81,12 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 規格寫在 CLAUDE.md「研究成果」，改之前先讀。
 
 - 篩選都由 `ResearchView.vue` 做，`ProjectList.vue`、`PublicationList.vue` 只負責顯示傳進來的 `items`
-  - 第一層：研究領域、年份、類型（`ResearchFilters.vue` 的下拉選單），左欄每個主題的筆數從這一層的結果算
-  - 第二層：合作主題（`CollabFilter.vue`），AND／OR 由網址 `match=all` 決定
-- 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesCollab`…），兩個分頁共用，不要在元件裡各寫一份
-- 所有篩選條件都在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）；網址有不認得的主題 id 時，`ResearchView` 會自動整理掉
+  - 左欄（`CollabFilter.vue`）兩組：本室研究領域（research 分頁，`?area=`）、跨領域合作（collab_fields，`?fields=`、`match=all`）
+  - 篩選列（`ResearchFilters.vue`）：研究著作的年份與類型
+  - 每一組選項的筆數只受「其他組」條件影響（`ResearchView` 的 `baseRows`、`collabRows`）
+  - 清單上方的研究領域介紹橫幅是 `ResearchAreaBanner.vue`（輪播、暫停、減少動態效果時不自動播放）
+- 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`parseAreaQuery`、`matchesAreas`、`getAreaSummary`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesCollab`…），兩個分頁共用，不要在元件裡各寫一份
+- 所有篩選條件都在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）；網址有不認得的領域或主題 id 時，`ResearchView` 會自動整理掉
 - 左欄在 860px 以下收成按鈕（只有這一頁用 860px 斷點）
 - 分享列是共用元件 `ShareBar.vue`（專欄文章也用）；QR code 套件 `qrcode-generator`（版本固定）只在按下按鈕時動態 `import()`，不要改成靜態 import
 - **`/collaborate` 短網址不可移除或改名**：已經印成 QR code。路由在 `src/router/index.js`，部署時 `deploy.yml` 另外複製一份 `dist/collaborate.html`，讓 GitHub Pages 回 200 而不是 404
@@ -100,10 +102,11 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - **移除首頁的捲動對齊或往下箭頭前，必須先取得維護者同意**
 - 「一區塊一頁」的對齊寫在 `src/utils/homeSnap.js`，**不要改用垂直 CSS scroll-snap**：試過 `scroll-snap-type: y proximity`，Chrome 用滑鼠滾輪在對齊點附近往下滾 3 格會被拉回原位、捲不動。JS 版只在記錄到捲動方向（滾輪、方向鍵、PageUp／PageDown、空白鍵）時才動作，捲動停止 150ms 後捲到下一個或上一個停靠點；沒有方向（拖曳捲軸、hash 連結、上一頁、切換語言）就不動。停靠點與自由捲動區見 CLAUDE.md「首頁捲動」
 - 不要改用 `scrollend` 事件：實測連續滑動時會跳過區塊
-- ⑤ 訪客導覽＋研究團隊和 Footer 合為一頁：⑤ 的最小高度扣掉 `--home-footer-height`（`HomeView.vue` 量 `.footer` 的高度），`homeSnap.js` 把 ⑤ 的「底部」當成頁面最底部。改 Footer 內容後要確認 1280×720 時 ⑤＋Footer 仍放得進一個畫面
+- ④ 訪客導覽（`HomeGuide.vue`）和 Footer 合為一頁：④ 的最小高度扣掉 `--home-footer-height`（`HomeView.vue` 量 `.footer` 的高度），`homeSnap.js` 把 ④ 的「底部」當成頁面最底部。改 Footer 內容後要確認 1280×720 時 ④＋Footer 仍放得進一個畫面
+- 研究團隊在 Hero 右欄（`HeroTeam.vue`，用 `ScrollRow` 的 `compact`）：Hero 黏在畫面上、只有一個畫面高，簡介或團隊變高時要在 1024×640、1280×720 確認右欄還放得下；收合時跟著 `.hero-intro` 淡出
 - 首頁 Footer 的上升動畫寫在 `base.css` 第 11 節（`transition` 1 秒），何時升起由 `HomeView.vue` 的 `updateFooter` 決定
   - `.home-page .layout` 的 `overflow-y: clip` 是為了裁掉 Footer 往下移的 24px（否則頁面會變長、捲到底時跳動），不要改成 `hidden`（會變成捲動容器，黏在頂端的導覽列與 Hero 會失效）
-  - Footer 的 `::before` 色塊用來填 Footer 下移時露出的空隙；改上升距離時改 `--footer-rise`，色塊高度會跟著變；⑤ 的下內距要比它大
+  - Footer 的 `::before` 色塊用來填 Footer 下移時露出的空隙；改上升距離時改 `--footer-rise`，色塊高度會跟著變；④ 的下內距要比它大
 - 觸控板慣性會在對齊後繼續送出同方向的滾輪事件，`homeSnap.js` 以「同一次滑動」（事件間隔小於 120ms）過濾；調整數值後要重測慣性滑動
 - 新增首頁區塊時：
   - 要佔滿一個畫面、內容垂直置中的加 class `full-screen`；高度依內容的不加
@@ -156,14 +159,13 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 2. 匯入 CSV 後要補回的設定：
 
 先建「選項」分頁（下拉選單都從這裡讀），第一列是欄名，欄位順序不限：
-professor_section：基本資料、簡介、學歷、經歷、研究專長、開設課程、學術服務、Office Hours、聯絡資訊
+professor_section：基本資料、簡介、學歷、經歷、開設課程、學術服務、Office Hours、聯絡資訊（研究專長改讀 research 分頁，不用再列）
 member_status：current、alumni
 degree：phd、ms、exchange、undergrad
 project_status：ongoing、completed
 news_category：News、Event、Award、Publication
 icon：users、chip、heart、chart、book、cart
 award_to：professor、phd、ms、undergrad
-collab_group：same、cross
 
 同步程式靠第一列的欄名找資料，不看欄位位置，所以各分頁（包括「選項」）的欄位順序都可以依直覺調整。
 只有下面的資料驗證是試算表自己的功能，要用欄位字母設定：設定時先找到該欄名目前在哪一欄，再把範圍或公式裡的字母換成那一欄。設定好之後如果調整欄位順序，請打開資料驗證確認範圍仍指向正確的欄。
@@ -184,7 +186,6 @@ news.honor：插入 → 核取方塊（勾選的獎列在首頁「成就與榮�
 undergrad_projects.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^u-\d{4}-[a-z0-9]+$"), COUNTIF($A$2:$A$1000, A2) = 1)
 undergrad_projects.show：插入 → 核取方塊
 collab_fields.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^[a-z0-9-]+$"), A2 <> "other", A2 <> "none", COUNTIF($A$2:$A$1000, A2) = 1)
-collab_fields.group：下拉選單（範圍）→ 選項分頁 collab_group 欄第 2 列以下
 columns.date（教授試算表）：日期 → 有效日期
 columns.publish（教授試算表）：插入 → 核取方塊
 publications.with_students（教授試算表）：插入 → 核取方塊

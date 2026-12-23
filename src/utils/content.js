@@ -198,32 +198,41 @@ export function areaKeys(row) {
   return keys.length ? keys : ['other']
 }
 
-// 領域下拉選單的選項（id）：依 research 的順序，只列出 rows 裡有用到的，「其他」排最後
-// current 是網址上目前的領域：首頁「相關成果」帶來的領域在這個分頁可能沒有資料，
-// 仍列進選單，否則下拉選單會顯示「全部」，和實際的篩選條件（零筆）對不起來
-export function getAreaOptionIds(rows, current = '') {
-  const used = new Set(rows.flatMap(areaKeys))
-  if (current && (current === 'other' || getResearchArea(current))) used.add(current)
-  const ids = getResearchAreas().map((area) => area.id).filter((id) => used.has(id))
-  return used.has('other') ? [...ids, 'other'] : ids
+// ===== 研究領域（研究成果頁左欄「本室研究領域」、清單上方的領域介紹橫幅） =====
+// 解析網址上勾選的研究領域：?area=hci,healthcare（舊連結的單一 ?area=hci 也一樣）
+// 只認得 research 裡有的 id，依 research 的順序；「其他」（area 沒填）不能勾選，網址的 other 也略過
+export function parseAreaQuery(query) {
+  const raw = new Set(splitList(typeof query.area === 'string' ? query.area : ''))
+  return getResearchAreas().map((area) => area.id).filter((id) => raw.has(id))
 }
 
-// 依網址的 ?area= 篩選；空字串代表全部
-export function filterByArea(rows, area) {
-  return area ? rows.filter((row) => areaKeys(row).includes(area)) : rows
+// 這筆計畫或著作符不符合勾選的領域：符合任一個就算（OR）；沒有勾任何領域時一律符合
+export function matchesAreas(row, ids) {
+  if (!ids.length) return true
+  return areaKeys(row).some((key) => ids.includes(key))
 }
 
-// ===== 合作主題（研究成果頁左欄的篩選、每筆下方的標籤） =====
-// collab_fields 分頁的 group：same（同領域合作）或 cross（跨領域合作）；空白或不認得都歸到 cross
-export function collabGroup(field) {
-  return field.group === 'same' ? 'same' : 'cross'
+// 領域介紹橫幅的內容：這個領域有幾項計畫、幾篇著作，以及最近的成果（最多 limit 筆，計畫與著作混在一起，新到舊）
+// 回傳 { projects, publications, recent: [{ type: 'project' | 'pub', year, row }] }
+export function getAreaSummary(id, limit = 3) {
+  const inArea = (row) => areaKeys(row).includes(id)
+  const areaProjects = getProjects().filter(inArea)
+  const areaPubs = getPublications().filter(inArea)
+  const recent = [
+    ...areaProjects.map((row) => ({ type: 'project', year: Number(String(row.start).slice(0, 4)) || 0, row })),
+    ...areaPubs.map((row) => ({ type: 'pub', year: row.year ?? 0, row })),
+  ]
+    .sort((a, b) => b.year - a.year)   // 同年時計畫排在著作前面（sort 是穩定排序，維持上面的順序）
+    .slice(0, limit)
+  return { projects: areaProjects.length, publications: areaPubs.length, recent }
 }
 
-// 全部合作主題：同領域在前，同組依 order（空白排最後）
-const COLLAB_GROUP_ORDER = { same: 0, cross: 1 }
+// ===== 合作主題（研究成果頁左欄「跨領域合作」、每筆下方的標籤） =====
+// collab_fields 的 group 欄目前不使用：左欄第一組改成本室研究領域（research 分頁），合作主題全部列在「跨領域合作」
+// 依 order 排序，空白排最後
 function byCollabOrder(a, b) {
   const orderOf = (field) => field.order ?? Number.MAX_SAFE_INTEGER
-  return COLLAB_GROUP_ORDER[collabGroup(a)] - COLLAB_GROUP_ORDER[collabGroup(b)] || orderOf(a) - orderOf(b)
+  return orderOf(a) - orderOf(b)
 }
 const COLLAB_FIELDS = [...collabFields].sort(byCollabOrder)
 const COLLAB_BY_ID = new Map(COLLAB_FIELDS.map((field) => [field.id, field]))
@@ -234,7 +243,7 @@ export function collabKeys(row) {
   return [...new Set(splitList(row.collab_fields))].filter((id) => COLLAB_BY_ID.has(id))
 }
 
-// 一筆計畫或著作的合作主題標籤：[{ id, group, name_zh, name_en, … }]，同領域在前
+// 一筆計畫或著作的合作主題標籤：[{ id, name_zh, name_en, … }]，依 order 排序
 export function getCollabTags(row) {
   return collabKeys(row).map((id) => COLLAB_BY_ID.get(id)).sort(byCollabOrder)
 }
@@ -328,7 +337,7 @@ export function getFeaturedAwards() {
 }
 
 // 首頁「成就與榮譽」有沒有東西可以顯示：數字和精選獎項都沒有時，整個區塊不顯示
-// HomeHonors 決定要不要顯示，研究領域的往下箭頭靠它決定要捲到 ④ 還是 ⑤
+// HomeHonors 決定要不要顯示，完整介紹的往下箭頭靠它決定要捲到 ③ 還是 ④
 export function hasHomeHonors() {
   return getHomeStats().length > 0 || getFeaturedAwards().length > 0
 }

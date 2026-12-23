@@ -41,13 +41,13 @@ function layout() {
     free.push([collapsed, profileEnd])
   }
   const max = document.documentElement.scrollHeight - window.innerHeight
-  // ③ 研究領域、④ 成就與榮譽（可能不顯示）、⑤ 訪客導覽＋研究團隊
-  for (const id of ['research', 'honors', 'team']) {
+  // ③ 成就與榮譽（可能不顯示）、④ 訪客導覽
+  for (const id of ['honors', 'guide']) {
     const el = document.getElementById(id)
     if (!el) continue
     const start = topOf(el)
-    // ⑤ 和 Footer 合為一頁：它的「底部」是頁面最底部
-    const end = id === 'team' ? max : bottomOf(el)
+    // ④ 和 Footer 合為一頁：它的「底部」是頁面最底部
+    const end = id === 'guide' ? max : bottomOf(el)
     stops.push(start)
     // 比畫面高：從頂端到底部對齊畫面底部是自由捲動區，底部也是停靠點
     if (end > start + NEAR) {
@@ -55,7 +55,7 @@ function layout() {
       free.push([start, end])
     }
   }
-  // 頁面最底部（⑤＋Footer 放得下一個畫面時，和 ⑤ 的頂端是同一個位置）
+  // 頁面最底部（④＋Footer 放得下一個畫面時，和 ④ 的頂端是同一個位置）
   stops.push(max)
 
   const clamp = (y) => Math.round(Math.min(max, Math.max(0, y)))

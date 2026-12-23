@@ -1,4 +1,4 @@
-<!-- 研究成果頁：研究計畫與研究著作兩個分頁，左欄依合作主題篩選，最下方是分享列 -->
+<!-- 研究成果頁：研究計畫與研究著作兩個分頁；左欄依本室研究領域與合作主題篩選，清單上方是研究領域介紹橫幅，最下方是分享列 -->
 
 <script setup>
 import { computed, watch } from 'vue'
@@ -10,11 +10,12 @@ import ShareBar from '../components/ShareBar.vue'
 import CopyButton from '../components/CopyButton.vue'
 import ResearchFilters from '../components/research/ResearchFilters.vue'
 import CollabFilter from '../components/research/CollabFilter.vue'
+import ResearchAreaBanner from '../components/research/ResearchAreaBanner.vue'
 import ProjectList from '../components/research/ProjectList.vue'
 import PublicationList from '../components/research/PublicationList.vue'
 import {
-  collabGroup, collabKeys, collabQuery, filterByArea, getCollabOptions, getProjects, getPublications,
-  getSetting, matchesCollab, parseCollabQuery,
+  areaKeys, collabKeys, collabQuery, getCollabOptions, getProjects, getPublications, getResearchAreas,
+  getSetting, matchesAreas, matchesCollab, parseAreaQuery, parseCollabQuery, pick,
 } from '../utils/content.js'
 
 const { t, locale } = useI18n()
@@ -43,38 +44,47 @@ const intro = computed(() => getSetting('collab_intro', locale.value))
 const openText = computed(() => getSetting('collab_open_text', locale.value))
 const email = computed(() => getSetting('email', locale.value))
 
-// ===== 第一層篩選：研究領域、年份、類型（下拉選單） =====
+// ===== 篩選條件 =====
 // 資料只在建置時決定，讀一次就好
 const allProjects = getProjects()
 const allPublications = getPublications()
 const allRows = computed(() => (currentTab.value === 'pubs' ? allPublications : allProjects))
 
-// 套用領域、年份、類型後的清單；左欄每個主題的筆數也從這裡算（不受其他主題的勾選影響）
-const baseRows = computed(() => {
-  const rows = filterByArea(allRows.value, route.query.area || '')
-  if (currentTab.value !== 'pubs') return rows
+// 年份、類型（只有研究著作；清單上方的下拉選單）
+function matchesYearType(item) {
+  if (currentTab.value !== 'pubs') return true
   const year = Number(route.query.year) || 0
   const type = route.query.type || ''
-  return rows.filter((item) => (!year || item.year === year) && (!type || item.type === type))
-})
+  return (!year || item.year === year) && (!type || item.type === type)
+}
+
+// 本室研究領域（左欄第一組，可複選，符合任一個）：?area=hci,healthcare
+const areaIds = computed(() => parseAreaQuery(route.query))
 
 // ===== 第二層篩選：合作主題（左欄核取方塊） =====
 // 網址：?fields=a,b（符合任一個）、加上 &match=all（全部都要有）；「我的領域不在這裡」是 ?fields=none
 const collab = computed(() => parseCollabQuery(route.query, Boolean(openText.value)))
 
-// 網址有不認得的主題、只勾一個卻寫了 match=all 時，把網址整理乾淨（replace，不增加上一頁紀錄）
-// 例如 QR code 印出去之後主題被刪掉，掃進來的人仍看得到其他條件
+// 網址有不認得的領域或主題、只勾一個主題卻寫了 match=all 時，把網址整理乾淨（replace，不增加上一頁紀錄）
+// 例如 QR code 印出去之後主題被刪掉，掃進來的人仍看得到其他條件；舊連結的 ?area=other 也會被拿掉
 watch(
-  () => [route.query.fields, route.query.match],
-  ([fields, match]) => {
+  () => [route.query.area, route.query.fields, route.query.match],
+  ([area, fields, match]) => {
     if (route.name !== 'research') return   // 正要離開這一頁時不動作
-    const clean = collabQuery(collab.value)
-    if ((fields ?? undefined) !== clean.fields || (match ?? undefined) !== clean.match) {
+    const clean = { area: areaIds.value.length ? areaIds.value.join(',') : undefined, ...collabQuery(collab.value) }
+    if ((area ?? undefined) !== clean.area || (fields ?? undefined) !== clean.fields || (match ?? undefined) !== clean.match) {
       router.replace({ query: { ...route.query, ...clean } })
     }
   },
   { immediate: true },
 )
+
+function setAreas(ids) {
+  router.replace({ query: { ...route.query, area: ids.length ? ids.join(',') : undefined } })
+}
+function toggleArea(id) {
+  setAreas(areaIds.value.includes(id) ? areaIds.value.filter((x) => x !== id) : [...areaIds.value, id])
+}
 
 function setCollab(next) {
   router.replace({ query: { ...route.query, ...collabQuery({ ...collab.value, ...next }) } })
@@ -88,25 +98,49 @@ function toggleField(id) {
 function toggleNone() {
   setCollab({ ids: [], none: !collab.value.none, match: 'any' })
 }
-function clearCollab() {
-  setCollab({ ids: [], none: false, match: 'any' })
+// 左欄的「清除選擇」：研究領域與合作主題一起清掉（年份、類型不動）
+function clearSide() {
+  router.replace({ query: { ...route.query, area: undefined, ...collabQuery({ ids: [], none: false, match: 'any' }) } })
+}
+function onToggle(groupKey, id) {
+  if (groupKey === 'own') toggleArea(id)
+  else toggleField(id)
 }
 function setMatch(match) {
   setCollab({ match })
 }
 
-// 左欄的選項：分同領域、跨領域兩組，沒有選項的組不顯示；一個選項都沒有時整個左欄不顯示
-const collabGroups = computed(() =>
-  ['same', 'cross']
-    .map((key) => ({
-      key,
-      options: getCollabOptions()
-        .filter((field) => collabGroup(field) === key)
-        .map((field) => ({ field, count: baseRows.value.filter((row) => collabKeys(row).includes(field.id)).length })),
-    }))
-    .filter((group) => group.options.length),
+// 各條件的組合：每一組的筆數只受「其他組」的條件影響，不受同一組其他勾選的影響
+const byYearType = computed(() => allRows.value.filter(matchesYearType))
+// 套用領域、年份、類型：合作主題的筆數從這裡算
+const baseRows = computed(() => byYearType.value.filter((row) => matchesAreas(row, areaIds.value)))
+// 套用合作主題、年份、類型：研究領域的筆數從這裡算
+const collabRows = computed(() => byYearType.value.filter((row) => matchesCollab(row, collab.value.ids, collab.value.match)))
+
+// 左欄：本室研究領域（research 分頁，全部列出）、跨領域合作（只列出有成果標記的主題）；沒有選項的組不顯示
+const sideGroups = computed(() =>
+  [
+    {
+      key: 'own',
+      selected: areaIds.value,
+      options: getResearchAreas().map((area) => ({
+        id: area.id,
+        label: pick(area, 'title', locale.value),
+        count: collabRows.value.filter((row) => areaKeys(row).includes(area.id)).length,
+      })),
+    },
+    {
+      key: 'cross',
+      selected: collab.value.ids,
+      options: getCollabOptions().map((field) => ({
+        id: field.id,
+        label: pick(field, 'name', locale.value),
+        count: baseRows.value.filter((row) => collabKeys(row).includes(field.id)).length,
+      })),
+    },
+  ].filter((group) => group.options.length),
 )
-const hasCollabFilter = computed(() => collabGroups.value.length > 0)
+const hasSideFilter = computed(() => sideGroups.value.length > 0)
 
 // 最後顯示的清單
 const rows = computed(() => baseRows.value.filter((row) => matchesCollab(row, collab.value.ids, collab.value.match)))
@@ -137,19 +171,21 @@ const shareUrl = computed(() => {
     <AcademicLinks class="research-links" />
   </PageHeader>
 
-  <div class="container content" :class="{ 'research-layout': hasCollabFilter }">
+  <div class="container content" :class="{ 'research-layout': hasSideFilter }">
     <CollabFilter
-      v-if="hasCollabFilter"
-      :groups="collabGroups"
-      :selected="collab.ids"
+      v-if="hasSideFilter"
+      :groups="sideGroups"
       :none="collab.none"
       :show-not-listed="Boolean(openText)"
-      @toggle="toggleField"
+      @toggle="onToggle"
       @toggle-none="toggleNone"
-      @clear="clearCollab"
+      @clear="clearSide"
     />
 
     <div class="research-main">
+      <!-- 研究領域介紹：沒勾領域時輪播全部，勾一個固定在那個領域，勾多個在勾選的領域之間輪播 -->
+      <ResearchAreaBanner :selected="areaIds" @only="(id) => setAreas([id])" />
+
       <ResearchFilters :tab="currentTab" :rows="allRows" :count="collab.none ? null : rows.length" />
 
       <!-- 選了「我的領域不在這裡」：清單換成說明與聯絡 Email -->
@@ -205,7 +241,7 @@ const shareUrl = computed(() => {
 <style scoped>
 .research-links { margin-top: 16px; }
 
-/* 有合作主題時：左欄篩選、右欄清單；沒有時維持原本的單欄寬度 */
+/* 有左欄選項時：左欄篩選、右欄清單；沒有時維持單欄寬度 */
 .research-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: start; }
 .research-main { min-width: 0; }
 

@@ -1,22 +1,22 @@
 <script setup>
-// 研究成果頁左欄：依合作主題篩選
+// 研究成果頁左欄：「本室研究領域」（research 分頁）與「跨領域合作」（collab_fields 分頁）兩組核取方塊
 // 電腦版固定顯示在清單左邊；860px 以下收成清單上方的按鈕，按下才展開
-// 勾選狀態寫在網址上，由 ResearchView 管理，這裡只負責顯示與通知
+// 勾選狀態寫在網址上（?area=、?fields=），由 ResearchView 管理，這裡只負責顯示與通知
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { pick } from '../../utils/content.js'
 
 const props = defineProps({
-  groups: { type: Array, required: true },        // [{ key: 'same' | 'cross', options: [{ field, count }] }]，沒有選項的組不要傳
-  selected: { type: Array, required: true },      // 勾選的主題 id
+  // [{ key: 'own' | 'cross', options: [{ id, label, count }], selected: [id…] }]，沒有選項的組不要傳
+  groups: { type: Array, required: true },
   none: { type: Boolean, default: false },        // 是否選了「我的領域不在這裡」
   showNotListed: { type: Boolean, default: false }, // settings collab_open_text 有內容時才顯示「我的領域不在這裡」
 })
+// toggle(組別 key, 選項 id)
 const emit = defineEmits(['toggle', 'toggle-none', 'clear'])
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
-const selectedCount = computed(() => props.selected.length + (props.none ? 1 : 0))
+const selectedCount = computed(() => props.groups.reduce((sum, group) => sum + group.selected.length, 0) + (props.none ? 1 : 0))
 
 // 860px 以下的展開／收起；電腦版的 CSS 不看這個值，左欄一律顯示
 const open = ref(false)
@@ -44,13 +44,13 @@ function done() {
 
     <div id="collab-panel" class="collab-panel" :class="{ 'is-open': open }">
       <fieldset v-for="group in groups" :key="group.key" class="collab-group">
-        <!-- 小標題做成和清單裡的標籤同樣的樣式（CollabTags.vue），一看就知道對應哪一種標籤 -->
+        <!-- 「跨領域合作」的小標題和清單裡的合作主題標籤同樣式（CollabTags.vue），一看就知道對應哪一種標籤 -->
         <legend class="collab-legend" :class="`collab-legend-${group.key}`">{{ t(`collab.${group.key}`) }}</legend>
         <ul class="collab-options">
-          <li v-for="option in group.options" :key="option.field.id">
+          <li v-for="option in group.options" :key="option.id">
             <label class="collab-option">
-              <input type="checkbox" :checked="selected.includes(option.field.id)" @change="emit('toggle', option.field.id)" />
-              <span class="option-name">{{ pick(option.field, 'name', locale) }}</span>
+              <input type="checkbox" :checked="group.selected.includes(option.id)" @change="emit('toggle', group.key, option.id)" />
+              <span class="option-name">{{ option.label }}</span>
               <span class="option-count">{{ option.count }}</span>
             </label>
           </li>
@@ -82,8 +82,8 @@ function done() {
   border: 1px solid transparent;
   border-radius: 3px;
 }
-/* 顏色和 CollabTags.vue 的 .collab-same、.collab-cross 一致，改一邊要一起改 */
-.collab-legend-same { color: var(--color-blue); background: var(--color-blue-soft); }
+/* 本室研究領域：淺藍底（和領域介紹橫幅同色系）；跨領域合作：細框，和 CollabTags.vue 的 .collab-tag 一致，改一邊要一起改 */
+.collab-legend-own { color: var(--color-blue); background: var(--color-blue-soft); }
 .collab-legend-cross { color: var(--color-navy); background: transparent; border-color: var(--color-rule); }
 
 .collab-options { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }

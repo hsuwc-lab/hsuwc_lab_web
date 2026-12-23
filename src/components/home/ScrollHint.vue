@@ -1,13 +1,13 @@
 <script setup>
 // 區塊底部的「往下」提示：一個細線箭頭，點擊後捲到下一個區塊
-// 用在首頁 ①～④ 的底部（⑤ 是最後一個區塊，不放）；只在「一區塊一頁」啟用時顯示（條件同 utils/homeCollapse.js 的 COLLAPSE_QUERY）
+// 用在首頁 ①～③ 的底部（④ 是最後一個區塊，不放）；只在「一區塊一頁」啟用時顯示（條件同 utils/homeCollapse.js 的 COLLAPSE_QUERY）
 // 父層區塊需為定位元素（position: relative 或 sticky），箭頭放在區塊的下內距裡，不會蓋到內容
 // 用 <a href> 而不是按鈕：沒有 JavaScript 時仍能跳到該區塊，鍵盤也能用 Tab 停下、Enter 觸發
 import { useI18n } from 'vue-i18n'
 import { scrollToSection } from '../../utils/homeSnap.js'
 
 defineProps({
-  to: { type: String, required: true },  // 下一個區塊的 id，例如 '#research'；'#profile' 代表收合完成的位置
+  to: { type: String, required: true },  // 下一個區塊的 id，例如 '#honors'；'#profile' 代表收合完成的位置
 })
 
 const { t } = useI18n()

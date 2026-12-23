@@ -31,8 +31,6 @@
   "home": {
   "nextSection": "捲動到下一個區段",
   "profile": "教授介紹",
-  "researchAreas": "研究領域",
-  "relatedWork": "相關成果",
   "honors": "成就與榮譽",
   "featuredAwards": "精選獎項",
   "viewAllAwards": "查看全部獲獎",
@@ -73,10 +71,16 @@
   "copyEmail": "複製 Email", "pageTitle": "分享這一頁", "contact": "合作洽詢：{email}"
 },
 "collab": {
-  "label": "依合作主題篩選", "same": "同領域合作", "cross": "跨領域合作", "notListed": "我的領域不在這裡",
-  "count": "{n} 筆", "clear": "清除選擇", "toggle": "篩選合作主題（已選 {n}）", "done": "完成",
+  "label": "依研究領域與合作主題篩選", "own": "本室研究領域", "cross": "跨領域合作", "notListed": "我的領域不在這裡",
+  "count": "{n} 筆", "clear": "清除選擇", "toggle": "篩選（已選 {n}）", "done": "完成",
   "match": "比對方式", "any": "符合任一主題", "all": "同時符合所有主題",
   "noAll": "目前沒有同時符合這些主題的成果。", "showAny": "改看符合任一主題的 {n} 筆"
+},
+"areas": {
+  "label": "研究領域介紹", "all": "研究領域", "one": "已選領域", "many": "已選 {n} 個領域",
+  "projects": "項研究計畫", "publications": "篇研究著作", "recent": "近期成果",
+  "none": "這個領域還沒有標記的成果", "only": "只看這個領域", "pause": "暫停", "play": "播放",
+  "kind": { "project": "計畫", "pub": "著作" }
 },
 "research": { "title": "研究成果", "projects": "研究計畫", "publications": "研究著作" },
 "news": { "title": "消息與獲獎" },

@@ -5,17 +5,26 @@
 // 電腦版收合效果啟用時佔滿一個畫面，內容較多時自動長高
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getProfessorSection, getSetting } from '../../utils/content.js'
+import { getAcademicLinks, getProfessorSection, getResearchAreas, getSetting, hasHomeHonors, pick } from '../../utils/content.js'
+import AcademicLinks from '../AcademicLinks.vue'
 import CopyButton from '../CopyButton.vue'
+import ResearchIcon from '../ResearchIcon.vue'
 import ScrollHint from './ScrollHint.vue'
 import ProfessorName from './ProfessorName.vue'
 
 const { t, locale } = useI18n()
 
+// 往下箭頭：③ 成就與榮譽沒有資料、整個不顯示時，直接到 ④ 訪客導覽
+const nextSection = hasHomeHonors() ? '#honors' : '#guide'
+
 // 取某個 section 的項目（依目前語言、依 order 排序，空白的不要）
 const section = (id) => computed(() => getProfessorSection(id, locale.value))
 
-const expertise = section('研究專長')
+// 研究專長：直接讀研究領域（research 分頁，和研究成果頁左欄同一份），不在 professor 分頁另外填
+// 每一項連到研究成果頁並勾選該領域
+const expertise = computed(() =>
+  getResearchAreas().map((area) => ({ id: area.id, icon: area.icon, title: pick(area, 'title', locale.value) })),
+)
 const officeHours = section('Office Hours')
 const contacts = section('聯絡資訊')
 
@@ -61,6 +70,9 @@ const contactRows = computed(() =>
 )
 
 const hasContact = computed(() => contactRows.value.length || officeHours.value.length || address.value)
+// 學術連結（ORCID、Google Scholar、Scopus、CV）：和研究成果頁共用 AcademicLinks.vue，只顯示有填的；都沒填就整塊不顯示
+const hasLinks = computed(() => getAcademicLinks(locale.value).length > 0)
+const hasSide = computed(() => hasContact.value || hasLinks.value)
 const hasMain = computed(() => timelines.value.length || expertise.value.length || lists.value.length)
 </script>
 
@@ -75,7 +87,7 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
         <ProfessorName />
       </div>
 
-      <div v-if="hasMain || hasContact" class="profile-grid" :class="{ 'is-single': !hasMain || !hasContact }">
+      <div v-if="hasMain || hasSide" class="profile-grid" :class="{ 'is-single': !hasMain || !hasSide }">
         <!-- 左欄：主要內容 -->
         <div v-if="hasMain" class="profile-main">
           <section v-for="timeline in timelines" :key="timeline.id" class="block">
@@ -91,7 +103,11 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
           <section v-if="expertise.length" class="block">
             <h3 class="block-heading">{{ t('professor.expertise') }}</h3>
             <ul class="expertise">
-              <li v-for="(item, index) in expertise" :key="index">{{ item.text }}</li>
+              <li v-for="item in expertise" :key="item.id">
+                <RouterLink :to="{ name: 'research', query: { area: item.id } }">
+                  <ResearchIcon :name="item.icon" class="expertise-icon" />{{ item.title }}<span class="expertise-arrow" aria-hidden="true">→</span>
+                </RouterLink>
+              </li>
             </ul>
           </section>
 
@@ -103,8 +119,8 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
           </section>
         </div>
 
-        <!-- 右欄：聯絡資訊（和其他內容分開，淺底區塊） -->
-        <aside v-if="hasContact" class="profile-side">
+        <!-- 右欄：聯絡資訊（和其他內容分開，白底區塊）＋學術連結 -->
+        <aside v-if="hasSide" class="profile-side">
           <section v-if="hasContact" class="contact">
             <h3 class="block-heading">{{ t('professor.contact') }}</h3>
             <dl class="contact-list">
@@ -150,10 +166,15 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
               </div>
             </dl>
           </section>
+
+          <section v-if="hasLinks" class="block side-links">
+            <h3 class="block-heading">{{ t('academic.label') }}</h3>
+            <AcademicLinks />
+          </section>
         </aside>
       </div>
     </div>
-    <ScrollHint to="#research" />
+    <ScrollHint :to="nextSection" />
   </section>
 </template>
 
@@ -163,7 +184,7 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
 
 /* 標題位置的教授姓名：平常不顯示，只有收合動畫啟用時取代「Profile／教授介紹」
    --pname-k 是相對 Hero 姓名的大小；寬度依內容，transform 以左上角為準（動畫要和 Hero 的姓名對齊） */
-.profile-name { display: none; --pname-k: 0.5; width: fit-content; transform-origin: 0 0; }
+.profile-name { display: none; --pname-k: 0.64; width: fit-content; transform-origin: 0 0; }
 
 /* 兩欄：左欄主要內容較寬、右欄聯絡資訊；上方一條深藍粗線 */
 .profile-grid {
@@ -175,6 +196,8 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
   border-top: 2px solid var(--color-navy);
 }
 .profile-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+/* 左欄向右縮排，和上方的姓名標題、深藍粗線錯開，層次較清楚 */
+.profile-main { padding-left: calc(40px * var(--home-scale)); }
 
 .block + .block { margin-top: calc(26px * var(--home-scale)); }
 /* 項目名稱：小型藍色標籤 */
@@ -202,12 +225,27 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
 
 /* 研究專長：標籤 */
 .expertise { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
-.expertise li {
+.expertise a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 3px 12px;
   font-size: calc(0.9rem * var(--home-scale));
   color: var(--color-navy);
+  text-decoration: none;
+  background: var(--color-bg);
   border: 1px solid var(--color-rule);
   border-radius: var(--radius);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+/* 蓋過 ResearchIcon.vue 預設的大小 */
+.expertise .expertise-icon { width: 16px; height: 16px; color: var(--color-blue); }
+/* 滑鼠移上去或鍵盤停下時才出現「→」，提示可以點 */
+.expertise-arrow { color: var(--color-blue); opacity: 0; transform: translateX(-3px); transition: opacity 0.15s, transform 0.15s; }
+.expertise a:hover, .expertise a:focus-visible { color: var(--color-navy); background: var(--color-blue-soft); border-color: var(--color-blue); }
+.expertise a:hover .expertise-arrow, .expertise a:focus-visible .expertise-arrow { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .expertise a, .expertise-arrow { transition: none; }
 }
 
 /* 聯絡資訊：完整介紹的底色和 Hero 一樣是淺藍灰，這裡用白底和其他內容分開 */
@@ -224,6 +262,9 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
 .contact-row dd:has(.contact-copy, .contact-icon) { display: flex; align-items: center; gap: 4px; }
 .contact-value { min-width: 0; color: var(--color-navy); user-select: all; }   /* 點一下就能全選，方便手動複製 */
 .contact-copy, .contact-icon { flex: none; margin: -6px 0; }   /* 按鈕的點擊範圍不撐高這一行 */
+/* 學術連結：聯絡資訊區塊下方，左右內距和聯絡資訊的文字對齊 */
+.side-links { margin-top: calc(24px * var(--home-scale)); padding: 0 calc(24px * var(--home-scale)); }
+
 /* 地圖圖示連結：和 CopyButton.vue 的 .copy-btn 同樣的大小與顏色 */
 .icon-btn { display: inline-flex; padding: 6px; color: var(--color-blue); border-radius: var(--radius); }
 .icon-btn:hover { color: var(--color-blue); background: var(--color-blue-soft); }
@@ -275,11 +316,13 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
 
 /* 960px 以下：上下排列，聯絡資訊在主要內容下方 */
 @media (max-width: 960px) {
+  .profile-main { padding-left: 24px; }
   .profile-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
 }
 
 /* 720px 以下：期間在上、內容在下 */
 @media (max-width: 720px) {
+  .profile-main { padding-left: 0; }   /* 手機寬度窄，不縮排 */
   .timeline-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 </style>

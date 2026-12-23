@@ -15,41 +15,51 @@ const nameZh = nameRow?.text_zh || ''
 const nameEn = nameRow?.text_en || ''
 const titleZh = titleRow?.text_zh || ''
 const titleEn = titleRow?.text_en || ''
+const hasTitle = Boolean(titleZh || titleEn)
 </script>
 
 <template>
-  <component :is="tag" class="pname">
-    <span class="pname-zh" lang="zh-Hant">
-      <span v-if="titleZh" class="pname-title">{{ titleZh }}</span>{{ nameZh }}
-    </span>
-    <span v-if="nameEn" class="pname-en" lang="en">
-      <span v-if="titleEn" class="pname-title">{{ titleEn }}</span>{{ nameEn }}
-    </span>
+  <!-- 兩欄的表格排法：左欄職稱、右欄姓名，中英文姓名的開頭對齊（「Wen-Chin Hsu」對齊「許文錦」）
+       沒有職稱時只有一欄 -->
+  <component :is="tag" class="pname" :class="{ 'has-title': hasTitle }">
+    <span v-if="hasTitle" class="pname-title pname-title-zh" lang="zh-Hant">{{ titleZh }}</span>
+    <span class="pname-zh" lang="zh-Hant">{{ nameZh }}</span>
+    <template v-if="nameEn">
+      <span v-if="hasTitle" class="pname-title pname-title-en" lang="en">{{ titleEn }}</span>
+      <span class="pname-en" lang="en">{{ nameEn }}</span>
+    </template>
   </component>
 </template>
 
 <style scoped>
 /* 大小由外層的 --pname-k 決定（Hero 為 1，完整介紹的標題較小）
-   中文行、英文行、行距全部乘同一個倍率，放大縮小時比例不變 */
+   字級、欄距、行距全部乘同一個倍率，放大縮小時比例不變 */
 .pname {
+  display: grid;
+  grid-template-columns: auto;
+  justify-content: start;
+  align-items: baseline;   /* 同一行的職稱與姓名對齊文字基線 */
+  row-gap: calc(10px * var(--home-scale) * var(--pname-k, 1));
   margin: 0;
   font-family: var(--font-hero);   /* 思源宋體只用在教授姓名與標語 */
   font-weight: 700;
   line-height: 1.2;
 }
+.pname.has-title {
+  grid-template-columns: auto auto;
+  column-gap: calc(14px * var(--home-scale) * var(--pname-k, 1));
+}
 .pname-zh {
-  display: block;
-  font-size: calc(clamp(2.8rem, 5.2vw, 4.4rem) * var(--home-scale) * var(--pname-k, 1));
+  font-size: calc(clamp(2.2rem, 4vw, 3.4rem) * var(--home-scale) * var(--pname-k, 1));
   letter-spacing: 0.06em;
   color: var(--color-navy);
 }
 .pname-en {
-  display: block;
-  margin-top: calc(12px * var(--home-scale) * var(--pname-k, 1));
-  font-size: calc(clamp(1.2rem, 1.9vw, 1.5rem) * var(--home-scale) * var(--pname-k, 1));
+  font-size: calc(clamp(1rem, 1.5vw, 1.2rem) * var(--home-scale) * var(--pname-k, 1));
   color: var(--color-text-muted);
 }
-/* 職稱放在姓名前面、同一行，字較小 */
-.pname-title { margin-right: 0.4em; font-weight: 500; letter-spacing: 0.04em; color: var(--color-text-muted); }
-.pname-zh .pname-title { font-size: 0.5em; }
+/* 職稱：字較小、較淡，放在姓名前面 */
+.pname-title { font-weight: 500; letter-spacing: 0.04em; color: var(--color-text-muted); }
+.pname-title-zh { font-size: calc(clamp(2.2rem, 4vw, 3.4rem) * 0.5 * var(--home-scale) * var(--pname-k, 1)); }
+.pname-title-en { font-size: calc(clamp(1rem, 1.5vw, 1.2rem) * var(--home-scale) * var(--pname-k, 1)); }
 </style>

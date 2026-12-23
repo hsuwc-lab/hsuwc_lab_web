@@ -57,7 +57,7 @@ const awardRows = computed(() =>
         </p>
       </template>
     </div>
-    <ScrollHint to="#team" />
+    <ScrollHint to="#guide" />
   </section>
 </template>
 
