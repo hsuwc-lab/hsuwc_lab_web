@@ -7,7 +7,9 @@
     "title_en": "Prof. Wen-Chin Hsu’s Lab Website is Officially Live!",
     "summary_zh": "這裡匯集了我們在「人機共生與智慧服務」領域的最新研究計畫、專欄文章、發表論文與團隊成員介紹。\n歡迎點擊各頁面深入了解，也期待有興趣的同學與合作夥伴隨時與我們交流聯繫！",
     "summary_en": "Explore our latest research projects, featured articles, publications, and team members in the field of Human-AI Symbiosis & Smart Services. \nProspective students and collaborators are warmly invited to browse around and get in touch!",
-    "link": ""
+    "link": "",
+    "award_to": "",
+    "honor": false
   },
   {
     "id": "n-20261201-2",
@@ -17,6 +19,8 @@
     "title_en": "Welcome to the team!",
     "summary_zh": "",
     "summary_en": "",
-    "link": ""
+    "link": "",
+    "award_to": "",
+    "honor": false
   }
 ]

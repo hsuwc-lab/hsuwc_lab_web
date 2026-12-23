@@ -43,5 +43,10 @@
     "key": "copyright",
     "value_zh": "HWC Lab",
     "value_en": "HWC Lab"
+  },
+  {
+    "key": "undergrad_intro",
+    "value_zh": "",
+    "value_en": ""
   }
 ]
