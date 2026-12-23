@@ -24,10 +24,10 @@ Vite build → GitHub Pages
 ## 目錄
 
 ```
-src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow、AcademicLinks…；home/ 放首頁各區塊，research/ 放研究成果頁的兩個分頁）
+src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow、AcademicLinks、ShareBar…；home/ 放首頁各區塊，research/ 放研究成果頁的清單、篩選與標籤）
 src/layouts/     MainLayout（導覽列＋Footer；Intro 是全螢幕，不用 layout）
 src/views/       各頁面（UndergradView 是專題研究頁，ResearchView 是研究成果頁）
-src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計；homeCollapse.js：首頁 Hero 收合的共用設定；homeSnap.js：首頁一區塊一頁的依方向對齊）
+src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計、研究領域與合作主題的篩選；homeCollapse.js：首頁 Hero 收合的共用設定；homeSnap.js：首頁一區塊一頁的依方向對齊）
 src/router/      路由（語言前綴、Intro 規則、改版前舊網址的轉址）
 src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
@@ -75,6 +75,20 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 選單項目固定寬 7rem，英文名稱比「Undergraduate」長就放不下；增減項目要重新量 1160px 前後的寬度
 - 頁面換網址時，在 `src/router/index.js` 留一條舊網址轉址（保留 query 與 hash），不要讓外面的舊連結失效
 - 只差在 query 的分頁（例如研究成果頁的 `?tab=pubs`），`PageHeader` 要傳 `current-tab`：Vue Router 判斷目前頁面時不看 query，否則每個分頁都會亮
+
+### 研究成果頁的篩選與分享
+
+規格寫在 CLAUDE.md「研究成果」，改之前先讀。
+
+- 篩選都由 `ResearchView.vue` 做，`ProjectList.vue`、`PublicationList.vue` 只負責顯示傳進來的 `items`
+  - 第一層：研究領域、年份、類型（`ResearchFilters.vue` 的下拉選單），左欄每個主題的筆數從這一層的結果算
+  - 第二層：合作主題（`CollabFilter.vue`），AND／OR 由網址 `match=all` 決定
+- 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesCollab`…），兩個分頁共用，不要在元件裡各寫一份
+- 所有篩選條件都在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）；網址有不認得的主題 id 時，`ResearchView` 會自動整理掉
+- 左欄在 860px 以下收成按鈕（只有這一頁用 860px 斷點）
+- 分享列是共用元件 `ShareBar.vue`（專欄文章也用）；QR code 套件 `qrcode-generator`（版本固定）只在按下按鈕時動態 `import()`，不要改成靜態 import
+- **`/collaborate` 短網址不可移除或改名**：已經印成 QR code。路由在 `src/router/index.js`，部署時 `deploy.yml` 另外複製一份 `dist/collaborate.html`，讓 GitHub Pages 回 200 而不是 404
+- 測試時用暫時資料改 `src/data/`，測完 `git restore src/data` 還原，不要 commit
 
 ### 首頁（教授頁）的捲動與收合
 
@@ -147,6 +161,7 @@ project_status：ongoing、completed
 news_category：News、Event、Award、Publication
 icon：users、chip、heart、chart、book、cart
 award_to：professor、phd、ms、undergrad
+collab_group：same、cross
 
 同步程式靠第一列的欄名找資料，不看欄位位置，所以各分頁（包括「選項」）的欄位順序都可以依直覺調整。
 只有下面的資料驗證是試算表自己的功能，要用欄位字母設定：設定時先找到該欄名目前在哪一欄，再把範圍或公式裡的字母換成那一欄。設定好之後如果調整欄位順序，請打開資料驗證確認範圍仍指向正確的欄。
@@ -166,6 +181,8 @@ news.award_to：下拉選單（範圍）→ 選項分頁 award_to 欄第 2 列�
 news.honor：插入 → 核取方塊（勾選的獎列在首頁「成就與榮譽」）
 undergrad_projects.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^u-\d{4}-[a-z0-9]+$"), COUNTIF($A$2:$A$1000, A2) = 1)
 undergrad_projects.show：插入 → 核取方塊
+collab_fields.id：自訂公式（範例假設 id 在 A 欄）=AND(REGEXMATCH(A2, "^[a-z0-9-]+$"), A2 <> "other", A2 <> "none", COUNTIF($A$2:$A$1000, A2) = 1)
+collab_fields.group：下拉選單（範圍）→ 選項分頁 collab_group 欄第 2 列以下
 columns.date（教授試算表）：日期 → 有效日期
 columns.publish（教授試算表）：插入 → 核取方塊
 publications.with_students（教授試算表）：插入 → 核取方塊

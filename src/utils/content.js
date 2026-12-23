@@ -7,6 +7,7 @@ import publications from '../data/publications.json'
 import projects from '../data/projects.json'
 import research from '../data/research.json'
 import undergradProjects from '../data/undergrad_projects.json'
+import collabFields from '../data/collab_fields.json'
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
 // 例：pick(row, 'title', 'en') 會先找 title_en，沒有就找 title_zh
@@ -188,6 +189,89 @@ export function getResearchAreas() {
 }
 export function getResearchArea(id) {
   return research.find((area) => area.id === id)
+}
+
+// 一筆計畫或著作屬於哪些研究領域：area 可以填多個（半形逗號分隔），只留 research 裡有的；
+// 一個都沒有就算「其他」（網址 ?area=other）。研究計畫與研究著作兩個分頁共用
+export function areaKeys(row) {
+  const keys = splitList(row.area).filter((id) => getResearchArea(id))
+  return keys.length ? keys : ['other']
+}
+
+// 領域下拉選單的選項（id）：依 research 的順序，只列出 rows 裡有用到的，「其他」排最後
+// current 是網址上目前的領域：首頁「相關成果」帶來的領域在這個分頁可能沒有資料，
+// 仍列進選單，否則下拉選單會顯示「全部」，和實際的篩選條件（零筆）對不起來
+export function getAreaOptionIds(rows, current = '') {
+  const used = new Set(rows.flatMap(areaKeys))
+  if (current && (current === 'other' || getResearchArea(current))) used.add(current)
+  const ids = getResearchAreas().map((area) => area.id).filter((id) => used.has(id))
+  return used.has('other') ? [...ids, 'other'] : ids
+}
+
+// 依網址的 ?area= 篩選；空字串代表全部
+export function filterByArea(rows, area) {
+  return area ? rows.filter((row) => areaKeys(row).includes(area)) : rows
+}
+
+// ===== 合作主題（研究成果頁左欄的篩選、每筆下方的標籤） =====
+// collab_fields 分頁的 group：same（同領域合作）或 cross（跨領域合作）；空白或不認得都歸到 cross
+export function collabGroup(field) {
+  return field.group === 'same' ? 'same' : 'cross'
+}
+
+// 全部合作主題：同領域在前，同組依 order（空白排最後）
+const COLLAB_GROUP_ORDER = { same: 0, cross: 1 }
+function byCollabOrder(a, b) {
+  const orderOf = (field) => field.order ?? Number.MAX_SAFE_INTEGER
+  return COLLAB_GROUP_ORDER[collabGroup(a)] - COLLAB_GROUP_ORDER[collabGroup(b)] || orderOf(a) - orderOf(b)
+}
+const COLLAB_FIELDS = [...collabFields].sort(byCollabOrder)
+const COLLAB_BY_ID = new Map(COLLAB_FIELDS.map((field) => [field.id, field]))
+
+// 一筆計畫或著作標記的合作主題 id：只留 collab_fields 裡有的，去掉重複
+// 舊 JSON 沒有 collab_fields 欄時是 undefined，splitList 會當成空白
+export function collabKeys(row) {
+  return [...new Set(splitList(row.collab_fields))].filter((id) => COLLAB_BY_ID.has(id))
+}
+
+// 一筆計畫或著作的合作主題標籤：[{ id, group, name_zh, name_en, … }]，同領域在前
+export function getCollabTags(row) {
+  return collabKeys(row).map((id) => COLLAB_BY_ID.get(id)).sort(byCollabOrder)
+}
+
+// 篩選選項：只列出至少有一筆計畫或著作標記的主題（兩個分頁的選項相同，筆數各自計算）
+const USED_COLLAB_IDS = new Set([...projects, ...publications].flatMap(collabKeys))
+export function getCollabOptions() {
+  return COLLAB_FIELDS.filter((field) => USED_COLLAB_IDS.has(field.id))
+}
+
+// 解析網址上的合作主題條件：?fields=a,b&match=all；「我的領域不在這裡」是 ?fields=none
+// 只認得篩選選項裡有的 id；有任何認得的主題時 none 不算（勾主題會取消「不在這裡」）
+// allowNone：settings collab_open_text 空白時不顯示「不在這裡」，網址的 none 也不算
+// 回傳 { ids（依選項順序）, none, match: 'any' | 'all' }；少於兩個主題時 match 一律是 any
+export function parseCollabQuery(query, allowNone) {
+  const raw = new Set(splitList(typeof query.fields === 'string' ? query.fields : ''))
+  const ids = getCollabOptions().map((field) => field.id).filter((id) => raw.has(id))
+  const none = !ids.length && allowNone && raw.has('none')
+  const match = ids.length >= 2 && query.match === 'all' ? 'all' : 'any'
+  return { ids, none, match }
+}
+
+// 把合作主題條件寫回網址的樣子（undefined 代表不寫這個參數）；parseCollabQuery 的反向
+export function collabQuery({ ids, none, match }) {
+  if (none) return { fields: 'none', match: undefined }
+  return {
+    fields: ids.length ? ids.join(',') : undefined,
+    match: ids.length >= 2 && match === 'all' ? 'all' : undefined,   // OR 是預設，不寫
+  }
+}
+
+// 這筆計畫或著作符不符合勾選的主題：any 是符合任一個（OR），all 是全部都要有（AND）
+// 沒有勾任何主題時一律符合
+export function matchesCollab(row, ids, match) {
+  if (!ids.length) return true
+  const keys = collabKeys(row)
+  return match === 'all' ? ids.every((id) => keys.includes(id)) : ids.some((id) => keys.includes(id))
 }
 
 // 研究計畫：開始日期新到舊；依 id 取一個

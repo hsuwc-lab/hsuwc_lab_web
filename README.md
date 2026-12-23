@@ -40,6 +40,10 @@
 | 首頁研究領域 | 「網站資料－學生維護」→ research | 學生 |
 | 成員、校友、論文題目 | 「網站資料－學生維護」→ members | 學生 |
 | 研究計畫 | 「網站資料－學生維護」→ projects | 學生 |
+| 研究成果頁左欄的合作主題（選項、名稱、分組、順序） | 「網站資料－學生維護」→ collab_fields（`group` 填 `same` 同領域合作或 `cross` 跨領域合作） | 學生 |
+| 計畫屬於哪些合作主題 | 「網站資料－學生維護」→ projects 的 `collab_fields`（填 collab_fields 的 id，半形逗號分隔） | 學生 |
+| 論文屬於哪些合作主題 | 「網站資料－教授維護」→ publications 的 `collab_fields`（同上） | 教授 |
+| 研究成果頁標題下方的說明、「我的領域不在這裡」的說明 | 「網站資料－學生維護」→ settings 的 `collab_intro`、`collab_open_text`（選填，可換行；`collab_open_text` 空白時不顯示「我的領域不在這裡」） | 學生 |
 | 消息與獲獎 | 「網站資料－學生維護」→ news | 學生 |
 | 專題研究頁的介紹文字 | 「網站資料－學生維護」→ settings 的 `undergrad_intro` | 學生 |
 | 歷屆專題題目 | 「網站資料－學生維護」→ undergrad_projects | 學生 |
@@ -51,6 +55,8 @@
 
 網站上的位置：教授介紹就在首頁（往下捲就是完整介紹）；研究計畫與論文都在「研究」頁（兩個分頁），專欄在「專欄」頁。
 
+研究頁最下方的「分享這一頁」與 QR code 用的是短網址 `https://hsuwc-lab.github.io/hsuwc_lab_web/collaborate`（後面會帶著目前的篩選條件），訪客打開後依瀏覽器語言看到中文或英文版。這個網址可以放心印在海報、名片上。
+
 ### 填試算表的規則
 
 - **第一列是欄位名稱，不要改、不要刪**。網站靠欄位名稱讀資料
@@ -59,6 +65,7 @@
 - `id` 每列都要有，而且不能重複；**已經上線的 id 不要改**，網址與關聯都靠它
 - members、undergrad_projects 的 `show` 沒勾的列不會出現在網站上（連姓名都不會公開）
 - 首頁「成就與榮譽」的數字是網站自動算的，不用自己填：論文數、計畫數來自 publications、projects；學生得獎次數來自 news 的 `award_to`；指導研究生期刊論文來自 publications 的 `with_students`。settings `home_stats` 只決定要顯示哪些、順序（例如 `pubs,projects,student_awards,student_journals`），數字是 0 的不會顯示
+- 合作主題：collab_fields 的 id 只用小寫英文、數字與 `-`，**不可取名 `other` 或 `none`**（網址保留字）；上線後不要改 id，印出去的 QR code 網址裡有它。左欄只列出至少有一筆計畫或論文標記的主題
 - professor 的連結欄（`orcid_url` 等）要貼完整網址（`https://` 開頭），否則同步會出現警告
 - 獲獎消息（`category` 為 Award）要填 `award_to`：一則只放一個獎；師生一起得獎填學生；隊伍有專題生就填 undergrad，否則填學位最高者；交換生依原本學位填 ms 或 phd。詳細規則見 `CLAUDE.md`「獲獎消息的填寫規則」
 - 不想公開的東西（電話、學號、備註）可以放在表格最右邊自己加的欄，網站只讀固定的欄位
@@ -82,6 +89,9 @@
 | `❌ … 缺少欄位` | 第一列的欄位名稱被改了或刪了 | 對照 `docs/templates/` 的範本改回來 |
 | `⚠️ … 找不到照片` | 檔名和試算表不一樣 | 檢查大小寫、副檔名、空格（這是警告，網站仍會更新） |
 | `⚠️ … home_stats 的「…」不在選項裡` | settings `home_stats` 打錯代碼 | 只能用 `pubs`、`projects`、`student_awards`、`student_journals`，半形逗號分隔 |
+| `❌ collab_fields：id 不能取名「other」` | 合作主題的 id 用了保留字 | 改成別的 id（`other`、`none` 不能用） |
+| `⚠️ … collab_fields「…」不在 collab_fields 分頁裡` | 計畫或論文填了不存在的合作主題 id | 對照 collab_fields 分頁修正（這是警告，網站會略過那個主題） |
+| `⚠️ … group「…」空白或不在選項裡` | 合作主題沒選分組 | 選 `same` 或 `cross`（沒選時歸到跨領域合作） |
 | `⚠️ … 不是 http:// 或 https:// 開頭` | professor 的連結欄沒貼完整網址 | 從瀏覽器網址列整段複製貼上 |
 | `403`、`permission` | 試算表或資料夾沒分享給同步帳號 | 請維護程式的人處理（見 DEVELOPER.md） |
 

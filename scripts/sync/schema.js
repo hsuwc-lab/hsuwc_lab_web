@@ -45,7 +45,15 @@ export const TABS = {
       pi_zh: 'text', pi_en: 'text', funder_zh: 'text', funder_en: 'text', project_no: 'text', area: 'text',
       summary_zh: 'text', summary_en: 'text', description_zh: 'text', description_en: 'text',
       outcomes_zh: 'text', outcomes_en: 'text', member_ids: 'text',
+      collab_fields: 'text', // 合作主題：collab_fields 分頁的 id，半形逗號分隔（研究成果頁的篩選與標籤）
     },
+  },
+  // 合作主題：研究成果頁左欄的篩選選項
+  // group 為 same（同領域合作）或 cross（跨領域合作）；空白或不認得時前端歸到 cross
+  collab_fields: {
+    from: 'student',
+    hasId: true,
+    fields: { id: 'text', name_zh: 'text', name_en: 'text', group: 'text', order: 'number' },
   },
   news: {
     from: 'student',
@@ -73,6 +81,7 @@ export const TABS = {
       id: 'text', year: 'number', type: 'text', title: 'text', authors: 'text', venue: 'text', details: 'text',
       doi: 'text', url: 'text', author_role: 'text', index: 'text', area: 'text', tags: 'text',
       with_students: 'bool', // 有研究生共同作者：首頁「指導研究生期刊論文」的數字靠它計算
+      collab_fields: 'text', // 合作主題：同 projects 的 collab_fields
     },
   },
 
@@ -86,5 +95,5 @@ export const TABS = {
       doc_zh: 'text', doc_en: 'text', // 文件連結：只拿來讀內文，不會輸出
       author_ids: 'text', tags: 'text', original_url: 'text', publish: 'bool',
     },
-  },  
+  },
 }

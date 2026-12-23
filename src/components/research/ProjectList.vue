@@ -1,55 +1,34 @@
-<!-- 研究成果頁的「研究計畫」分頁：篩選列＋執行中／已結案兩組列表 -->
+<!-- 研究成果頁的「研究計畫」分頁：執行中／已結案兩組列表（篩選列在 ResearchView） -->
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
-import { formatMonth, getProjects, getResearchArea, getResearchAreas, pick, splitList } from '../../utils/content.js'
+import { areaKeys, formatMonth, getResearchArea, pick } from '../../utils/content.js'
+import CollabTags from './CollabTags.vue'
 
-// 「清除篩選」要連到哪裡由研究成果頁決定（要留在同一個分頁）
-defineProps({
-  clearTo: { type: Object, required: true },
+// 要顯示的計畫由研究成果頁篩選好再傳進來（篩選條件寫在網址上，見 ResearchView.vue）
+const props = defineProps({
+  items: { type: Array, required: true },
 })
 
-const {t, locale} = useI18n()
-const route = useRoute()
-const router = useRouter()
-
-// 計畫屬於哪些領域：area 可以填多個（半形逗號分隔），只留 research 裡有的；一個都沒有就算「其他」
-const AREA_IDS = new Set(getResearchAreas().map((area) => area.id))
-function areaKeys(project) {
-  const keys = splitList(project.area).filter((id) => AREA_IDS.has(id))
-  return keys.length ? keys : ['other']
-}
-
-//下拉選單
-const usedAreas = new Set(getProjects().flatMap(areaKeys))
-const areaOptions = computed(() => {
-  const options = getResearchAreas()
-    .filter((area) => usedAreas.has(area.id))
-    .map((area) => ({ id: area.id, title: pick(area, 'title', locale.value) }))
-  if (usedAreas.has('other')) options.push({ id: 'other', title: t('projects.otherArea') })
-  return options
-})
-const currentArea = computed(() => route.query.area || '')
+const { t, locale } = useI18n()
 
 // 整理成畫面要用的樣子
 const projects = computed(() =>
-  getProjects()
-    .filter((project) => !currentArea.value || areaKeys(project).includes(currentArea.value))
-    .map((project) => ({
-      id: project.id,
-      status: project.status,
-      title: pick(project, 'title', locale.value),
-      period: `${formatMonth(project.start)} – ${formatMonth(project.end) || t('projects.present')}`,
-      pi: pick(project, 'pi', locale.value),
-      funder: pick(project, 'funder', locale.value),
-      projectNo: project.project_no,
-      summary: pick(project, 'summary', locale.value),
-      areas: areaKeys(project).map((key) =>
-        key === 'other' ? t('projects.otherArea') : pick(getResearchArea(key), 'title', locale.value),
-      ),
-    })),
+  props.items.map((project) => ({
+    id: project.id,
+    row: project,
+    status: project.status,
+    title: pick(project, 'title', locale.value),
+    period: `${formatMonth(project.start)} – ${formatMonth(project.end) || t('projects.present')}`,
+    pi: pick(project, 'pi', locale.value),
+    funder: pick(project, 'funder', locale.value),
+    projectNo: project.project_no,
+    summary: pick(project, 'summary', locale.value),
+    areas: areaKeys(project).map((key) =>
+      key === 'other' ? t('projects.otherArea') : pick(getResearchArea(key), 'title', locale.value),
+    ),
+  })),
 )
 
 // 分成執行中、已結案兩組；沒有計畫的組不顯示
@@ -58,24 +37,9 @@ const groups = computed(() =>
     .map((status) => ({ status, items: projects.value.filter((project) => project.status === status) }))
     .filter((group) => group.items.length),
 )
-
-function setArea(value) {
-  router.replace({ query: { ...route.query, area: value || undefined } })
-}
 </script>
 
 <template>
-  <div class="filters">
-    <label>
-      {{ t('projects.area') }}
-      <select :value="currentArea" @change="setArea($event.target.value)">
-        <option value="">{{ t('filters.all') }}</option>
-        <option v-for="area in areaOptions" :key="area.id" :value="area.id">{{ area.title }}</option>
-      </select>
-    </label>
-    <span class="filters-count">{{ t('filters.count', { n: projects.length }) }}</span>
-  </div>
-
   <section v-for="group in groups" :key="group.status" class="project-group">
     <h2 class="group-title">{{ t(`projects.status.${group.status}`) }}</h2>
     <ul class="project-list">
@@ -91,14 +55,10 @@ function setArea(value) {
           <div v-if="project.projectNo"><dt>{{ t('projects.projectNo') }}</dt><dd>{{ project.projectNo }}</dd></div>
         </dl>
         <p v-if="project.summary" class="project-summary">{{ project.summary }}</p>
+        <CollabTags :row="project.row" />
       </li>
     </ul>
   </section>
-
-  <p v-if="!projects.length" class="empty">
-    {{ t('filters.empty') }}
-    <RouterLink :to="clearTo">{{ t('filters.clear') }}</RouterLink>
-  </p>
 </template>
 
 <style scoped>

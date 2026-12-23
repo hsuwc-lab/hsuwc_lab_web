@@ -22,6 +22,10 @@
   --color-chrome: #1E3550;
   --color-on-navy: #FFFFFF;
 
+  /* QR code 對話框：QR code 一律白底（深色模式也是），對話框後方的半透明遮罩 */
+  --color-qr-bg: #FFFFFF;
+  --color-backdrop: rgb(0 0 0 / 0.45);
+
   /* 消息分類標籤：低飽和度的底色與文字色 */
   --tag-news-bg: #E7EFF7;
   --tag-news-text: #2D5A86;
@@ -61,6 +65,8 @@
   --color-rule: #2C3A4A;
   --color-chrome: #0E1620;
   --color-on-navy: #131B25;
+  --color-qr-bg: #FFFFFF;       /* 掃描器要白底黑碼，深色模式不反轉 */
+  --color-backdrop: rgb(0 0 0 / 0.6);
   --tag-news-bg: #1F2F40;
   --tag-news-text: #9EC2E6;
   --tag-event-bg: #1C3127;

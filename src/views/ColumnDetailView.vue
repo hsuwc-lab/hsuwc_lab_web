@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
+import ShareBar from '../components/ShareBar.vue'
 import { getColumn, getColumns, getMember, getProfessorRow, pick, splitList } from '../utils/content.js'
 
 const { t, locale } = useI18n()
@@ -50,19 +51,6 @@ const related = computed(() => {
 // route.fullPath 不含網站的子路徑（GitHub Pages 的 /hsuwc_lab_web），要自己補上
 const siteBase = import.meta.env.BASE_URL.replace(/\/$/, '')
 const pageUrl = computed(() => window.location.origin + siteBase + route.fullPath)
-const lineUrl = computed(() => `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl.value)}`)
-const facebookUrl = computed(() => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl.value)}`)
-
-const copied = ref(false)
-async function copyLink() {
-  try {
-    await navigator.clipboard.writeText(pageUrl.value)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 2000)
-  } catch {
-    // 瀏覽器不允許複製（例如不是 https）時就不動作
-  }
-}
 </script>
 
 <template>
@@ -88,12 +76,7 @@ async function copyLink() {
         <a v-if="column.original_url" :href="column.original_url" target="_blank" rel="noopener" class="btn btn-ghost">
           {{ t('column.original') }} ↗
         </a>
-        <div class="share">
-          <span class="share-label">{{ t('column.share') }}</span>
-          <button type="button" class="share-btn" @click="copyLink">{{ copied ? t('column.copied') : t('column.copyLink') }}</button>
-          <a :href="lineUrl" target="_blank" rel="noopener" class="share-btn">LINE</a>
-          <a :href="facebookUrl" target="_blank" rel="noopener" class="share-btn">Facebook</a>
-        </div>
+        <ShareBar :url="pageUrl" />
       </div>
 
       <section v-if="related.length" class="related">
@@ -137,20 +120,6 @@ async function copyLink() {
 .article-tags .label { text-decoration: none; }
 
 .article-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--color-rule); }
-.share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.share-label { font-size: 0.85rem; color: var(--color-text-muted); }
-.share-btn {
-  padding: 4px 12px;
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--color-navy);
-  text-decoration: none;
-  background: none;
-  border: 1px solid var(--color-rule);
-  border-radius: 999px;
-  cursor: pointer;
-}
-.share-btn:hover { background: var(--color-blue-soft); }
 
 .related { margin-top: 48px; }
 .related-heading { margin-bottom: 12px; font-family: inherit; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-blue); }

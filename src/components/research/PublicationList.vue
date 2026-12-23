@@ -1,81 +1,36 @@
-<!-- 研究成果頁的「研究著作」分頁：篩選列＋依年份分組的論文列表 -->
+<!-- 研究成果頁的「研究著作」分頁：依年份分組的論文列表（篩選列在 ResearchView） -->
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getPublications, paperLink, splitList } from '../../utils/content.js'
+import { paperLink, splitList } from '../../utils/content.js'
+import CollabTags from './CollabTags.vue'
 
-// 「清除篩選」要連到哪裡由研究成果頁決定（要留在同一個分頁）
-defineProps({
-  clearTo: { type: Object, required: true },
+// 要顯示的著作由研究成果頁篩選好再傳進來（已經是年份新到舊，見 ResearchView.vue）
+const props = defineProps({
+  items: { type: Array, required: true },
 })
 
+// 著作的文字不分語言，只有標籤文字會隨語言變
 const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
-
-// 著作的文字不分語言，所以直接讀一次就好；只有標籤文字會隨語言變
-const all = getPublications().map((item) => ({
-  ...item,
-  link: paperLink(item),
-  indexes: splitList(item.index),
-}))
-
-// 下拉選單選項
-const TYPES = ['journal', 'conference', 'book', 'chapter']
-const years = [...new Set(all.map((item) => item.year))]          // 已經是新到舊
-const types = TYPES.filter((type) => all.some((item) => item.type === type))   // 只列出有資料的類型
-
-// 目前的篩選條件（網址裡都是字串，年份要轉成數字才能和資料比較）
-const currentYear = computed(() => Number(route.query.year) || 0)
-const currentType = computed(() => route.query.type || '')
-
-const filtered = computed(() =>
-  all.filter((item) =>
-    (!currentYear.value || item.year === currentYear.value) &&
-    (!currentType.value || item.type === currentType.value),
-  ),
-)
 
 // 依年份分組：[{ year: 2025, items: [...] }, { year: 2024, items: [...] }]
 const groups = computed(() => {
   const result = []
-  for (const item of filtered.value) {
+  for (const item of props.items) {
+    const entry = { ...item, link: paperLink(item), indexes: splitList(item.index) }
     const last = result[result.length - 1]
     if (last && last.year === item.year) {
-      last.items.push(item)
+      last.items.push(entry)
     } else {
-      result.push({ year: item.year, items: [item] })
+      result.push({ year: item.year, items: [entry] })
     }
   }
   return result
 })
-
-function setFilter(key, value) {
-  router.replace({ query: { ...route.query, [key]: value || undefined } })
-}
 </script>
 
 <template>
-  <div class="filters">
-    <label>
-      {{ t('filters.year') }}
-      <select :value="currentYear || ''" @change="setFilter('year', $event.target.value)">
-        <option value="">{{ t('filters.all') }}</option>
-        <option v-for="year in years" :key="year" :value="year">{{ year }}</option>
-      </select>
-    </label>
-    <label>
-      {{ t('filters.type') }}
-      <select :value="currentType" @change="setFilter('type', $event.target.value)">
-        <option value="">{{ t('filters.all') }}</option>
-        <option v-for="type in types" :key="type" :value="type">{{ t(`publications.types.${type}`) }}</option>
-      </select>
-    </label>
-    <span class="filters-count">{{ t('filters.count', { n: filtered.length }) }}</span>
-  </div>
-
   <section v-for="group in groups" :key="group.year" class="year-group">
     <h2 class="year">{{ group.year }}</h2>
     <ol class="pub-list">
@@ -95,14 +50,10 @@ function setFilter(key, value) {
         <a v-if="item.link" :href="item.link" target="_blank" rel="noopener" class="pub-link">
           {{ t('publications.read') }} ↗
         </a>
+        <CollabTags :row="item" />
       </li>
     </ol>
   </section>
-
-  <p v-if="!filtered.length" class="empty">
-    {{ t('filters.empty') }}
-    <RouterLink :to="clearTo">{{ t('filters.clear') }}</RouterLink>
-  </p>
 </template>
 
 <style scoped>

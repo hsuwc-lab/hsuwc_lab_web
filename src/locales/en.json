@@ -62,9 +62,19 @@
   "category": "Category"
 },
 "column": {
-  "author": "Author", "original": "Original article", "share": "Share",
-  "copyLink": "Copy link", "copied": "Copied", "sameSeries": "More in this series",
+  "author": "Author", "original": "Original article", "sameSeries": "More in this series",
   "back": "Back to Perspectives", "notFound": "Article not found", "otherLanguage": "This article is not yet available in English. The Chinese version is shown below."
+},
+"share": {
+  "label": "Share", "copyLink": "Copy link", "copied": "Copied", "qr": "QR code",
+  "qrTitle": "QR code", "qrAlt": "QR code: {url}", "qrError": "Unable to generate a QR code. Please use the link below.", "close": "Close",
+  "pageTitle": "Share this page", "contact": "Collaboration inquiries: {email}"
+},
+"collab": {
+  "label": "Filter by collaboration topic", "same": "Same-field", "cross": "Cross-field", "notListed": "My field isn't listed",
+  "count": "{n} items", "clear": "Clear selection", "toggle": "Filter by topic ({n} selected)", "done": "Done",
+  "match": "Match", "any": "Any topic", "all": "All topics",
+  "noAll": "No work matches all of these topics yet.", "showAny": "Show the {n} items matching any topic"
 },
 "research": { "title": "Publications & Projects", "projects": "Projects", "publications": "Publications" },
 "news": { "title": "News & Awards" },

@@ -62,9 +62,19 @@
   "category": "分類"
 },
 "column": {
-  "author": "作者", "original": "原文連結", "share": "分享",
-  "copyLink": "複製連結", "copied": "已複製", "sameSeries": "同系列文章",
+  "author": "作者", "original": "原文連結", "sameSeries": "同系列文章",
   "back": "回到專欄列表", "notFound": "找不到這篇文章", "otherLanguage": "本文尚無中文版，以下為英文版。"
+},
+"share": {
+  "label": "分享", "copyLink": "複製連結", "copied": "已複製", "qr": "QR code",
+  "qrTitle": "QR code", "qrAlt": "QR code：{url}", "qrError": "無法產生 QR code，請直接使用下方網址。", "close": "關閉",
+  "pageTitle": "分享這一頁", "contact": "合作洽詢：{email}"
+},
+"collab": {
+  "label": "依合作主題篩選", "same": "同領域合作", "cross": "跨領域合作", "notListed": "我的領域不在這裡",
+  "count": "{n} 筆", "clear": "清除選擇", "toggle": "篩選合作主題（已選 {n}）", "done": "完成",
+  "match": "比對方式", "any": "符合任一主題", "all": "同時符合所有主題",
+  "noAll": "目前沒有同時符合這些主題的成果。", "showAny": "改看符合任一主題的 {n} 筆"
 },
 "research": { "title": "研究成果", "projects": "研究計畫", "publications": "研究著作" },
 "news": { "title": "消息與獲獎" },

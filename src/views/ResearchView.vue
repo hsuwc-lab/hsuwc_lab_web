@@ -1,48 +1,253 @@
-<!-- 研究成果頁：研究計畫與研究著作兩個分頁 -->
+<!-- 研究成果頁：研究計畫與研究著作兩個分頁，左欄依合作主題篩選，最下方是分享列 -->
 
 <script setup>
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import AcademicLinks from '../components/AcademicLinks.vue'
+import ShareBar from '../components/ShareBar.vue'
+import ResearchFilters from '../components/research/ResearchFilters.vue'
+import CollabFilter from '../components/research/CollabFilter.vue'
 import ProjectList from '../components/research/ProjectList.vue'
 import PublicationList from '../components/research/PublicationList.vue'
+import {
+  collabGroup, collabKeys, collabQuery, filterByArea, getCollabOptions, getProjects, getPublications,
+  getSetting, matchesCollab, parseCollabQuery,
+} from '../utils/content.js'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
+const router = useRouter()
 
 // 目前分頁寫在網址 ?tab=pubs，分享連結、重新整理、上一頁都能回到同一個分頁
 // 沒有 tab 或值不認得時一律顯示研究計畫
 const currentTab = computed(() => (route.query.tab === 'pubs' ? 'pubs' : 'projects'))
 
-// 切換分頁時保留網址上其他的篩選參數（例如 ?area=hci），只換 tab
+// 切換分頁時保留網址上其他的篩選參數（例如 ?area=hci、?fields=health），只換 tab
 // 研究計畫是預設分頁，網址不寫 tab，讓連結短一點
 const tabs = computed(() => [
   { key: 'projects', label: t('research.projects'), to: { name: 'research', query: { ...route.query, tab: undefined } } },
   { key: 'pubs', label: t('research.publications'), to: { name: 'research', query: { ...route.query, tab: 'pubs' } } },
 ])
 
-// 「清除篩選」：清掉所有篩選條件，但停在目前的分頁
+// 「清除篩選」：清掉所有篩選條件（領域、年份、類型、合作主題），但停在目前的分頁
 const clearTo = computed(() => ({
   name: 'research',
   query: currentTab.value === 'pubs' ? { tab: 'pubs' } : {},
 }))
+
+// settings 的文字（中英文依語言）
+const intro = computed(() => getSetting('collab_intro', locale.value))
+const openText = computed(() => getSetting('collab_open_text', locale.value))
+const email = computed(() => getSetting('email', locale.value))
+
+// ===== 第一層篩選：研究領域、年份、類型（下拉選單） =====
+// 資料只在建置時決定，讀一次就好
+const allProjects = getProjects()
+const allPublications = getPublications()
+const allRows = computed(() => (currentTab.value === 'pubs' ? allPublications : allProjects))
+
+// 套用領域、年份、類型後的清單；左欄每個主題的筆數也從這裡算（不受其他主題的勾選影響）
+const baseRows = computed(() => {
+  const rows = filterByArea(allRows.value, route.query.area || '')
+  if (currentTab.value !== 'pubs') return rows
+  const year = Number(route.query.year) || 0
+  const type = route.query.type || ''
+  return rows.filter((item) => (!year || item.year === year) && (!type || item.type === type))
+})
+
+// ===== 第二層篩選：合作主題（左欄核取方塊） =====
+// 網址：?fields=a,b（符合任一個）、加上 &match=all（全部都要有）；「我的領域不在這裡」是 ?fields=none
+const collab = computed(() => parseCollabQuery(route.query, Boolean(openText.value)))
+
+// 網址有不認得的主題、只勾一個卻寫了 match=all 時，把網址整理乾淨（replace，不增加上一頁紀錄）
+// 例如 QR code 印出去之後主題被刪掉，掃進來的人仍看得到其他條件
+watch(
+  () => [route.query.fields, route.query.match],
+  ([fields, match]) => {
+    if (route.name !== 'research') return   // 正要離開這一頁時不動作
+    const clean = collabQuery(collab.value)
+    if ((fields ?? undefined) !== clean.fields || (match ?? undefined) !== clean.match) {
+      router.replace({ query: { ...route.query, ...clean } })
+    }
+  },
+  { immediate: true },
+)
+
+function setCollab(next) {
+  router.replace({ query: { ...route.query, ...collabQuery({ ...collab.value, ...next }) } })
+}
+// 勾或取消一個主題；勾主題時一定會離開「我的領域不在這裡」
+function toggleField(id) {
+  const ids = collab.value.ids.includes(id) ? collab.value.ids.filter((x) => x !== id) : [...collab.value.ids, id]
+  setCollab({ ids, none: false })
+}
+// 「我的領域不在這裡」：選了就清掉其他勾選
+function toggleNone() {
+  setCollab({ ids: [], none: !collab.value.none, match: 'any' })
+}
+function clearCollab() {
+  setCollab({ ids: [], none: false, match: 'any' })
+}
+function setMatch(match) {
+  setCollab({ match })
+}
+
+// 左欄的選項：分同領域、跨領域兩組，沒有選項的組不顯示；一個選項都沒有時整個左欄不顯示
+const collabGroups = computed(() =>
+  ['same', 'cross']
+    .map((key) => ({
+      key,
+      options: getCollabOptions()
+        .filter((field) => collabGroup(field) === key)
+        .map((field) => ({ field, count: baseRows.value.filter((row) => collabKeys(row).includes(field.id)).length })),
+    }))
+    .filter((group) => group.options.length),
+)
+const hasCollabFilter = computed(() => collabGroups.value.length > 0)
+
+// 最後顯示的清單
+const rows = computed(() => baseRows.value.filter((row) => matchesCollab(row, collab.value.ids, collab.value.match)))
+// 「同時符合」零筆時，提示改看「符合任一」的筆數
+const anyCount = computed(() => baseRows.value.filter((row) => matchesCollab(row, collab.value.ids, 'any')).length)
+const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.length && anyCount.value > 0)
+
+// ===== 分享 =====
+// 分享 /collaborate 短網址：不含語言，掃 QR code 的人依自己瀏覽器的語言看到中文或英文版
+// 網址要包含網站子路徑（BASE_URL），查詢參數照目前網址帶過去，讓對方看到同樣的篩選結果
+const shareUrl = computed(() => {
+  const search = route.fullPath.includes('?') ? route.fullPath.slice(route.fullPath.indexOf('?')).split('#')[0] : ''
+  return `${window.location.origin}${import.meta.env.BASE_URL}collaborate${search}`
+})
 </script>
 
 <template>
   <!-- Vue Router 判斷「目前頁面」時不看 query，兩個分頁會同時亮，所以由這裡指定目前分頁 -->
-  <PageHeader :title="t('research.title')" eyebrow="Research Outputs" :tabs="tabs" :current-tab="currentTab">
-    <!-- 教授的學術連結：放在標題下方、分頁列上方，兩個分頁都看得到 -->
+  <PageHeader
+    :title="t('research.title')"
+    eyebrow="Research Outputs"
+    :lead="intro"
+    pre-line
+    :tabs="tabs"
+    :current-tab="currentTab"
+  >
+    <!-- 教授的學術連結：放在說明下方、分頁列上方，兩個分頁都看得到 -->
     <AcademicLinks class="research-links" />
   </PageHeader>
 
-  <div class="container content">
-    <PublicationList v-if="currentTab === 'pubs'" :clear-to="clearTo" />
-    <ProjectList v-else :clear-to="clearTo" />
+  <div class="container content" :class="{ 'research-layout': hasCollabFilter }">
+    <CollabFilter
+      v-if="hasCollabFilter"
+      :groups="collabGroups"
+      :selected="collab.ids"
+      :none="collab.none"
+      :show-not-listed="Boolean(openText)"
+      @toggle="toggleField"
+      @toggle-none="toggleNone"
+      @clear="clearCollab"
+    />
+
+    <div class="research-main">
+      <ResearchFilters :tab="currentTab" :rows="allRows" :count="collab.none ? null : rows.length" />
+
+      <!-- 選了「我的領域不在這裡」：清單換成說明與聯絡 Email -->
+      <div v-if="collab.none" class="open-text">
+        <p class="open-text-body">{{ openText }}</p>
+        <p v-if="email" class="open-text-email">{{ t('common.email') }}：<span class="selectable">{{ email }}</span></p>
+      </div>
+
+      <template v-else>
+        <!-- 勾兩個以上主題時，可以切換「符合任一」與「同時符合」 -->
+        <fieldset v-if="collab.ids.length >= 2" class="match-switch">
+          <legend class="visually-hidden">{{ t('collab.match') }}</legend>
+          <label :class="{ 'is-active': collab.match === 'any' }">
+            <input type="radio" name="collab-match" value="any" :checked="collab.match === 'any'" @change="setMatch('any')" />
+            {{ t('collab.any') }}
+          </label>
+          <label :class="{ 'is-active': collab.match === 'all' }">
+            <input type="radio" name="collab-match" value="all" :checked="collab.match === 'all'" @change="setMatch('all')" />
+            {{ t('collab.all') }}
+          </label>
+        </fieldset>
+
+        <PublicationList v-if="currentTab === 'pubs'" :items="rows" />
+        <ProjectList v-else :items="rows" />
+
+        <p v-if="showAllEmpty" class="empty">
+          {{ t('collab.noAll') }}
+          <button type="button" class="link-button" @click="setMatch('any')">{{ t('collab.showAny', { n: anyCount }) }}</button>
+        </p>
+        <p v-else-if="!rows.length" class="empty">
+          {{ t('filters.empty') }}
+          <RouterLink :to="clearTo">{{ t('filters.clear') }}</RouterLink>
+        </p>
+      </template>
+
+      <section class="research-share">
+        <ShareBar :url="shareUrl" :heading="t('share.pageTitle')" variant="outline" />
+        <!-- 選了「我的領域不在這裡」時，上方說明已經有 Email，這裡不再重複 -->
+        <p v-if="email && !collab.none" class="share-contact">
+          {{ t('share.contact', { email }) }}
+        </p>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .research-links { margin-top: 16px; }
+
+/* 有合作主題時：左欄篩選、右欄清單；沒有時維持原本的單欄寬度 */
+.research-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: start; }
+.research-main { min-width: 0; }
+
+.match-switch { display: inline-flex; flex-wrap: wrap; margin: 0 0 24px; padding: 0; border: 0; }
+.match-switch label {
+  position: relative;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-rule);
+  cursor: pointer;
+}
+.match-switch label:first-of-type { border-radius: var(--radius) 0 0 var(--radius); }
+.match-switch label:last-of-type { margin-left: -1px; border-radius: 0 var(--radius) var(--radius) 0; }
+.match-switch label.is-active { z-index: 1; color: var(--color-navy); font-weight: 600; background: var(--color-blue-soft); border-color: var(--color-navy); }
+/* 原生圓鈕藏起來但保留鍵盤操作（Tab 進來後用左右鍵切換），焦點外框畫在外層 label 上 */
+.match-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.match-switch label:has(input:focus-visible) { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--color-blue);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.link-button:hover { color: var(--color-navy); }
+
+.open-text { padding: 32px 0; border-top: 2px solid var(--color-navy); }
+.open-text-body { max-width: 40em; white-space: pre-line; }   /* 保留儲存格內的換行 */
+.open-text-email { margin-top: 16px; color: var(--color-text-muted); }
+.selectable { user-select: all; }   /* 點一下就能全選，方便複製 Email */
+
+.research-share { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--color-rule); }
+.share-contact { margin-top: 16px; font-size: 0.9rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 860px 以下：左欄收成清單上方的按鈕（CollabFilter.vue） */
+@media (max-width: 860px) {
+  .research-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
 </style>

@@ -7,3 +7,5 @@ email,lab@example.com,
 copyright,© 2026 Example Lab.,
 undergrad_intro,歡迎大學部同學加入專題研究。,Undergraduates are welcome to join our research projects.
 home_stats,"pubs,projects,student_awards,student_journals",
+collab_intro,研究成果頁標題下方的說明，可換行；空白時不顯示。,Optional intro shown under the page title.
+collab_open_text,找不到合適的合作主題嗎？歡迎來信聊聊你的研究。,Don’t see your field? We’d love to hear about your research.
