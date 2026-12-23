@@ -84,7 +84,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 收合距離固定為「畫面高度扣掉導覽列的 2/3」，CSS（`animation-range`）、JS 備援（`HomeView.vue`）、捲到 `#profile`（`router/index.js`）三處都用同一個距離
 - 首頁**不要加垂直 scroll-snap**：試過 `scroll-snap-type: y proximity`，Chrome 用滑鼠滾輪在對齊點附近往下滾 3 格會被拉回原位、捲不動，所以拿掉了（橫向的 `ScrollRow`、成員頭像的 scroll-snap 沒有這個問題）
 - 新增首頁區塊時：要佔滿一個畫面、內容垂直置中的加 class `full-screen`；高度依內容的不加
-- 收合時移動的是 `.hero-head`（姓名與標語），移動距離由 `HomeView.vue` 量測；Hero 加減元素時，要確認 `.hero-head` 以外的東西都有 `hero-fade`（收合時淡出）
+- 收合時移動的是 `.hero-head`（中英文姓名），移動距離由 `HomeView.vue` 量測；Hero 加減元素時，要確認 `.hero-head` 以外的東西都有 `hero-fade`（收合時淡出）
 - 修改後在 1280×800、1440×900、1920×1080 看收合前、中、完成，並開啟「減少動態效果」確認內容都還在
 
 ### 改顏色、字體
@@ -93,11 +93,10 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 字體規則（詳見 CLAUDE.md「字體」）：
 
-- 標題的中文用思源宋體（`@fontsource/noto-serif-tc`，版本固定、只用 500 與 700），字體檔由 Vite 打包隨網站部署，**不連 Google Fonts 等外部字體網站**
+- 思源宋體（`@fontsource/noto-serif-tc`，版本固定、只用 500 與 700）**只用在首頁 Hero 的教授姓名與標語**（`--font-hero`），字體檔由 Vite 打包隨網站部署，**不連 Google Fonts 等外部字體網站**
+- 其他標題一律用 `--font-display`（系統字體）。宋體依用到的字下載子集，用在會不斷增加的內容（成員姓名、計畫名稱、專欄標題…）上，每多一筆資料就可能多下載一些檔案
 - `src/main.js` 用動態 `import()` 載入兩份字體 CSS，不要改成檔案開頭的靜態 import（約 116 KB，會拖慢第一次顯示）
 - 要加別的字重時，先確認真的需要：每個字重都會多出約百個子集檔案
-- `--font-display` 是宋體，`--font-display-system` 是系統字體。會不斷增加的內容（成員姓名、計畫名稱、專欄標題、專題題目）用 `--font-display-system` 或 `--font-sans`，否則每多一筆資料就可能多下載一些字體子集；Intro 頁全部用系統字體
-- `h1`～`h3` 預設是 `--font-display`，新增放資料內容的標題時記得改掉
 
 ### 加介面文字
 

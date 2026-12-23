@@ -171,7 +171,7 @@ async function copyEmail() {
   border: 1px solid var(--color-rule);
   border-radius: 50%;
 }
-.alumni-name-zh { margin: 0; font-family: var(--font-display-system); color: var(--color-navy); }
+.alumni-name-zh { margin: 0; font-family: var(--font-display); color: var(--color-navy); }
 .alumni-name-en { margin: 0; font-size: 0.85rem; }
 .alumni-degree { margin: 2px 0 0; font-size: 0.8rem; color: var(--color-text-muted); }
 

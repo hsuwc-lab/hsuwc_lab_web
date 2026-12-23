@@ -73,7 +73,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 - 部署：**GitHub Pages**，由 GitHub Actions 建置部署（`.github/workflows/deploy.yml`，不用手動部署）
 - Router 使用 history 模式，建置後複製 `index.html` 為 `404.html` 當 SPA fallback，讓重新整理與直接連結內頁不會 404
 - 套件版本鎖定（`package-lock.json`，安裝用 `npm ci`）、Actions 內固定 Node 22、依賴越少越好
-- 字體：`@fontsource/noto-serif-tc`（思源宋體，版本固定 5.3.2，只用 500、700 字重），由 Vite 打包隨網站部署（見「字體」）
+- 字體：`@fontsource/noto-serif-tc`（思源宋體，版本固定 5.3.2，只用 500、700 字重），由 Vite 打包隨網站部署，只用在首頁 Hero 的教授姓名與標語（見「字體」）
 
 ## 專案目錄
 
@@ -199,7 +199,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - h1 姓名（professor 基本資料 `name`）：中文一行、英文在下一行，兩行都是粗體 700，**不隨語言切換**；沒有英文名就只顯示中文。中文加 `lang="zh-Hant"`，英文加 `lang="en"`
     - 中文：`clamp(2.8rem, 5.6vw, 4.4rem)`，字距 0.06em，`--color-navy`
     - 英文：上距 12px，`clamp(1.2rem, 1.9vw, 1.5rem)`，`--color-text-muted`
-  - 標語（`tagline`）：依語言，空白時不顯示。上距 48px，`clamp(1.2rem, 2vw, 1.6rem)`，字重 500，行高 1.5，`--font-display`，`--color-navy`。721px 以上中英文都排成一行；放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）
+  - 標語（`tagline`）：依語言，空白時不顯示。**暫時**：試算表還沒有 `tagline` 列時，`HomeHero.vue` 先顯示寫在程式裡的假資料（`TAGLINE_PLACEHOLDER`，只在整列不存在時使用）；試算表加上這一列並同步後，要刪掉這段假資料。上距 48px，`clamp(1.2rem, 2vw, 1.6rem)`，字重 500，行高 1.5，`--font-hero`（中文為思源宋體），`--color-navy`。721px 以上中英文都排成一行；放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）
   - 職稱（`roles`，多個以全形直線「｜」分隔，也接受半形「|」）：依語言；`roles` 空白時改顯示 `title`。上距 28px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`，不用斜體；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
 - 右欄：教授照片（`photo`），寬度 `min(內容寬度的 40%, (100vh - var(--nav-height)) * 0.6)`，直式 4:5、圓角 4px，右緣貼齊內容區、上下置中，不加分隔線；沒有照片時顯示淺藍佔位；`alt` 為教授姓名
 - 720px 以下：照片在最上方、寬度滿版、高度 92vw（`object-fit: cover`、`object-position: 50% 20%`、無圓角），下方依序為姓名、標語、職稱
@@ -218,7 +218,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 小標籤 OUR FOCUS ＋標題「研究領域」＋一行介紹（settings `research_intro`）
 - 電腦版：領域有幾個就排幾欄，上方一條深藍粗線，欄與欄之間以細線分隔（**不用卡片、不用毛玻璃**）
-- 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（`--font-display`，中文為思源宋體）、一至兩行介紹、底部「相關成果 →」／「Related work →」
+- 每欄：簡潔線條圖示（research `icon`，深藍細線、無填色）、領域名稱（Georgia）、一至兩行介紹、底部「相關成果 →」／「Related work →」
 - 整欄可點擊，連到研究成果頁並以該領域篩選（`/:lang/research?area=…`，依 projects 的 `area`）
 - 960px 以下，或領域超過五個時，改為列表：每列左邊圖示、右邊名稱與介紹，以上方細線分隔
 
@@ -283,8 +283,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - `.home-stage` 包住 ① 與 ②；Hero 佔滿一個畫面並黏在導覽列下方，② 從下方蓋上來（`position: relative`、`z-index: 1`、不透明背景、上緣細分隔線、最少 2/3 個畫面高）
 - 收合距離固定為 `calc((100vh - var(--nav-height)) * 2 / 3)`，**不用整個舞台的高度**（完整介紹越長動畫會越慢）。CSS 用 `animation-range: contain 0% contain <收合距離>`；不支援 scroll-driven animations 的瀏覽器由 `HomeView.vue` 的 JS 備援用同一個距離計算 `--progress`
-- 收合時只有姓名與標語（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央（用 transform 縮小，不重新排版，標語維持一行）；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（姓名與標語的行數不固定，CSS 算不出來）
-- 職稱、照片、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
+- 收合時只有中英文姓名（`.hero-head`）移動與縮小到 60%，中心點落在上方 1/3 的正中央；移動距離由 `HomeView.vue` 量測後寫進 `--head-shift`（Hero 內容上下置中，姓名的起始位置要看標語、職稱有幾行，CSS 算不出來）
+- 標語、職稱、照片、往下箭頭在收合距離的前 40% 淡出，淡出後設為 `visibility: hidden`（滑鼠點不到、鍵盤 Tab 不會停在上面）
 - 開啟「減少動態效果」或螢幕太小時不收合，Hero 內容全部正常顯示
 
 **捲到區塊（`router/index.js` 的 `scrollBehavior`）**
@@ -361,7 +361,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 標題帶：小標籤 Undergraduate、標題「大學部專題研究」／「Undergraduate Research」（瀏覽器分頁標題同）；說明取自 settings `undergrad_intro`，保留儲存格內的換行，空白時不顯示
 - `undergrad_intro` 有內容時，說明下方以文字顯示 settings `email`
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
-- **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display-system`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
+- **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
 - `members` 為成員姓名的純文字（不是 members 的 id），半形逗號、全形逗號、頓號都可以分隔（填的是中文姓名，打頓號最自然；只有這一欄這麼寬鬆，寫在 `UndergradView.vue` 的 `memberNames`，不改共用的 `splitList`），中文頁以頓號、英文頁以逗號接起來顯示，不隨語言切換、不連回成員頁
 
@@ -495,27 +495,26 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 
 ### 字體（寫在 `src/styles/tokens.css`）
 
-**不連外部字體網站；標題中文使用隨網站部署的思源宋體，會不斷增加的內容不用宋體，以控制下載量。**
+**不連外部字體網站；思源宋體只用在首頁 Hero 的教授姓名與標語，其他標題（尤其是會不斷增加的內容）一律用系統字體，以控制下載量。**
 
 - 思源宋體來自 `@fontsource/noto-serif-tc`（只用 500、700 字重），字體檔由 Vite 打包、和網站一起部署
-- `main.js` 用**動態 import** 載入 `500.css`、`700.css`：兩份 CSS 壓縮後約 116 KB，靜態 import 會拖慢第一次顯示。載入前標題先用系統字體，載入後換成宋體（`font-display: swap`）
-- 每個字重依 unicode-range 拆成約百個子集，瀏覽器只下載頁面上實際用到的字；所以會不斷增加的內容（每多一篇就多一些新字）不用宋體
+- `main.js` 用**動態 import** 載入 `500.css`、`700.css`：兩份 CSS 壓縮後約 116 KB，靜態 import 會拖慢第一次顯示。載入前先用系統字體，載入後換成宋體（`font-display: swap`）
+- 每個字重依 unicode-range 拆成約百個子集，瀏覽器只下載頁面上實際用到的字；宋體用在越多地方、字越多，下載量就越大，所以只限姓名與標語
 - 英文與數字仍是 Georgia（字體清單排在最前面），宋體只負責中文
 
 ```css
 --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI",
              "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
---font-display: Georgia, "Times New Roman", "Noto Serif TC",
+--font-display: Georgia, "Times New Roman",
                 "PingFang TC", "Microsoft JhengHei", serif;
---font-display-system: Georgia, "Times New Roman",
-                       "PingFang TC", "Microsoft JhengHei", serif;
+--font-hero: Georgia, "Times New Roman", "Noto Serif TC",
+             "PingFang TC", "Microsoft JhengHei", serif;
 ```
 
 - `--font-sans`：內文、選單、按鈕、表單、首頁 Hero 的職稱
-- `--font-display`（宋體）：教授姓名、標語、頁面標題、區塊標題、研究領域名稱、訪客導覽（`h1`～`h3` 預設就是它）
-- `--font-display-system`（系統字體，即原本的 `--font-display`）：Intro 頁全部文字；成員姓名（`MemberCard`、研究團隊頁的校友姓名）；專題研究頁的專題題目；會不斷增加的標題（計畫名稱、專欄列表標題）。消息標題、論文題目、學位論文題目、首頁頭像姓名本來就用 `--font-sans`
-- 新增會不斷增加內容的 `h2`／`h3` 時，要改用 `--font-display-system` 或 `--font-sans`，否則會一直多下載宋體子集
-- 大標題使用細字重（400 以下，宋體會以 500 顯示）；首頁 Hero 姓名例外，用粗體 700；小型英文標籤全大寫、字距加寬、輔助藍色
+- `--font-display`：大標題、區塊標題、實驗室名稱、人名（`h1`～`h3` 預設就是它）
+- `--font-hero`：**只用在**首頁 Hero 的教授姓名（700）與標語（500）；不要拿去用在其他地方
+- 大標題使用細字重（400 以下）；首頁 Hero 姓名例外，用粗體 700；小型英文標籤全大寫、字距加寬、輔助藍色
 
 ### 元件樣式
 

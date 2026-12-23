@@ -44,15 +44,14 @@ onMounted(markIntroSeen)
 }
 .intro-inner { width: 100%; max-width: 760px; }
 
-/* Intro 全部用系統字體，不載入思源宋體（維持原本的外觀） */
-.lab-name { font-family: var(--font-display-system); font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1.1; }
+.lab-name { font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1.1; }
 .lab-name-zh { margin-top: 14px; font-size: clamp(1.1rem, 2.4vw, 1.4rem); letter-spacing: 0.12em; }
 
 .rule { width: 64px; height: 2px; margin: 32px auto; background: var(--color-navy); border: 0; }
 
 .professor {
   margin-bottom: 40px;
-  font-family: var(--font-display-system);
+  font-family: var(--font-display);
   font-style: italic;
   font-size: clamp(1.1rem, 2.2vw, 1.3rem);
   letter-spacing: 0.02em;

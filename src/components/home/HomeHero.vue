@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getProfessor, getProfessorRoles, getProfessorRow } from '../../utils/content.js'
+import { getProfessor, getProfessorRoles, getProfessorRow, pick } from '../../utils/content.js'
 import ScrollHint from './ScrollHint.vue'
 
 const { locale } = useI18n()
@@ -13,10 +13,19 @@ const nameZh = nameRow?.text_zh || ''
 const nameEn = nameRow?.text_en || ''
 const fullName = [nameZh, nameEn].filter(Boolean).join(' ')
 
+// 【暫時】試算表還沒有 tagline 這一列時用的假資料，讓維護者先看到版面
+// 只在「整列不存在」時使用；試算表加上這一列並同步後就以試算表為準（空白就不顯示）
+// TODO：professor.json 出現 tagline 列之後，刪掉這段假資料與下面的 ?? TAGLINE_PLACEHOLDER
+const TAGLINE_PLACEHOLDER = {
+  text_zh: '以人為本的智慧服務，讓 AI 成為人的好夥伴',
+  text_en: 'Human-centered AI, for smarter services',
+}
+const taglineRow = getProfessorRow('tagline') ?? TAGLINE_PLACEHOLDER
+
 // 標語在「，」或「, 」之後切成幾段，每段不換行：放不下時只會在逗號後面換行
 // 半形逗號切開的地方，畫面上要補回原本的空格
 const taglineParts = computed(() => {
-  const text = getProfessor('tagline', locale.value)
+  const text = pick(taglineRow, 'text', locale.value)
   if (!text) return []
   return text.split(/(?<=，)|(?<=,)\s+/).filter(Boolean)
     .map((part, index, parts) => ({ text: part, space: index > 0 && parts[index - 1].endsWith(',') }))
@@ -29,16 +38,16 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
   <section class="hero full-screen">
     <div class="container hero-inner">
       <div class="hero-main">
-        <!-- 收合時只有這一塊（姓名與標語）跟著移動與縮小，其他內容淡出 -->
+        <!-- 收合時只有這一塊（中英文姓名）跟著移動與縮小，其他內容淡出 -->
         <div class="hero-head">
           <h1 class="hero-name">
             <span class="hero-name-zh" lang="zh-Hant">{{ nameZh }}</span>
             <span v-if="nameEn" class="hero-name-en" lang="en">{{ nameEn }}</span>
           </h1>
-          <p v-if="taglineParts.length" class="hero-tagline">
-            <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
-          </p>
         </div>
+        <p v-if="taglineParts.length" class="hero-tagline hero-fade">
+          <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
+        </p>
         <!-- 職稱：外層 overflow: hidden 用來藏起每行最前面的分隔線（見下方樣式） -->
         <div v-if="roles.length" class="hero-roles hero-fade">
           <ul class="roles-list">
@@ -74,7 +83,7 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 }
 
 /* 姓名：中文一行、英文一行，都是粗體 */
-.hero-name { font-weight: 700; line-height: 1.2; }
+.hero-name { font-family: var(--font-hero); font-weight: 700; line-height: 1.2; }   /* 思源宋體只用在姓名與標語 */
 .hero-name-zh {
   display: block;
   font-size: calc(clamp(2.8rem, 5.6vw, 4.4rem) * var(--home-scale));
@@ -90,7 +99,7 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 
 .hero-tagline {
   margin-top: calc(48px * var(--home-scale));
-  font-family: var(--font-display);
+  font-family: var(--font-hero);
   font-size: calc(clamp(1.2rem, 2vw, 1.6rem) * var(--home-scale));
   font-weight: 500;
   line-height: 1.5;
@@ -137,8 +146,8 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
     border-bottom: 0;          /* 分隔線改由完整介紹上緣提供，避免兩條線疊在一起 */
   }
 
-  /* 姓名與標語：中心點移到上方 1/3 的正中央，並縮小到 60%（transform 不會重新排版，標語維持一行）
-     --head-shift 由 HomeView 量測（姓名與標語的高度不固定，CSS 算不出來）；
+  /* 中英文姓名：中心點移到上方 1/3 的正中央，並縮小到 60%
+     --head-shift 由 HomeView 量測（Hero 內容上下置中，姓名的起始位置要看標語、職稱有幾行，CSS 算不出來）；
      量到之前先用「從畫面中央移到 1/6 處」的距離代替 */
   .hero-head {
     transform-origin: left center;
@@ -147,7 +156,7 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
       scale(calc(1 - 0.4 * var(--progress)));
   }
 
-  /* 職稱、照片、往下箭頭：在前 40% 的進度內淡出 */
+  /* 標語、職稱、照片、往下箭頭：在前 40% 的進度內淡出 */
   .hero-fade { opacity: max(0, 1 - 2.5 * var(--progress)); }
   .hero-photo-col { transform: translateY(calc(var(--progress) * -24px)); }
 
