@@ -35,7 +35,9 @@ export const TABS = {
     fields: {
       id: 'text', name_zh: 'text', name_en: 'text', status: 'text', degree: 'text',
       entry_year: 'number', class_of: 'number', photo: 'text',
-      thesis_title_zh: 'text', thesis_title_en: 'text', thesis_url: 'text', show: 'bool',
+      thesis_title_zh: 'text', thesis_title_en: 'text',
+      thesis_url: 'text', // 論文網址，可以放多個，以換行分隔
+      show: 'bool',
     },
   },
   projects: {
@@ -64,6 +66,7 @@ export const TABS = {
       summary_zh: 'text', summary_en: 'text', link: 'text',
       award_to: 'text', // 獲獎者身分：professor／phd／ms／undergrad（category 為 Award 時填）
       honor: 'bool',    // 重要獎項：首頁「成就與榮譽」的精選獎項清單只列勾選的（最多 5 則）
+      related_id: 'text', // 得獎的專題（undergrad_projects 的 id）或學位論文（members 的 id）；空白代表沒有連結
     },
   },
   undergrad_projects: {
@@ -72,7 +75,9 @@ export const TABS = {
     keep: (row) => row.show, // 沒勾 show 的專題不公開
     fields: {
       id: 'text', year: 'number', title_zh: 'text', title_en: 'text', desc_zh: 'text', desc_en: 'text',
-      members: 'text', order: 'number', show: 'bool',
+      members: 'text', // 成員 id 或姓名，兩種可以混用；半形逗號、全形逗號、頓號都可以分隔
+      order: 'number', show: 'bool',
+      video_url: 'text', // YouTube 影片連結
     },
   },
   publications: {
