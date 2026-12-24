@@ -14,7 +14,7 @@ import NewsView from '../views/NewsView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
 import { hasSeenIntro } from '../utils/introSeen.js'
 import { preferredLanguage } from '../utils/language.js'
-import { getSetting } from '../utils/content.js'
+import { getColumn, getProject, getSetting, pick } from '../utils/content.js'
 import { COLLAPSE_QUERY, collapsedTop } from '../utils/homeCollapse.js'
 
 const routes = [
@@ -42,9 +42,20 @@ const routes = [
       { path: '', name: 'home', component: HomeView },
       // 研究成果：研究計畫與研究著作兩個分頁，目前分頁寫在 ?tab=pubs（見 ResearchView.vue）
       { path: 'research', name: 'research', component: ResearchView, meta: { titleKey: 'research.title' } },
-      { path: 'research/projects/:id', name: 'project-detail', component: ProjectDetailView, meta: { titleKey: 'research.projects' } },
+      // 詳情頁的分頁標題用計畫名稱、文章標題（itemTitle）；找不到該筆資料時回傳空字串，改用 titleKey
+      {
+        path: 'research/projects/:id',
+        name: 'project-detail',
+        component: ProjectDetailView,
+        meta: { titleKey: 'research.projects', itemTitle: (to, lang) => pick(getProject(to.params.id), 'title', lang) },
+      },
       { path: 'column', name: 'column', component: ColumnView, meta: { titleKey: 'nav.column' } },
-      { path: 'column/:id', name: 'column-detail', component: ColumnDetailView, meta: { titleKey: 'nav.column' } },
+      {
+        path: 'column/:id',
+        name: 'column-detail',
+        component: ColumnDetailView,
+        meta: { titleKey: 'nav.column', itemTitle: (to, lang) => pick(getColumn(to.params.id), 'title', lang) },
+      },
       { path: 'undergrad', name: 'undergrad', component: UndergradView, meta: { titleKey: 'undergrad.title' } },
       { path: 'people', name: 'people', component: PeopleView, meta: { titleKey: 'nav.members' } },
       {
@@ -134,14 +145,16 @@ router.beforeEach((to) => {
   document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en'
 })
 
-// 換頁後，更新瀏覽器分頁標題
+// 換頁後，更新瀏覽器分頁標題：「頁面名稱｜實驗室簡稱」，首頁只有實驗室全名
+// 詳情頁的頁面名稱是計畫名稱或文章標題；規則和 scripts/static-pages.js 的 pageTitle 相同，改一邊要改另一邊
 router.afterEach((to) => {
   const lang = i18n.global.locale.value
   const fullName = getSetting('lab_name', lang)
   const shortName = getSetting('lab_short_name', lang) || fullName
   const titleKey = to.meta.titleKey
+  const name = to.meta.itemTitle?.(to, lang) || (titleKey ? i18n.global.t(titleKey) : '')
 
-  document.title = titleKey ? `${i18n.global.t(titleKey)}｜${shortName}` : fullName
+  document.title = name ? `${name}｜${shortName}` : fullName
 })
 
 export default router

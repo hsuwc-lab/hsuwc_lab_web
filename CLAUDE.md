@@ -24,7 +24,12 @@
 
 本文件描述的是 2C 完成後的狀態。
 
-**`feat/redesign` 的 `src/data/` 目前放的是假資料**（實驗室還沒有真正的資料，維護者同意先 commit 假資料，方便看版面、照著改）：成就與榮譽的獲獎與論文、合作主題、訪客導覽說明、教授簡介等。這是「不要手動編輯 `src/data/`」的暫時例外；試算表填好真實資料、跑過同步後就會被覆蓋，合併回 main 前要確認已換成真實資料。
+**`feat/redesign` 的 `src/data/` 有一部分是測試資料**（維護者同意先 commit，方便看版面、照著改）。目前的狀態：
+
+- 和 main 相同（試算表同步來的資料）：`professor.json`（含正式標語 `tagline`）、`settings.json`、`meta.json`，以及 `members`、`research`、`columns`、`undergrad_projects`
+- 仍是測試資料：`news.json`（獲獎）、`publications.json`（含代表著作、合作主題）、`projects.json`（含合作主題）、`collab_fields.json`
+
+這是「不要手動編輯 `src/data/`」的暫時例外；試算表填好真實資料、跑過同步後就會被覆蓋，合併回 main 前要確認已換成真實資料。
 
 ## 給 AI 助理的工作方式
 
@@ -83,7 +88,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 
 ```
 src/
-├── components/   可重複使用的 UI 元件（NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、QrDialog、CopyButton、MapButton、ThemeToggle…）
+├── components/   可重複使用的 UI 元件（LogoMark、NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、QrDialog、CopyButton、MapButton、ThemeToggle…）
 │   ├── home/     首頁各區塊（HomeHero、HeroTeam、HomeProfile、HomeHonors、HomeGuide、ScrollHint、ProfessorName）
 │   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、代表著作（FeaturedPublications）、篩選列（ResearchFilters）、左欄篩選（CollabFilter）、研究領域介紹橫幅（ResearchAreaBanner）、合作主題標籤（CollabTags）
 ├── layouts/      MainLayout（導覽列＋Footer）
@@ -95,7 +100,7 @@ src/
 ├── styles/       tokens.css（設計變數，含深色模式）、base.css、transitions.css
 └── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js）
 public/images/    同步下載的照片（members/、professor/、columns/）
-public/favicon.svg 暫時的網站圖示（深藍底白色 H，之後有 Logo 再換）
+public/            網站圖示 favicon.svg、favicon-48.png、apple-touch-icon.png（180×180）與分享預覽圖 og-image.png（1200×630），都由 Logo 製作
 scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、sitemap.xml
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id，schema.js 放欄位白名單）
 .github/workflows/deploy.yml  同步＋建置＋部署
@@ -193,12 +198,13 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - **深藍背景（`--color-navy`，同 Footer）、白色文字**，底部一條半透明白色細分隔線；捲動時固定在頂部
 - 選單文字為 80% 不透明度的白色，目前所在頁面為純白＋白色底線；電腦版下拉選單維持白底深字
-- 左：品牌區（Logo 尚未設計，目前只放文字）。第一行為實驗室簡稱（settings `lab_short_name`，Georgia），第二行為目前語言的實驗室全名（小字）；簡稱空白時第一行改顯示全名
+- 左：品牌區＝Logo 圖案（`LogoMark.vue`，高 36px）＋兩行文字。第一行為實驗室簡稱（settings `lab_short_name`，Georgia），第二行為目前語言的實驗室全名（小字）；簡稱空白時第一行改顯示全名
+  - 1260px 以上，圖案掛在品牌文字左側的頁邊空白（絕對定位），文字仍和頁面內容切齊、選單位置不受影響；1259px 以下圖案排回文字左邊
 - 中：主選單，目前所在區段以純白粗體＋白色底線標示；只有「研究團隊」有下拉選單
   - 詳情頁、子頁面歸到上層：計畫詳情標示「研究成果」、專欄文章標示「教授專欄」、學位論文標示「研究團隊」
 - 右：中文／EN 切換、深淺色切換（ThemeToggle）、搜尋圖示（目前只保留外觀，標示「即將推出」）
 - 品牌區固定 240px、每個選單項目固定 7rem，中英文共用，切換語言時選單位置不動（7rem 以最長的「Undergraduate」為準，「Perspectives」也放得下）
-- **1160px 以下收合成選單按鈕**（六個選單項目加品牌區與工具列約需 1100px）；只有導覽列提早收合，其他區塊仍用 960px 斷點。增減選單項目時要重新量測英文版寬度
+- **1259px 以下收合成選單按鈕**：六個選單項目加品牌區與工具列約需 1100px，1160px 還放得下選單，但 Logo 圖案掛在頁邊需要約 61px 的左側空白，1259px 以下不夠，所以提早收合；只有導覽列提早收合，其他區塊仍用 960px 斷點。增減選單項目或改 Logo 大小時要重新量測英文版寬度
 
 ### ① 教授 Hero（`HomeHero.vue`）
 
@@ -214,9 +220,9 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
     - 中文：`clamp(2.2rem, 4vw, 3.4rem)`，字距 0.06em，`--color-navy`；中文職稱為中文姓名的 0.5 倍大
     - 英文：兩行間距 10px，`clamp(1rem, 1.5vw, 1.2rem)`，`--color-text-muted`；英文職稱和英文姓名同樣大
     - 所有尺寸都乘上 `--pname-k`（Hero 為 1），完整介紹標題那一份用較小的倍率，比例完全相同，收合動畫才對得齊
-  - 多個職稱（`roles`，以全形直線「｜」分隔，也接受半形「|」）：**只有試算表填了 `roles` 才顯示**（`title` 已在姓名行）；依語言，上距 20px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`；項目之間以細直線分隔，換行時行首、行尾都不會多出直線
+  - 多個職稱（`roles`，以全形直線「｜」分隔，也接受半形「|」）：**只有試算表填了 `roles` 才顯示**（`title` 已在姓名行）；依語言，上距 20px，0.95rem，字重 600，黑體（`--font-sans`），`--color-navy`；項目之間以細直線分隔，換行時行首、行尾都不會多出直線；職稱不參與左欄寬度的計算，在照片／姓名決定的寬度內換行（英文職稱很長，否則會把右欄擠出畫面）
 - 右欄由上而下：
-  - 標語（`tagline`）：依語言，空白時不顯示。`clamp(1.3rem, 2vw, 1.75rem)`，字重 500，行高 1.45，`--font-hero`（中文為思源宋體），`--color-navy`。721px 以上放不下時只在逗號後換行（程式依「，」或「, 」切成不換行的 inline-block）。**暫時**：試算表還沒有 `tagline` 列時，`HomeHero.vue` 先顯示寫在程式裡的假資料（`TAGLINE_PLACEHOLDER`，只在整列不存在時使用）；試算表加上這一列並同步後，要刪掉這段假資料
+  - 標語（`tagline`）：依語言，空白時不顯示。`clamp(1.3rem, 2vw, 1.75rem)`，字重 500，行高 1.45，`--font-hero`（中文為思源宋體），`--color-navy`。放不下時只在逗號後換行（程式依「，」或「, 」切成 inline-block；721px 以上每段不換行，720px 以下某一段比畫面還寬時才在段內換行）。程式裡的標語假資料已刪除，標語只讀試算表
   - 簡介（professor「簡介」，可多段）：較小字，上距 28px，0.98rem，行高 1.85，`--font-sans`，`--color-text-muted`。Hero 佔一個畫面且黏在導覽列下方，**簡介請保持簡短**：約 70 字的中文（英文約 40 字）實測在 1024×640 以上都放得進一個畫面（中文 3 行、英文 4 行），再長可能超出畫面
   - **研究團隊**（`HeroTeam.vue`）：接在簡介下方，上面一條細線；呈現「教授帶領團隊」，頭像比教授照片小很多
     - 標題：小標籤 Our People＋「研究團隊」／「Meet Our Team」同一行（不加人數統計）
@@ -290,7 +296,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### Footer（全站共用）
 
 - 深藍背景、淺色文字，簡潔正式
-- 品牌區（同導覽列，點擊回 `/intro`）、主要頁面連結（和導覽列同樣六項、同樣順序）、Email（文字＋複製圖示）、地址（＋地圖圖示）；圖示在深藍底上用淺色（`--color-footer-text`）
+- 品牌區（Logo 圖案高 38px＋兩行文字，點擊回 `/intro`）、主要頁面連結（和導覽列同樣六項、同樣順序）、Email（文字＋複製圖示）、地址（＋地圖圖示）；圖示在深藍底上用淺色（`--color-footer-text`）
+- 961px 以上三欄（品牌區、選單、聯絡資訊靠右）；**960px 以下單欄**（三欄時中間太窄，英文選單會被擠成好幾行），聯絡資訊靠左
 - 最底部一行：Copyright（settings `copyright`，年份自動產生）與「最後更新：YYYY-MM-DD」（`meta.json`）
 - **只放有實際連結的圖示**，沒有真實帳號的社群圖示一律不放
 
@@ -536,7 +543,6 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### 尚未實作（之後可加）
 
 - 招生資訊頁（admissions）、實驗室生活相簿（gallery）
-- Logo（品牌區目前只有文字）；`public/og-image.png` 分享預覽圖（1200×630，待 Logo 與簡稱確定後製作）
 - 搜尋功能
 - members 選填欄位 `thesis_keywords`（之後學位論文語意搜尋用，尚未決定是否加入）
 
@@ -567,14 +573,15 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### 分頁標題與分享預覽
 
 - 每頁瀏覽器分頁標題：「頁面名稱｜實驗室簡稱」；首頁只顯示實驗室全名；依目前語言切換
+  - 專欄文章與計畫詳情頁的頁面名稱是文章標題／計畫名稱（例如「遇見「卡皮巴拉」｜HWC Lab」），依語言（該語言空白時用另一語言）；找不到該筆資料時用「教授專欄」「研究計畫」。規則寫在 `router/index.js` 的 `meta.itemTitle` 與 `static-pages.js` 的 `pageTitle`，兩邊要一致
 - 切換語言時同步更新 `<html lang>`（`zh-Hant`／`en`）
 - 網站是單頁應用，社群平台與部分搜尋引擎不執行 JavaScript，所以建置時由 **`scripts/static-pages.js`** 替每個正式網址產生一份 `dist/<語言>/<路徑>/index.html`（內容同 `index.html`，只換 `<head>`；畫面仍由 Vue 顯示），GitHub Pages 就會回 200 而不是 404
   - 網址清單：zh 與 en 的首頁、research、column、undergrad、people、people/theses、news，以及每個研究計畫詳情頁、每篇已上架的專欄（id 讀 `src/data`）。**新增頁面（路由）時要一起加進 `static-pages.js` 的清單**
-  - 每頁的 `<head>`：該語言的 `<html lang>` 與 `<title>`（同上面的分頁標題規則）；`meta description`（首頁用 professor `tagline`，沒有時用簡介第一段；計畫與專欄用摘要；其他頁用 `locales` 的 `meta.*`；去掉換行，所有值都做 HTML 跳脫）；canonical；zh／en 互相對應的 hreflang（`x-default` 指向 zh）；og:title、og:description、og:url、og:type（專欄文章為 article，其他 website）、og:site_name、og:locale。`public/og-image.png` 存在時才加 og:image
+  - 每頁的 `<head>`：該語言的 `<html lang>` 與 `<title>`（同上面的分頁標題規則）；`meta description`（首頁用 professor `tagline`，沒有時用簡介第一段；計畫與專欄用摘要；其他頁用 `locales` 的 `meta.*`；去掉換行，所有值都做 HTML 跳脫）；canonical；zh／en 互相對應的 hreflang（`x-default` 指向 zh）；og:title、og:description、og:url、og:type（專欄文章為 article，其他 website）、og:site_name、og:locale。`public/og-image.png` 存在時才加 og:image（完整網址；404.html、collaborate.html 也由 `static-pages.js` 補上）
   - canonical、og:url、sitemap 都用完整網址並以 `/` 結尾（`https://hsuwc-lab.github.io/hsuwc_lab_web/zh/news/`），和 GitHub Pages 實際提供的網址一致；網域寫在 `static-pages.js` 的 `SITE_URL`
   - 另外產生 `dist/sitemap.xml`（以上網址＋中英文對應）。**不產生 robots.txt**：專案網站在子路徑，搜尋引擎只讀網域根目錄的 robots.txt
   - 根目錄 `/`（依語言轉址的入口）換成以中文首頁為準的描述與 og，不加 canonical；`404.html`、`collaborate.html` 從原本的 `index.html` 複製（通用的描述與 og），`collaborate.html` 加 `noindex`
-- 原始的 `index.html` 有一組通用的 description 與 og（404.html、collaborate.html 用），以及網站圖示 `public/favicon.svg`
+- 原始的 `index.html` 有一組通用的 description 與 og（404.html、collaborate.html 用），以及網站圖示：`favicon.svg`（新瀏覽器）、`favicon-48.png`（不支援 SVG 圖示的瀏覽器）、`apple-touch-icon.png`（iPhone 加入主畫面）
 
 ### 實驗室位置
 
@@ -615,6 +622,12 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ## 視覺設計規範
 
 風格：**Light Editorial Academic**——白底、深藍文字、以細線與留白區分層次，學術、穩重、乾淨。另有深色模式（見「全站功能」）。
+
+### Logo
+
+- Logo 已完成。圖案是 `src/components/LogoMark.vue`（inline SVG，`fill="currentColor"`、`aria-hidden`）：**顏色跟著文字色**，要換顏色就設定外層或元件的 `color`，不要改 SVG 裡的顏色；大小用 `height` 設定（寬度依比例）
+- 目前用在導覽列（36px）與 Footer（38px）的品牌區，都在深藍底上，所以是白色；圖案只是裝飾，品牌名稱仍由旁邊的文字提供（連結的可讀名稱）
+- 圖示與分享圖（`public/`）：`favicon.svg`（深藍圓角方塊＋白色圖案）、`favicon-48.png`、`apple-touch-icon.png`（180×180）、`og-image.png`（1200×630，分享預覽圖）。改 Logo 時這四個檔案要一起重做
 
 ### 色彩（淺色模式，寫在 `src/styles/tokens.css`）
 
@@ -679,7 +692,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 ### 版面
 
 - 內容最大寬度約 1120px，左右至少 16px 邊距
-- 斷點：1160px（只有導覽列收合）、960px（雙欄改單欄）、860px（只有研究成果頁：左欄篩選收成按鈕）、720px（三欄改單欄、消息列改兩行）
+- 斷點：1259px（只有導覽列收合）、960px（雙欄改單欄）、860px（只有研究成果頁：左欄篩選收成按鈕）、720px（三欄改單欄、消息列改兩行）
 - 區塊之間以留白與細線分隔，不用大面積色塊
 
 ### 圖片使用原則

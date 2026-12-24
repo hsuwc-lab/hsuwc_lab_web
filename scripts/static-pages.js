@@ -68,10 +68,12 @@ function escapeHtml(text) {
 // ===== 每一頁的標題與描述 =====
 
 // 分頁標題：同 src/router/index.js 的 afterEach —「頁面名稱｜實驗室簡稱」，首頁只有實驗室全名
-function pageTitle(titleKey, lang) {
+// 詳情頁的頁面名稱是計畫名稱或文章標題（itemTitle）；名稱空白時用 titleKey 的介面文字
+function pageTitle(page, lang) {
   const fullName = setting('lab_name', lang)
   const shortName = setting('lab_short_name', lang) || fullName
-  return titleKey ? `${t(titleKey, lang)}｜${shortName}` : fullName
+  const name = page.itemTitle?.(lang) || (page.titleKey ? t(page.titleKey, lang) : '')
+  return name ? `${name}｜${shortName}` : fullName
 }
 
 // 首頁描述：教授的標語（tagline）；試算表還沒有標語時用簡介第一段，再沒有就用系所＋實驗室名稱
@@ -107,6 +109,7 @@ function detailPages() {
     list.push({
       path: `research/projects/${encodeURIComponent(project.id)}/`,
       titleKey: 'research.projects',
+      itemTitle: (lang) => oneLine(pick(project, 'title', lang)),
       description: (lang) => pick(project, 'summary', lang) || t('meta.research', lang),
     })
   }
@@ -115,6 +118,7 @@ function detailPages() {
     list.push({
       path: `column/${encodeURIComponent(column.id)}/`,
       titleKey: 'nav.column',
+      itemTitle: (lang) => oneLine(pick(column, 'title', lang)),
       type: 'article',
       description: (lang) => pick(column, 'summary', lang) || t('meta.column', lang),
     })
@@ -125,6 +129,7 @@ function detailPages() {
 // ===== 產生 <head> =====
 
 const hasOgImage = existsSync(join(ROOT, 'public/og-image.png'))
+const ogImageTag = `<meta property="og:image" content="${SITE_URL}og-image.png" />`
 const urlOf = (lang, path) => `${SITE_URL}${lang}/${path}`
 
 // 要換掉的舊標籤：description、og:*、canonical、hreflang、robots（index.html 原本就有一份通用的 description 與 og）
@@ -148,7 +153,7 @@ function withHead(base, { lang, title, tags }) {
 }
 
 function pageHead(page, lang) {
-  const title = pageTitle(page.titleKey, lang)
+  const title = pageTitle(page, lang)
   const description = oneLine(page.description(lang))
   const url = urlOf(lang, page.path)
   const other = lang === 'zh' ? 'en' : 'zh'
@@ -167,7 +172,7 @@ function pageHead(page, lang) {
     `<meta property="og:locale" content="${OG_LOCALE[lang]}" />`,
     `<meta property="og:locale:alternate" content="${OG_LOCALE[other]}" />`,
   ]
-  if (hasOgImage) tags.push(`<meta property="og:image" content="${SITE_URL}og-image.png" />`)
+  if (hasOgImage) tags.push(ogImageTag)
   return { lang, title, tags }
 }
 
@@ -179,7 +184,9 @@ function writePage(relPath, html) {
   writeFileSync(file, html)
 }
 
-const baseHtml = readFileSync(join(DIST, 'index.html'), 'utf8')
+// 404.html、collaborate.html 也要有分享圖（index.html 不知道網域，og:image 又要完整網址，所以在這裡補上）
+const builtHtml = readFileSync(join(DIST, 'index.html'), 'utf8')
+const baseHtml = hasOgImage ? builtHtml.replace(/<\/title>/i, () => `</title>\n    ${ogImageTag}`) : builtHtml
 
 // 1. SPA fallback 與 /collaborate：從原本的 index.html 複製（沒列在清單上的網址仍靠 404.html 由 Vue Router 接手）
 //    /collaborate 已經印成 QR code，要有真的檔案才會回 200；它只是轉址到研究成果頁，加 noindex 不讓搜尋引擎收錄

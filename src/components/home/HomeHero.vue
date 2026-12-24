@@ -13,14 +13,8 @@ const base = import.meta.env.BASE_URL
 const nameRow = getProfessorRow('name')
 const fullName = [nameRow?.text_zh, nameRow?.text_en].filter(Boolean).join(' ')
 
-// 【暫時】試算表還沒有 tagline 這一列時用的假資料，讓維護者先看到版面
-// 只在「整列不存在」時使用；試算表加上這一列並同步後就以試算表為準（空白就不顯示）
-// TODO：professor.json 出現 tagline 列之後，刪掉這段假資料與下面的 ?? TAGLINE_PLACEHOLDER
-const TAGLINE_PLACEHOLDER = {
-  text_zh: '以人為本的智慧服務，讓 AI 成為人的好夥伴',
-  text_en: 'Human-centered AI, for smarter services',
-}
-const taglineRow = getProfessorRow('tagline') ?? TAGLINE_PLACEHOLDER
+// 標語：professor 基本資料的 tagline（選填，沒有這一列或空白時不顯示）
+const taglineRow = getProfessorRow('tagline')
 
 // 標語在「，」或「, 」之後切成幾段，每段不換行：放不下時只會在逗號後面換行
 // 半形逗號切開的地方，畫面上要補回原本的空格
@@ -112,11 +106,14 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
   font-weight: 500;
   line-height: 1.45;
   color: var(--color-navy);
-  text-wrap: pretty;   /* 手機版自然換行時，避免最後一個字單獨一行 */
+  text-wrap: pretty;   /* 單一段比畫面還寬、只好在段內換行時，避免最後一個字單獨一行 */
 }
-/* 721px 以上每段不換行：整句放得下就是一行，放不下只在逗號後面換行 */
+/* 每段是 inline-block：整句放得下就是一行，放不下時先在逗號後面換行，不會在句子中間斷開
+   手機版不加 nowrap：某一段比畫面還寬時才在段內換行，不會撐出橫向捲動 */
+.tagline-part { display: inline-block; }
+/* 721px 以上每段不換行 */
 @media (min-width: 721px) {
-  .tagline-part { display: inline-block; white-space: nowrap; }
+  .tagline-part { white-space: nowrap; }
 }
 
 /* 簡介：標語下方的較小字 */
@@ -135,6 +132,9 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
    每項的直線畫在左邊，再把整串往左移「直線＋左內距」並由外層裁掉，
    所以每一行最前面的直線都看不到，行尾也不會多一條 */
 .hero-roles { margin-top: calc(20px * var(--home-scale)); overflow: hidden; }
+/* 左欄寬度依內容（auto）：職稱不參與計算（width: 0），改在照片／姓名決定的寬度內換行（min-width: 100%）
+   否則英文職稱很長時整串算進左欄寬度，右欄被擠出畫面，出現橫向捲動 */
+.hero-roles { width: 0; min-width: 100%; }
 .roles-list {
   --role-pad: calc(14px * var(--home-scale));
   display: flex;

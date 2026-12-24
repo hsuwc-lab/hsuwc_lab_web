@@ -1,4 +1,5 @@
 <script setup>
+import LogoMark from './LogoMark.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getSetting } from '../utils/content.js'
@@ -19,8 +20,11 @@ const fullName = computed(() => setting('lab_name'))
   <footer class="footer">
     <div class="container footer-main">
       <RouterLink :to="{ name: 'intro' }" class="brand">
-        <span class="brand-name">{{ shortName || fullName }}</span>
-        <span v-if="shortName" class="brand-sub">{{ fullName }}</span>
+        <LogoMark class="brand-mark" />
+        <span class="brand-text">
+          <span class="brand-name">{{ shortName || fullName }}</span>
+          <span v-if="shortName" class="brand-sub">{{ fullName }}</span>
+        </span>
       </RouterLink>
 
       <nav :aria-label="t('common.footerNav')">
@@ -56,16 +60,18 @@ const fullName = computed(() => setting('lab_name'))
 .footer-main {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: 24px 40px;
+  gap: 24px 28px;
   align-items: start;
   padding-top: 40px;
   padding-bottom: 24px;
 }
-.brand { display: flex; flex-direction: column; line-height: 1.3; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 12px; line-height: 1.3; text-decoration: none; }
+.brand-mark { flex: none; height: 38px; color: #fff; }
+.brand-text { display: flex; flex-direction: column; }
 .brand-name { font-family: var(--font-display); font-size: 1.2rem; color: #fff; }
 .brand-sub { font-size: 0.75rem; color: var(--color-footer-muted); }
 
-.footer-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
 .footer-links a, .contact a { color: var(--color-footer-text); text-decoration: none; }
 .footer-links a:hover, .contact a:hover { color: #fff; text-decoration: underline; }
 
@@ -84,7 +90,8 @@ const fullName = computed(() => setting('lab_name'))
   border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-@media (max-width: 720px) {
+/* 960px 以下單欄：三欄並排時中間的選單太窄，英文選單會被擠成好幾行；單欄時聯絡資訊也跟著靠左 */
+@media (max-width: 960px) {
   .footer-main { grid-template-columns: 1fr; }
   .contact { text-align: left; }
   .contact-line { justify-content: flex-start; }

@@ -73,7 +73,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 - 主選單在 `src/components/NavBar.vue` 的 `items`，Footer 的頁面連結在 `SiteFooter.vue` 的 `links`，兩者順序要一致
 - 新增頁面時，在 NavBar 的 `SECTION_OF` 寫上它屬於哪個主選單，否則導覽列不會標示目前位置
-- 選單項目固定寬 7rem，英文名稱比「Undergraduate」長就放不下；增減項目要重新量 1160px 前後的寬度
+- 選單項目固定寬 7rem，英文名稱比「Undergraduate」長就放不下；導覽列在 1259px 以下收合（選單本身約需 1100px，但 Logo 圖案掛在左側頁邊，1259px 以下空白不夠），增減項目或改 Logo 大小要重新量 1260px 前後的寬度
 - **新增頁面（路由）時，也要加進 `scripts/static-pages.js` 的 `PAGES`**（詳情頁類的加在 `detailPages()`），並在 `src/locales` 的 `meta` 加一句頁面說明；沒加的話，直接打開那個網址 GitHub Pages 會回 404 狀態碼（畫面靠 404.html 照樣顯示，但搜尋引擎與 LINE 預覽會當成不存在）
 - 頁面換網址時，在 `src/router/index.js` 留一條舊網址轉址（保留 query 與 hash），不要讓外面的舊連結失效
 - 只差在 query 的分頁（例如研究成果頁的 `?tab=pubs`），`PageHeader` 要傳 `current-tab`：Vue Router 判斷目前頁面時不看 query，否則每個分頁都會亮
@@ -129,8 +129,16 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 - `npm run build` 在 `vite build` 之後跑 `node scripts/static-pages.js`：以 `dist/index.html` 為底，替每個正式網址寫一份 `<語言>/<路徑>/index.html`，只換 `<head>`（標題、描述、canonical、hreflang、og），另外產生 `404.html`、`collaborate.html`（noindex）、`sitemap.xml`
 - 只讀 `src/data` 與 `src/locales`，不連 Google、不需要金鑰、不用額外套件
 - 規則（標題格式、描述來源、網址結尾的 `/`）見 CLAUDE.md「分頁標題與分享預覽」；網域寫在 `SITE_URL`
+- 詳情頁的標題是「文章標題／計畫名稱｜簡稱」：`static-pages.js` 的 `pageTitle`（`itemTitle`）和 `src/router/index.js` 路由的 `meta.itemTitle` 是同一條規則，改一邊要改另一邊
+- `og:image` 要完整網址，由這支程式補上（`public/og-image.png` 存在時），404.html、collaborate.html 也有
 - **新增頁面時要加進清單**（見「改導覽列、搬頁面」）
 - 本機檢查：`npm run build` 後看 `dist/` 的檔案數量與 `<head>`；`npm run preview` 不會模擬 GitHub Pages 的「資料夾補 /」，要測直接開網址回 200，用會把資料夾網址轉成結尾 `/` 的靜態伺服器，掛在 `/hsuwc_lab_web/` 子路徑下
+
+### Logo 與網站圖示
+
+- 圖案是 `src/components/LogoMark.vue`（inline SVG，`fill="currentColor"`）：顏色跟著文字色，換顏色設 `color`，大小設 `height`；不要在 SVG 裡寫死顏色
+- 導覽列（`NavBar.vue`）1260px 以上把圖案絕對定位在品牌文字左邊的頁邊，選單位置不動；1259px 以下排回文字左邊。Footer（`SiteFooter.vue`）960px 以下改單欄
+- `public/` 的 `favicon.svg`、`favicon-48.png`、`apple-touch-icon.png`、`og-image.png` 都由 Logo 製作，換 Logo 時一起重做；`index.html` 的圖示路徑寫 `/…`，Vite 建置時會自動加上 `/hsuwc_lab_web/`
 
 ### 改顏色、字體
 
