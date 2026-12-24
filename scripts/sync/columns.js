@@ -45,11 +45,19 @@ async function docToHtml(link, columnId, imagesDir, warnings) {
     const markdown = await exportDocMarkdown(docId)
     const html = await marked.parse(markdown)
     const withLocalImages = await saveImages(html, imagesDir, columnId, warnings)
-    return sanitizeHtml(withLocalImages, SANITIZE)
+    return demoteHeadings(sanitizeHtml(withLocalImages, SANITIZE))
   } catch (err) {
     warnings.push(`專欄 ${columnId}：讀不到文件（${err.message}）。文件要在實驗室帳號的「Lab website」資料夾裡`)
     return ''
   }
+}
+
+// 文章頁的 h1 是專欄標題（由網頁顯示）；文件裡若也用了「標題 1」，一頁就會有好幾個 h1（螢幕閱讀器與搜尋引擎會搞混）
+// 所以文件內容有 h1 時，整篇標題各降一級：h1→h2、h2→h3、h3→h4，h4 維持（白名單只到 h4）
+// 一次替換完（用函式依原本的層級算新層級），不會把剛降成 h2 的又再降一次
+function demoteHeadings(html) {
+  if (!/<h1[\s>]/i.test(html)) return html
+  return html.replace(/<(\/?)h([1-3])(?=[\s>])/gi, (_, slash, level) => `<${slash}h${Number(level) + 1}`)
 }
 
 // 把 <img src="…"> 的圖片存到本機，src 換成 {{BASE}}images/columns/<檔名>

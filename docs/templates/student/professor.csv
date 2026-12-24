@@ -1,4 +1,11 @@
 section,key,order,period,text_zh,text_en
 基本資料,name,,,範例教授,Prof. Example
+基本資料,title,,,教授,Professor
 基本資料,photo,,,professor.jpg,
+基本資料,tagline,,,以人為本的智慧服務，讓 AI 成為人的好夥伴,"Human-centered smart services, with AI as a true partner"
+基本資料,roles,,,教授｜研究中心主任,Professor｜Research Center Director
+基本資料,orcid_url,,,https://orcid.org/0000-0000-0000-0000,
+基本資料,scholar_url,,,https://scholar.google.com/citations?user=example,
+基本資料,scopus_url,,,https://www.scopus.com/authid/detail.uri?authorId=0000000000,
+基本資料,cv_url,,,https://drive.google.com/file/d/example-zh/view,https://drive.google.com/file/d/example-en/view
 學歷,,1,2010–2015,範例大學 博士,"Ph.D., Example University"

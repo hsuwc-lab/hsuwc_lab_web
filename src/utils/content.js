@@ -7,6 +7,7 @@ import publications from '../data/publications.json'
 import projects from '../data/projects.json'
 import research from '../data/research.json'
 import undergradProjects from '../data/undergrad_projects.json'
+import collabFields from '../data/collab_fields.json'
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
 // 例：pick(row, 'title', 'en') 會先找 title_en，沒有就找 title_zh
@@ -22,14 +23,49 @@ export function getSetting(key, lang) {
   return pick(row, 'value', lang)
 }
 
+// 和 getSetting 一樣，但只有空白字元時也當成沒填、改用另一語言
+// 用在多行說明（例如 undergrad_text）：決定整個區塊顯示與否，不能被一格空白騙過
+export function getSettingText(key, lang) {
+  const row = settings.find((item) => item.key === key)
+  const other = lang === 'zh' ? 'en' : 'zh'
+  return [row?.[`value_${lang}`], row?.[`value_${other}`]]
+    .map((value) => String(value ?? '').trim())
+    .find(Boolean) ?? ''
+}
+
 // 取出教授基本資料某一列，不做語言後備
 export function getProfessorRow(key) {
   return professor.find((item) => item.section === '基本資料' && item.key === key)
 }
 
-// 取出教授「基本資料」某一項（name、title、photo、short_bio）
+// 取出教授「基本資料」某一項（name、title、photo、tagline…）
 export function getProfessor(key, lang) {
   return pick(getProfessorRow(key), 'text', lang)
+}
+
+// 教授的職稱清單（首頁 Hero）：roles 以全形直線「｜」分隔，也接受半形「|」
+// roles 空白時改用 title（只有一項）；都空白就是 []
+export function getProfessorRoles(lang) {
+  const roles = getProfessor('roles', lang)
+  if (!roles) return [getProfessor('title', lang)].filter(Boolean)
+  return roles.split(/[｜|]/).map((part) => part.trim()).filter(Boolean)
+}
+
+// 教授的學術連結：key 對應 professor「基本資料」的列，label 是 locales 的 key
+// 研究成果頁標題帶使用（AcademicLinks.vue），順序就是畫面上的順序
+const ACADEMIC_LINKS = [
+  { key: 'orcid_url', label: 'academic.orcid' },
+  { key: 'scholar_url', label: 'academic.scholar' },
+  { key: 'scopus_url', label: 'academic.scopus' },
+  { key: 'cv_url', label: 'academic.cv' },
+]
+
+// 只回傳有填的連結：[{ key, label, url }]；都沒填就是 []
+// 中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的
+export function getAcademicLinks(lang) {
+  return ACADEMIC_LINKS
+    .map((link) => ({ ...link, url: getProfessor(link.key, lang) }))
+    .filter((link) => link.url)
 }
 
 // 全部身分的排序：博士生 → 碩士生 → 交換生 → 專題生
@@ -94,13 +130,6 @@ export function getThesisGroups() {
   return groupBy(list, (member) => member.class_of)
 }
 
-// 最新的3則消息，依日期由新到舊
-export function getLatestNews(count = 3) {
-  return [...news]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, count)
-}
-
 // 教授某個區塊（簡介、學歷…）的全部項目，依 order 排序；內容空白的列不要
 export function getProfessorSection(section, lang) {
   return professor
@@ -138,6 +167,11 @@ export function getPublications() {
   return [...publications].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
 }
 
+// 代表著作：publications 勾選 featured 的（年份新到舊）；舊 JSON 沒有 featured 欄時是 undefined，當成沒勾
+export function getFeaturedPublications() {
+  return getPublications().filter((item) => item.featured === true)
+}
+
 // 「閱讀論文」連結：有 doi 用 doi.org，否則用 url，都沒有回傳空字串
 export function paperLink(publication) {
   if (publication.doi) return `https://doi.org/${publication.doi}`
@@ -172,6 +206,127 @@ export function getResearchArea(id) {
   return research.find((area) => area.id === id)
 }
 
+// 一筆計畫或著作屬於哪些研究領域：area 可以填多個（半形逗號分隔），只留 research 裡有的；
+// 一個都沒有就算「其他」（網址 ?area=other）。研究計畫與研究著作兩個分頁共用
+export function areaKeys(row) {
+  const keys = splitList(row.area).filter((id) => getResearchArea(id))
+  return keys.length ? keys : ['other']
+}
+
+// ===== 研究領域（研究成果頁左欄「本室研究領域」、清單上方的領域介紹橫幅） =====
+// 解析網址上勾選的研究領域：?area=hci,healthcare（舊連結的單一 ?area=hci 也一樣）
+// 只認得 research 裡有的 id，依 research 的順序；「其他」（area 沒填）不能勾選，網址的 other 也略過
+export function parseAreaQuery(query) {
+  const raw = new Set(splitList(typeof query.area === 'string' ? query.area : ''))
+  return getResearchAreas().map((area) => area.id).filter((id) => raw.has(id))
+}
+
+// 領域介紹橫幅的內容：這個領域有幾項計畫、幾篇著作，以及最近的計畫、最近的著作（各最多 limit 筆，新到舊）
+// 橫幅依目前分頁只顯示其中一種：研究計畫分頁顯示近期計畫、研究著作分頁顯示近期著作
+// 回傳 { projects, publications, recent: { projects: [row…], pubs: [row…] } }
+export function getAreaSummary(id, limit = 3) {
+  const inArea = (row) => areaKeys(row).includes(id)
+  const areaProjects = getProjects().filter(inArea)   // 已依開始年月新到舊
+  const areaPubs = getPublications().filter(inArea)   // 已依年份新到舊
+  return {
+    projects: areaProjects.length,
+    publications: areaPubs.length,
+    recent: { projects: areaProjects.slice(0, limit), pubs: areaPubs.slice(0, limit) },
+  }
+}
+
+// ===== 合作主題（研究成果頁左欄「跨領域合作」、每筆下方的標籤） =====
+// collab_fields 的 group 欄填大學學群（中文，見 COLLAB_CLUSTERS），左欄「依學群查看全部」的浮動框靠它分欄
+// 每筆下方的標籤依 order 排序，空白排最後；左欄的選項另外依標記數排序（getCollabOptions）
+function byCollabOrder(a, b) {
+  const orderOf = (field) => field.order ?? Number.MAX_SAFE_INTEGER
+  return orderOf(a) - orderOf(b)
+}
+const COLLAB_FIELDS = [...collabFields].sort(byCollabOrder)
+const COLLAB_BY_ID = new Map(COLLAB_FIELDS.map((field) => [field.id, field]))
+
+// 一筆計畫或著作標記的合作主題 id：只留 collab_fields 裡有的，去掉重複
+// 舊 JSON 沒有 collab_fields 欄時是 undefined，splitList 會當成空白
+export function collabKeys(row) {
+  return [...new Set(splitList(row.collab_fields))].filter((id) => COLLAB_BY_ID.has(id))
+}
+
+// 一筆計畫或著作的合作主題標籤：[{ id, name_zh, name_en, … }]，依 order 排序
+export function getCollabTags(row) {
+  return collabKeys(row).map((id) => COLLAB_BY_ID.get(id)).sort(byCollabOrder)
+}
+
+// 篩選選項：只列出至少有一筆計畫或著作標記的主題（兩個分頁的選項相同，筆數各自計算）
+// 依「全部計畫＋著作的總標記數」多到少排（最常合作的在前），同數依 order、再依名稱
+// 用總數而不是畫面上跟著篩選變動的筆數：勾選時清單才不會重新排列、要點的選項跑走
+const COLLAB_TOTALS = new Map()
+for (const id of [...projects, ...publications].flatMap(collabKeys)) COLLAB_TOTALS.set(id, (COLLAB_TOTALS.get(id) ?? 0) + 1)
+const COLLAB_OPTIONS = COLLAB_FIELDS.filter((field) => COLLAB_TOTALS.has(field.id))
+  .sort((a, b) => COLLAB_TOTALS.get(b.id) - COLLAB_TOTALS.get(a.id) || byCollabOrder(a, b) || a.name_zh.localeCompare(b.name_zh, 'zh-Hant'))
+export function getCollabOptions() {
+  return COLLAB_OPTIONS
+}
+
+// 大學學群：collab_fields 的 group 欄只能填這些（試算表「選項」分頁同一份；英文在 locales 的 clusters）
+// 和 scripts/sync/validate.js 的 COLLAB_CLUSTERS 對應，增減時兩邊都要改
+export const COLLAB_CLUSTERS = [
+  '資訊', '工程', '數理化', '醫藥衛生', '生命科學', '生物資源', '地球與環境', '建築與設計', '藝術',
+  '社會與心理', '大眾傳播', '外語', '文史哲', '教育', '法政', '管理', '財經', '遊憩與運動',
+]
+// 合作主題屬於哪個學群：group 空白或不在清單裡的歸到「其他」（other）
+export function collabCluster(field) {
+  return COLLAB_CLUSTERS.includes(field.group) ? field.group : 'other'
+}
+
+// 依學群分組：[{ cluster, options: [...] }]；options 是傳進來的選項（保持原本的順序，也就是標記數多到少）
+// 學群依組內的總標記數多到少，「其他」排最後；options 每一項要有 id（對到 collab_fields）
+export function groupCollabOptions(options) {
+  const groups = new Map()
+  for (const option of options) {
+    const cluster = collabCluster(COLLAB_BY_ID.get(option.id) ?? {})
+    if (!groups.has(cluster)) groups.set(cluster, [])
+    groups.get(cluster).push(option)
+  }
+  const total = (list) => list.reduce((sum, option) => sum + (COLLAB_TOTALS.get(option.id) ?? 0), 0)
+  return [...groups.entries()]
+    .map(([cluster, list]) => ({ cluster, options: list, total: total(list) }))
+    .sort((a, b) => (a.cluster === 'other') - (b.cluster === 'other') || b.total - a.total)
+}
+
+// 解析網址上的合作主題條件：?fields=a,b&match=all；「我的領域不在這裡」是 ?fields=none
+// 只認得篩選選項裡有的 id；有任何認得的主題時 none 不算（勾主題會取消「不在這裡」）
+// allowNone：settings collab_open_text 空白時不顯示「不在這裡」，網址的 none 也不算
+// areaCount：左欄勾了幾個本室研究領域。match 管的是左欄全部的勾選（研究領域＋合作主題），合計少於兩個時一律是 any
+// 回傳 { ids（依選項順序）, none, match: 'any' | 'all' }
+export function parseCollabQuery(query, allowNone, areaCount = 0) {
+  const raw = new Set(splitList(typeof query.fields === 'string' ? query.fields : ''))
+  const ids = getCollabOptions().map((field) => field.id).filter((id) => raw.has(id))
+  const none = !ids.length && allowNone && raw.has('none')
+  const match = ids.length + areaCount >= 2 && query.match === 'all' ? 'all' : 'any'
+  return { ids, none, match }
+}
+
+// 把合作主題條件寫回網址的樣子（undefined 代表不寫這個參數）；parseCollabQuery 的反向
+export function collabQuery({ ids, none, match }, areaCount = 0) {
+  if (none) return { fields: 'none', match: undefined }
+  return {
+    fields: ids.length ? ids.join(',') : undefined,
+    match: ids.length + areaCount >= 2 && match === 'all' ? 'all' : undefined,   // any 是預設，不寫
+  }
+}
+
+// 左欄全部的勾選（本室研究領域＋合作主題）一起比對：
+//   any：符合任一個勾選就算（聯集），例如「醫療資訊管理」或「有醫療照護合作」的都列出
+//   all：每個勾選都要符合（交集），例如「醫療資訊管理」裡「有醫療照護合作」的
+// 外領域的學者勾自己的領域＋本室領域，切到 all 就看得到雙方真的一起做過的成果；什麼都沒勾時一律符合
+export function matchesSide(row, areaIds, fieldIds, match) {
+  if (!areaIds.length && !fieldIds.length) return true
+  const areas = areaKeys(row)
+  const fields = collabKeys(row)
+  if (match === 'all') return areaIds.every((id) => areas.includes(id)) && fieldIds.every((id) => fields.includes(id))
+  return areaIds.some((id) => areas.includes(id)) || fieldIds.some((id) => fields.includes(id))
+}
+
 // 研究計畫：開始日期新到舊；依 id 取一個
 export function getProjects() {
   return [...projects].sort((a, b) => b.start.localeCompare(a.start))
@@ -195,4 +350,38 @@ export function getUndergradProjectGroups() {
   const orderOf = (item) => item.order ?? Number.MAX_SAFE_INTEGER
   const list = [...undergradProjects].sort((a, b) => b.year - a.year || orderOf(a) - orderOf(b))
   return groupBy(list, (item) => item.year)
+}
+
+// 首頁「成就與榮譽」的數字：每個代碼怎麼從現有 JSON 算出來
+// 新欄位（with_students）在舊 JSON 裡不存在時是 undefined，自然不會被算進去
+const STUDENT_AWARD_TO = ['phd', 'ms', 'undergrad']
+const HOME_STATS = {
+  pubs: () => publications.filter((p) => p.type === 'journal' || p.type === 'conference').length,
+  projects: () => projects.length,
+  student_awards: () => news.filter((n) => n.category === 'Award' && STUDENT_AWARD_TO.includes(n.award_to)).length,
+  student_journals: () => publications.filter((p) => p.type === 'journal' && p.with_students === true).length,
+}
+
+// 依 settings home_stats（只看 value_zh，半形逗號分隔）決定顯示哪些、什麼順序
+// 不認得的代碼與數字為 0 的項目略過；回傳 [{ key, count }]
+export function getHomeStats() {
+  return splitList(getSetting('home_stats', 'zh'))
+    .filter((key) => HOME_STATS[key])
+    .map((key) => ({ key, count: HOME_STATS[key]() }))
+    .filter((stat) => stat.count > 0)
+}
+
+// 首頁精選獎項：勾選 honor 的獲獎消息，新到舊，最多 5 則
+// 一則都沒勾時，改列最新 3 則頒給教授的獎；還是沒有就回傳 []
+export function getFeaturedAwards() {
+  const awards = getNews().filter((item) => item.category === 'Award')
+  const honors = awards.filter((item) => item.honor === true)
+  if (honors.length) return honors.slice(0, 5)
+  return awards.filter((item) => item.award_to === 'professor').slice(0, 3)
+}
+
+// 首頁「成就與榮譽」有沒有東西可以顯示：數字和精選獎項都沒有時，整個區塊不顯示
+// HomeHonors 決定要不要顯示，完整介紹的往下箭頭靠它決定要捲到 ③ 還是 ④
+export function hasHomeHonors() {
+  return getHomeStats().length > 0 || getFeaturedAwards().length > 0
 }

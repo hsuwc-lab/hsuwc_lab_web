@@ -8,6 +8,11 @@
 }
 
 /* 2. 網頁本體 */
+/* 瀏覽器自己捲到 #hash 的元素時（例如直接開啟帶 hash 的網址），讓出固定導覽列的高度，不讓目標被遮住 */
+html {
+  scroll-padding-top: var(--nav-height);
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -111,33 +116,58 @@ img {
   .section { padding-top: 52px; padding-bottom: 52px; }
 }
 
-/* 11. 首頁一區塊一頁（只在大螢幕） */
+/* 11. 首頁「一區塊一頁」的版面與放大（只在大螢幕）
+   Hero、成就與榮譽、訪客導覽至少佔滿一個畫面、內容垂直置中，內容較多時自動長高；
+   完整介紹高度依內容。捲動對齊由 utils/homeSnap.js 依捲動方向處理，
+   刻意不用垂直 CSS scroll-snap：實測 Chrome 滑鼠滾輪會在對齊點附近被拉回原位、捲不動
+   （橫向的 ScrollRow、成員頭像仍用 scroll-snap，沒有這個問題） */
 @media (min-width: 961px) and (min-height: 640px) {
-  html.snap-page {
-    scroll-snap-type: y mandatory;              /* 捲動停下時一定對齊 */
-    scroll-padding-top: var(--nav-height);      /* 對齊時留出導覽列高度 */
-  }
-  .snap-page main section {
+  /* 佔滿一個畫面、內容垂直置中的區塊 */
+  .home-page .full-screen {
     display: flex;
     flex-direction: column;
-    justify-content: center;                    /* 內容垂直置中 */
+    justify-content: center;
     min-height: calc(100vh - var(--nav-height));
-    scroll-snap-align: start;                   /* 對齊區塊開頭 */
-    scroll-snap-stop: always;                   /* 降低靈敏度：一次快速捲動最多只前進一個區塊，不會跳過 */
-    position: relative;                         /* 讓區塊底部的往下提示（ScrollHint）以區塊定位 */
+    position: relative;                         /* 讓區塊底部的往下箭頭（ScrollHint）以區塊定位 */
   }
-  .snap-page main section > .container { width: 100%; }
+  .home-page .full-screen > .container { width: 100%; }
 
-  /* 一區塊佔滿一個畫面時，依螢幕大小放大首頁的文字、照片與內容寬度 */
-  .snap-page main { --home-scale: 1.05; font-size: calc(1rem * var(--home-scale)); }
-  .snap-page main .container { max-width: calc(var(--container-width) * var(--home-scale) + 32px); }
-  .snap-page footer { scroll-snap-align: end; }   /* 讓 Footer 也能捲到 */
+  /* 大螢幕時，依螢幕大小放大首頁的文字、照片與內容寬度 */
+  .home-page main { --home-scale: 1.05; font-size: calc(1rem * var(--home-scale)); }
+  .home-page main .container { max-width: calc(var(--container-width) * var(--home-scale) + 32px); }
+}
+/* 首頁 Footer 浮動上升：捲到最後一頁（Footer 整個進入畫面）後，Footer 從下方 24px 花 1 秒直接浮上來（不淡入）
+   class is-risen 由 HomeView.vue 依捲動位置加上與拿掉（Footer 完全離開畫面時拿掉，下次捲到會再播一次）
+   條件同 utils/homeCollapse.js 的 COLLAPSE_QUERY（開啟「減少動態效果」時不動） */
+@media (min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  /* Footer 往下移的那 24px 會讓頁面變長、捲到底時畫面跳動，所以把外層超出的部分裁掉
+     clip 不會產生捲動容器，黏在頂端的導覽列與 Hero（position: sticky）不受影響 */
+  .home-page .layout { overflow-y: clip; }
+  .home-page .footer {
+    --footer-rise: 30px;        /* 上升距離 */
+    position: relative;         /* 讓下面的色塊以 Footer 定位（升到定位後沒有 transform，要靠它） */
+    transform: translateY(var(--footer-rise));
+    transition: transform 1.5s cubic-bezier(0.33, 0.6, 0.35, 1);   /* 平緩減速：整段上升都看得到，最後慢慢停住 */
+  }
+  .home-page .footer.is-risen { transform: none; }
+  /* Footer 還沒升到定位時，和上方 ④ 之間會露出一段空隙：用一條和 ④ 同底色、跟著 Footer 移動的色塊填滿
+     升到定位後色塊疊在 ④ 的下內距上（同色、內距至少 38px），看不出來也不蓋到內容 */
+  .home-page .footer::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: var(--footer-rise);
+    background: var(--color-bg-soft);
+    pointer-events: none;
+  }
 }
 @media (min-width: 1280px) and (min-height: 760px) {
-  .snap-page main { --home-scale: 1.12; }
+  .home-page main { --home-scale: 1.12; }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
-  .snap-page main { --home-scale: 1.2; }
+  .home-page main { --home-scale: 1.2; }
 }
 
 /* 12. 中性小標籤（著作類型、收錄等級、專欄標籤） */
@@ -155,8 +185,10 @@ img {
 
 /* 13. 篩選列 */
 .filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 32px; }
-.filters label { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--color-text-muted); }
+.filters label { display: flex; align-items: center; gap: 8px; max-width: 100%; font-size: 0.9rem; color: var(--color-text-muted); }
 .filters select {
+  min-width: 0;        /* 選項文字很長（例如英文研究領域名稱）時，手機版下拉選單縮到畫面內，不撐出橫向捲動 */
+  max-width: 100%;
   padding: 6px 10px;
   font: inherit;
   color: var(--color-text);
@@ -167,7 +199,7 @@ img {
 .filters-count { margin-left: auto; font-size: 0.85rem; color: var(--color-text-muted); }
 .empty { padding: 48px 0; text-align: center; color: var(--color-text-muted); }
 
-/* 14. 消息分類標籤（首頁最新消息、消息與獲獎） */
+/* 14. 消息分類標籤（消息與獲獎、專題研究頁的專題獲獎） */
 .tag { justify-self: start; padding: 2px 10px; font-size: calc(0.75rem * var(--home-scale)); font-weight: 600; white-space: nowrap; border-radius: 3px; }
 .tag-news { color: var(--tag-news-text); background: var(--tag-news-bg); }
 .tag-event { color: var(--tag-event-text); background: var(--tag-event-bg); }

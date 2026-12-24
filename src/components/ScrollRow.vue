@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 defineProps({
   label: { type: String, default: '' },   // 給螢幕閱讀器的說明，例如「現任成員，可左右捲動」
   step: { type: Number, default: 1 },     // 按一次箭頭捲幾格
+  compact: { type: Boolean, default: false },   // 小尺寸（首頁 Hero 裡的研究團隊）：箭頭、間距、捲動條都縮小
 })
 
 const { t } = useI18n()
@@ -79,7 +80,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="scroll-row">
+  <div class="scroll-row" :class="{ compact }">
     <!-- 上方：左邊放使用者給的標題（head 插槽），右邊是箭頭 -->
     <div class="scroll-head">
       <div><slot name="head" /></div>
@@ -147,6 +148,13 @@ onBeforeUnmount(() => {
 
 .bar { position: relative; height: 4px; margin-top: 20px; background: var(--color-rule); border-radius: 2px; cursor: pointer; touch-action: none; }
 .thumb { position: absolute; top: 0; bottom: 0; background: var(--color-navy); border-radius: 2px; }
+
+/* 小尺寸：放在首頁 Hero 右欄，比一般的捲動列緊湊 */
+.compact .scroll-head { align-items: center; margin-bottom: calc(14px * var(--home-scale)); }
+.compact .arrows { gap: 6px; }
+.compact .arrows button { width: calc(28px * var(--home-scale)); height: calc(28px * var(--home-scale)); font-size: 0.85rem; }
+.compact .track { gap: 12px; }
+.compact .bar { height: 3px; margin-top: calc(12px * var(--home-scale)); }
 
 @media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
 @media (max-width: 720px) { .arrows { display: none; } }   /* 手機用手指滑 */

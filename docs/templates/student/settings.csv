@@ -2,7 +2,25 @@ key,value_zh,value_en
 lab_name,範例研究室,Example Lab
 subtitle,,Human-Centered Informatics
 intro,一句話介紹,One-line introduction
-research_intro,研究領域一行介紹,One-line research intro
 email,lab@example.com,
 copyright,© 2026 Example Lab.,
 undergrad_intro,歡迎大學部同學加入專題研究。,Undergraduates are welcome to join our research projects.
+home_stats,"pubs,projects,student_awards,student_journals",
+collab_intro,研究成果頁標題下方的說明，可換行；空白時不顯示。,Optional intro shown under the page title.
+column_intro,教授專欄頁標題下方的說明，可換行；空白時不顯示。,Optional intro shown under the Perspectives title.
+people_intro,研究團隊頁（成員、學位論文）標題下方的說明，可換行；空白時不顯示。,Optional intro shown under the People title.
+collab_open_text,找不到合適的合作主題嗎？歡迎來信聊聊你的研究。,Don’t see your field? We’d love to hear about your research.
+guide_collab_text,看看我們做過的計畫與論文，找到可以合作的主題。,See our projects and papers and find a topic to work on together.
+guide_admissions_text,想讀碩博士班？看看現在的團隊與加入方式。,Considering graduate study? Meet the team and learn how to join.
+guide_undergrad_text,歷屆專題題目、獲獎紀錄與報名方式。,"Past projects, awards, and how to get involved."
+undergrad_text,"專題研究頁「加入專題」的引言，選填。
+# 小節標題
+- 條列項目一
+- 條列項目二
+# 另一個小節
+- 條列項目","Optional intro for the Join a Project section.
+# Section heading
+- List item one
+- List item two
+# Another section
+- List item"

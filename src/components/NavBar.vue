@@ -1,6 +1,7 @@
 <!-- 導覽列元件 -->
 
 <script setup>
+import LogoMark from './LogoMark.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -16,17 +17,11 @@ const shortName = computed(() => setting('lab_short_name'))
 const fullName = computed(() => setting('lab_name'))
 
 // 主選單：name 對應路由名稱，label 對應介面文字代號
+// 順序固定（改版 2A 決定），Footer 的頁面連結也用同樣順序
 const items = [
   { name: 'home', label: 'nav.home' },
-  {
-    name: 'professor',
-    label: 'nav.professor',
-    children: [
-      { name: 'professor', label: 'nav.profile' },
-      { name: 'column', label: 'nav.column' },
-      { name: 'publications', label: 'nav.publications' },
-    ],
-  },
+  { name: 'research', label: 'nav.research' },
+  { name: 'column', label: 'nav.column' },
   { name: 'undergrad', label: 'nav.undergrad' },
   {
     name: 'people',
@@ -36,22 +31,19 @@ const items = [
       { name: 'theses', label: 'nav.theses' },
     ],
   },
-  { name: 'projects', label: 'nav.projects' },
   { name: 'news', label: 'nav.news' },
 ]
 
 // 目前頁面屬於哪個主選單：子頁面、詳情頁都歸到上層
 const SECTION_OF = {
   home: 'home',
-  professor: 'professor',
-  column: 'professor',
-  'column-detail': 'professor',
-  publications: 'professor',
+  research: 'research',
+  'project-detail': 'research',
+  column: 'column',
+  'column-detail': 'column',
   undergrad: 'undergrad',
   people: 'people',
   theses: 'people',
-  projects: 'projects',
-  'project-detail': 'projects',
   news: 'news',
 }
 const currentSection = computed(() => SECTION_OF[route.name])
@@ -75,8 +67,11 @@ watch(() => route.fullPath, () => {
   <header class="nav">
     <div class="container nav-inner">
       <RouterLink :to="{ name: 'intro' }" class="brand">
-        <span class="brand-name">{{ shortName || fullName }}</span>
-        <span v-if="shortName" class="brand-sub">{{ fullName }}</span>
+        <LogoMark class="brand-mark" />
+        <span class="brand-text">
+          <span class="brand-name">{{ shortName || fullName }}</span>
+          <span v-if="shortName" class="brand-sub">{{ fullName }}</span>
+        </span>
       </RouterLink>
 
       <button
@@ -151,9 +146,13 @@ watch(() => route.fullPath, () => {
 
 /* 品牌區固定寬度，切換語言時選單才不會被推動；放不下時折成兩行
    240px 剛好放得下英文全名副標；再窄英文版會折行，再寬六個選單就放不下 */
-.brand { display: flex; flex: 0 0 240px; flex-direction: column; min-width: 0; line-height: 1.25; text-decoration: none; }
+.brand { position: relative; display: flex; flex: 0 0 240px; align-items: center; min-width: 0; line-height: 1.25; text-decoration: none; }
+/* 圖案掛在品牌文字左側的頁邊空白：文字仍和頁面內容切齊，選單位置也不受影響。
+   需要約 61px 的頁邊，所以 1259px 以下（空白不夠）改為收合選單，圖案排回文字左邊 */
+.brand-mark { position: absolute; right: calc(100% + 12px); height: 36px; color: #fff; }
+.brand-text { display: flex; flex-direction: column; min-width: 0; }
 .brand-name { font-family: var(--font-display); font-size: 1.2rem; color: #fff; }
-.brand-sub { font-size: 0.72rem; color: rgba(255, 255, 255, 0.7); }
+.brand-sub { font-size: 0.72rem; color: rgba(255, 255, 255, 0.7); text-wrap: balance; }
 
 .menu { display: flex; flex: 1; align-items: center; gap: 24px; }
 .menu-list { display: flex; gap: 4px; margin: 0 auto; padding: 0; list-style: none; }
@@ -196,10 +195,12 @@ watch(() => route.fullPath, () => {
 
 .menu-toggle { display: none; }
 
-/* 1160px 以下：收合成選單按鈕
+/* 1259px 以下：收合成選單按鈕（1160px 還放得下選單，但左側空白放不下 Logo 圖案）
    品牌區 240＋選單 6×7rem＋工具列與間距約 1100px，再留一點給 Windows 捲軸與字型差異
    只有導覽列提早收合，其他區塊仍用 960px 斷點；之後增減選單項目要重新量 */
-@media (max-width: 1160px) {
+@media (max-width: 1259px) {
+  .brand { flex: 0 1 auto; gap: 12px; }
+  .brand-mark { position: static; flex: none; }
   .menu-toggle {
     display: grid;
     place-items: center;

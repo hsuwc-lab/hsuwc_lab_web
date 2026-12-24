@@ -3,17 +3,14 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
-import { getColumns, pick, splitList } from '../utils/content.js'
+import { getColumns, getSetting, pick, splitList } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const tabs = computed(() => [
-  { label: t('nav.profile'), to: { name: 'professor' } },
-  { label: t('nav.column'), to: { name: 'column' } },
-  { label: t('nav.publications'), to: { name: 'publications' } },
-])
+// 標題帶的說明（settings column_intro，保留換行，最多顯示 2 行；空白時不顯示）
+const intro = computed(() => getSetting('column_intro', locale.value))
 
 // 整理成畫面要用的樣子
 const columns = computed(() =>
@@ -56,7 +53,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.column')" eyebrow="Professor" :tabs="tabs" />
+  <PageHeader :title="t('nav.column')" eyebrow="Essays" :lead="intro" pre-line share />
 
   <div class="container content">
     <div class="filters">

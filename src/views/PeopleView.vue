@@ -1,9 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PageHeader from '../components/PageHeader.vue'
 import MemberCard from '../components/MemberCard.vue'
 import ScrollRow from '../components/ScrollRow.vue'
+import CopyButton from '../components/CopyButton.vue'
+import CapybaraTyping from '../components/CapybaraTyping.vue'
 import defaultAvatar from '../assets/default-avatar.svg'
 import { classYear, getAlumniGroups, getMemberGroups, getSetting, getThesisGroups } from '../utils/content.js'
 
@@ -32,24 +34,15 @@ const avatar = (member) => (member.photo ?
   `${base}images/members/${member.photo}` : defaultAvatar
 )
 
+// 標題帶的說明（settings people_intro，成員與學位論文兩頁共用；保留換行，最多顯示 2 行，空白時不顯示）
+const intro = computed(() => getSetting('people_intro', locale.value))
 const joinText = computed(() => getSetting('join_text', locale.value))
 const email = computed(() => getSetting('email', locale.value))
 
-//複製 Email：成功後圖示換成打勾，2 秒後還原
-const copied = ref(false)
-async function copyEmail() {
-  try {
-    await navigator.clipboard.writeText(email.value)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 2000)
-  } catch {
-    // 瀏覽器不允許複製（例如不是 https）時就不動作，使用者仍可自行反白複製
-  }
-}
 </script>
 
 <template>
-  <PageHeader :title="t('nav.members')" eyebrow="Our People" :tabs="tabs" />
+  <PageHeader :title="t('nav.members')" eyebrow="Our People" :lead="intro" pre-line :tabs="tabs" share />
 
   <div class="container content">
     <!-- 現任成員：格子排列 -->
@@ -63,6 +56,21 @@ async function copyEmail() {
           </li>
         </ul>
       </div>
+    </section>
+
+    <!-- 想加入實驗室？（join_text 空白時不顯示）：放在現任成員與歷屆畢業生之間，
+         包成和專題研究頁「加入專題」相同的淺底面板，和上下兩份成員名單區隔 -->
+    <section v-if="joinText" id="join" class="people-section join-panel">
+      <div class="join-body">
+        <h2 class="people-heading">{{ t('people.joinTitle') }}</h2>
+        <p class="join-text">{{ joinText }}</p>
+        <div v-if="email" class="join-email">
+          <span>{{ email }}</span>
+          <CopyButton :text="email" />
+        </div>
+      </div>
+      <!-- 右側空白放水豚背影對著筆電打字，螢幕滿版到面板右緣（裝飾；720px 以下沒有空間就不顯示） -->
+      <CapybaraTyping class="join-capybara" />
     </section>
 
     <!-- 歷屆畢業生：每屆一列，放不下時左右拖拉 -->
@@ -95,37 +103,6 @@ async function copyEmail() {
       </ScrollRow>
     </section>
 
-    <!-- 想加入實驗室？（join_text 空白時不顯示） -->
-    <section v-if="joinText" id="join" class="join">
-      <h2 class="join-title">{{ t('people.joinTitle') }}</h2>
-      <p class="join-text">{{ joinText }}</p>
-      <div v-if="email" class="join-email">
-        <span>{{ email }}</span>
-        <button
-          type="button"
-          class="copy-btn"
-          :aria-label="copied ? t('people.emailCopied') : t('people.copyEmail')"
-          :title="copied ? t('people.emailCopied') : t('people.copyEmail')"
-          @click="copyEmail"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path v-if="copied" d="M5 12.5l4.5 4.5L19 7.5" />
-            <template v-else>
-              <rect x="9" y="9" width="11" height="11" rx="1.5" />
-              <path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15" />
-            </template>
-          </svg>
-        </button>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -175,42 +152,46 @@ async function copyEmail() {
 .alumni-name-en { margin: 0; font-size: 0.85rem; }
 .alumni-degree { margin: 2px 0 0; font-size: 0.8rem; color: var(--color-text-muted); }
 
-/* 加入實驗室 */
-.join {
-  margin-top: 72px;
-  padding: 40px;
-  text-align: center;
+/* 加入實驗室：和專題研究頁「加入專題」同樣的面板——淺藍灰底＋上緣深藍粗線，
+   只在內容寬度內、不做滿版；標題沿用本頁區塊標題 */
+.join-panel {
+  padding: 36px 40px 40px;
   background: var(--color-bg-soft);
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius);
+  border-top: 3px solid var(--color-navy);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
-.join-title { font-size: 1.5rem; font-weight: 400; }
-/* pre-line：保留試算表儲存格內的換行 */
-.join-text { max-width: 36em; margin: 12px auto 24px; color: var(--color-text-muted); white-space: pre-line; }
+.join-panel .people-heading { margin-bottom: 20px; }
+/* 右側放水豚剪影：絕對定位貼齊面板右、下緣（滿版到邊），超出面板的部分裁掉；
+   文字欄讓出水豚的寬度，不會被蓋住。水豚的動畫只用 transform，面板本身不動 */
+.join-panel { --capybara-w: clamp(200px, 26%, 300px); position: relative; overflow: hidden; }
+.join-body { margin-right: calc(var(--capybara-w) - 16px); }
+.join-capybara {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--capybara-w);
+  color: var(--color-navy);
+}
+
+/* pre-line：保留試算表儲存格內的換行；最寬約 40em，同「加入專題」的引言 */
+.join-text { max-width: 40em; color: var(--color-text); white-space: pre-line; }
 .join-email {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  margin-top: 20px;
   color: var(--color-navy);
   font-size: 1.05rem;
+  overflow-wrap: anywhere;
 }
-.copy-btn {
-  display: inline-flex;
-  padding: 6px;
-  color: var(--color-blue);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.copy-btn:hover { background: var(--color-blue-soft); }
-.copy-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
-.copy-btn svg { width: 18px; height: 18px; }
 
 @media (max-width: 720px) {
   .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .alumni-card { width: 140px; }
   .alumni-avatar { width: 80px; }
-  .join { padding: 28px 20px; }
+  .join-panel { padding: 28px 20px 32px; }
+  .join-body { margin-right: 0; }
+  .join-capybara { display: none; }
 }
 </style>

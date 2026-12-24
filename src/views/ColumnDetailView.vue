@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
@@ -8,10 +8,7 @@ import { getColumn, getColumns, getMember, getProfessorRow, pick, splitList } fr
 const { t, locale } = useI18n()
 const route = useRoute()
 
-const crumbs = computed(() => [
-  { label: t('nav.professor'), to: { name: 'professor' } },
-  { label: t('nav.column'), to: { name: 'column' } },
-])
+const crumbs = computed(() => [{ label: t('nav.column'), to: { name: 'column' } }])
 
 // 依網址的 id 取文章；找不到時是 undefined
 const column = computed(() => getColumn(route.params.id))
@@ -48,29 +45,11 @@ const related = computed(() => {
     .slice(0, 3)
     .map((item) => ({ id: item.id, title: pick(item, 'title', locale.value), date: item.date.replaceAll('-', '.') }))
 })
-
-// 分享：目前頁面的完整網址
-// route.fullPath 不含網站的子路徑（GitHub Pages 的 /hsuwc_lab_web），要自己補上
-const siteBase = import.meta.env.BASE_URL.replace(/\/$/, '')
-const pageUrl = computed(() => window.location.origin + siteBase + route.fullPath)
-const lineUrl = computed(() => `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl.value)}`)
-const facebookUrl = computed(() => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl.value)}`)
-
-const copied = ref(false)
-async function copyLink() {
-  try {
-    await navigator.clipboard.writeText(pageUrl.value)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 2000)
-  } catch {
-    // 瀏覽器不允許複製（例如不是 https）時就不動作
-  }
-}
 </script>
 
 <template>
   <template v-if="column">
-    <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" />
+    <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" share grow-title />
 
     <div class="container content article">
       <p class="article-meta">
@@ -87,16 +66,11 @@ async function copyLink() {
         <RouterLink v-for="tag in tags" :key="tag" :to="{ name: 'column', query: { tag } }" class="label">{{ tag }}</RouterLink>
       </p>
 
-      <div class="article-actions">
-        <a v-if="column.original_url" :href="column.original_url" target="_blank" rel="noopener" class="btn btn-ghost">
+      <!-- 分享列在標題帶右下角（PageHeader 的 share），這裡只留原文連結 -->
+      <div v-if="column.original_url" class="article-actions">
+        <a :href="column.original_url" target="_blank" rel="noopener" class="btn btn-ghost">
           {{ t('column.original') }} ↗
         </a>
-        <div class="share">
-          <span class="share-label">{{ t('column.share') }}</span>
-          <button type="button" class="share-btn" @click="copyLink">{{ copied ? t('column.copied') : t('column.copyLink') }}</button>
-          <a :href="lineUrl" target="_blank" rel="noopener" class="share-btn">LINE</a>
-          <a :href="facebookUrl" target="_blank" rel="noopener" class="share-btn">Facebook</a>
-        </div>
       </div>
 
       <section v-if="related.length" class="related">
@@ -132,6 +106,8 @@ async function copyLink() {
 .prose :deep(p) { margin: 0 0 1.2em; }
 .prose :deep(h2) { margin: 2em 0 0.6em; font-size: 1.4rem; font-weight: 400; }
 .prose :deep(h3) { margin: 1.6em 0 0.5em; font-size: 1.15rem; }
+/* h4：文件用了「標題 1」時整篇降一級（scripts/sync/columns.js），原本的「標題 3」會變成 h4 */
+.prose :deep(h4) { margin: 1.4em 0 0.4em; font-family: var(--font-sans); font-size: 1rem; font-weight: 600; }
 .prose :deep(ul), .prose :deep(ol) { margin: 0 0 1.2em; padding-left: 1.4em; }
 .prose :deep(img) { max-width: 100%; height: auto; margin: 1em 0; border-radius: var(--radius); }
 .prose :deep(blockquote) { margin: 1.5em 0; padding-left: 1em; color: var(--color-text-muted); border-left: 3px solid var(--color-rule); }
@@ -140,20 +116,6 @@ async function copyLink() {
 .article-tags .label { text-decoration: none; }
 
 .article-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--color-rule); }
-.share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.share-label { font-size: 0.85rem; color: var(--color-text-muted); }
-.share-btn {
-  padding: 4px 12px;
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--color-navy);
-  text-decoration: none;
-  background: none;
-  border: 1px solid var(--color-rule);
-  border-radius: 999px;
-  cursor: pointer;
-}
-.share-btn:hover { background: var(--color-blue-soft); }
 
 .related { margin-top: 48px; }
 .related-heading { margin-bottom: 12px; font-family: inherit; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-blue); }

@@ -34,7 +34,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.news')" eyebrow="Latest News" />
+  <PageHeader :title="t('news.title')" eyebrow="Latest News" />
 
   <div class="container content">
     <div class="filters">

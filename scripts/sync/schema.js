@@ -45,7 +45,15 @@ export const TABS = {
       pi_zh: 'text', pi_en: 'text', funder_zh: 'text', funder_en: 'text', project_no: 'text', area: 'text',
       summary_zh: 'text', summary_en: 'text', description_zh: 'text', description_en: 'text',
       outcomes_zh: 'text', outcomes_en: 'text', member_ids: 'text',
+      collab_fields: 'text', // 合作主題：collab_fields 分頁的 id，半形逗號分隔（研究成果頁的篩選與標籤）
     },
+  },
+  // 合作主題：研究成果頁左欄「跨領域合作」的篩選選項
+  // group 填大學學群（中文），研究成果頁左欄「依學群查看全部」的浮動框靠它分欄；空白歸到「其他」
+  collab_fields: {
+    from: 'student',
+    hasId: true,
+    fields: { id: 'text', name_zh: 'text', name_en: 'text', group: 'text', order: 'number' },
   },
   news: {
     from: 'student',
@@ -54,7 +62,7 @@ export const TABS = {
       id: 'text', date: 'date', category: 'text', title_zh: 'text', title_en: 'text',
       summary_zh: 'text', summary_en: 'text', link: 'text',
       award_to: 'text', // 獲獎者身分：professor／phd／ms／undergrad（category 為 Award 時填）
-      honor: 'bool',    // 重要獎項；目前只同步、尚未顯示，留給首頁改版使用
+      honor: 'bool',    // 重要獎項：首頁「成就與榮譽」的精選獎項清單只列勾選的（最多 5 則）
     },
   },
   undergrad_projects: {
@@ -72,6 +80,9 @@ export const TABS = {
     fields: {
       id: 'text', year: 'number', type: 'text', title: 'text', authors: 'text', venue: 'text', details: 'text',
       doi: 'text', url: 'text', author_role: 'text', index: 'text', area: 'text', tags: 'text',
+      with_students: 'bool', // 有研究生共同作者：首頁「指導研究生期刊論文」的數字靠它計算
+      collab_fields: 'text', // 合作主題：同 projects 的 collab_fields
+      featured: 'bool',      // 代表著作：研究著作分頁最上方的「代表著作」只列勾選的（舊 JSON 沒有這欄時前端當成 false）
     },
   },
 
@@ -85,5 +96,5 @@ export const TABS = {
       doc_zh: 'text', doc_en: 'text', // 文件連結：只拿來讀內文，不會輸出
       author_ids: 'text', tags: 'text', original_url: 'text', publish: 'bool',
     },
-  },  
+  },
 }

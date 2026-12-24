@@ -4,6 +4,17 @@ const DEGREES = ['phd', 'ms', 'exchange', 'undergrad']
 const ICONS = ['users', 'chip', 'heart', 'chart', 'book', 'cart']
 const AWARD_TO = ['professor', 'phd', 'ms', 'undergrad'] // news 的 award_to：獲獎者身分
 const PROFESSOR_BASICS = ['name', 'title', 'photo'] // 教授「基本資料」一定要有的 3 列
+// 教授「基本資料」的學術連結（選填）；和前端 src/utils/content.js 的 ACADEMIC_LINKS 對應
+const PROFESSOR_URLS = ['orcid_url', 'scholar_url', 'scopus_url', 'cv_url']
+// settings home_stats 可用的代碼；和前端 src/utils/content.js 的 getHomeStats 對應
+const HOME_STATS = ['pubs', 'projects', 'student_awards', 'student_journals']
+// collab_fields 不能用的 id：網址 ?fields=none 代表「我的領域不在這裡」，other 保留給「其他」
+const COLLAB_RESERVED_IDS = ['other', 'none']
+// collab_fields 的 group：大學學群；和前端 src/utils/content.js 的 COLLAB_CLUSTERS 對應
+const COLLAB_CLUSTERS = [
+  '資訊', '工程', '數理化', '醫藥衛生', '生命科學', '生物資源', '地球與環境', '建築與設計', '藝術',
+  '社會與心理', '大眾傳播', '外語', '文史哲', '教育', '法政', '管理', '財經', '遊憩與運動',
+]
 
 // 檢查全部資料，回傳 { errors: […], warnings: […] }
 export function validate(data) {
@@ -86,6 +97,44 @@ export function validate(data) {
   //    （id 空白或重複、year 不是數字，已由第 1 項的通用檢查涵蓋）
   for (const u of data.undergrad_projects) {
     if (u.year === null) errors.push(`undergrad_projects：${describe(u)} 的 year 空白`)
+  }
+
+  // 10. professor：學術連結有填時要是完整網址，否則前端會被當成站內相對路徑，連到不存在的頁面
+  for (const key of PROFESSOR_URLS) {
+    const row = data.professor.find((r) => r.section === '基本資料' && r.key === key)
+    for (const lang of ['zh', 'en']) {
+      const url = row?.[`text_${lang}`]
+      if (url && !/^https?:\/\//.test(url)) {
+        warnings.push(`professor：「基本資料」${key} 的 text_${lang}「${url}」不是 http:// 或 https:// 開頭`)
+      }
+    }
+  }
+
+  // 11. settings：home_stats 有不認得的代碼只警告，前端會略過那一項
+  const homeStats = data.settings.find((r) => r.key === 'home_stats')?.value_zh
+  splitList(homeStats)
+    .filter((code) => !HOME_STATS.includes(code))
+    .forEach((code) => warnings.push(`settings：home_stats 的「${code}」不在選項裡（${HOME_STATS.join('／')}），首頁會略過`))
+
+  // 12. collab_fields：id 不能用保留字（id 空白或重複已由第 1 項的通用檢查涵蓋）
+  //     group（大學學群）有填但不在選項裡只警告：前端歸到「其他」
+  for (const f of data.collab_fields) {
+    if (COLLAB_RESERVED_IDS.includes(f.id)) {
+      errors.push(`collab_fields：id 不能取名「${f.id}」（${COLLAB_RESERVED_IDS.join('、')} 是網址保留字）`)
+    }
+    if (f.group && !COLLAB_CLUSTERS.includes(f.group)) {
+      warnings.push(`collab_fields：${f.id} 的 group「${f.group}」不是大學學群（${COLLAB_CLUSTERS.join('／')}），會歸到「其他」`)
+    }
+  }
+
+  // 13. projects、publications 的 collab_fields 對不到 collab_fields 只警告：前端會略過那個主題
+  const collabIds = new Set(data.collab_fields.map((f) => f.id))
+  for (const tab of ['projects', 'publications']) {
+    for (const row of data[tab]) {
+      splitList(row.collab_fields)
+        .filter((id) => !collabIds.has(id))
+        .forEach((id) => warnings.push(`${tab}：${row.id} 的 collab_fields「${id}」不在 collab_fields 分頁裡，會被略過`))
+    }
   }
 
   return { errors, warnings }

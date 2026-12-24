@@ -1,20 +1,16 @@
 {
   "nav": {
     "home": "Home",
-    "professor": "Professor",
-    "profile": "Profile",
-    "column": "Column",
-    "publications": "Publications",
+    "research": "Research",
+    "column": "Perspectives",
     "undergrad": "Undergraduate",
     "people": "People",
     "members": "Members",
     "theses": "Theses",
-    "projects": "Projects",
     "news": "News"
   },
   "common": {
     "notFound": "Page not found",
-    "backHome": "Back to Home",
     "mainNav": "Main navigation",
     "footerNav": "Footer navigation",
     "menu": "Menu",
@@ -24,36 +20,41 @@
     "themeDark": "Switch to dark mode",
     "themeLight": "Switch to light mode",
     "email": "Email",
-    "address": "Address",
     "openMap": "Open in Google Maps",
-    "profName": "Prof. {name}"
+    "profName": "Prof. {name}",
+    "scrollPrev": "Previous",
+    "scrollNext": "Next"
   },
   "intro": {
     "explore": "Explore"
   },
   "home": {
-  "exploreResearch": "Explore Our Research",
   "nextSection": "Scroll to next section",
-  "latestNews": "Latest News",
-  "pi": "Principal Investigator",
-  "location": "Location",
-  "researchAreas": "Research Areas",
-  "relatedProjects": "Related Projects",
-  "meetProfessor": "Meet Our Professor",
-  "viewProfile": "View Profile",
+  "profile": "About the Professor",
+  "honors": "Achievements & Honors",
+  "featuredAwards": "Selected awards",
+  "viewAllAwards": "View all awards",
+  "awardTo": { "undergrad": "Undergraduate", "ms": "M.S.", "phd": "Ph.D." },
+  "stats": {
+    "pubs": "journal and conference paper | journal and conference papers",
+    "projects": "research project | research projects",
+    "student_awards": "student competition award supervised | student competition awards supervised",
+    "student_journals": "journal paper with graduate students | journal papers with graduate students"
+  },
+  "visitorGuide": "Visitor Guide",
+  "guide": { "collaboration": "Collaboration", "admissions": "Graduate Admissions", "undergrad": "Undergraduate Research" },
   "meetTeam": "Meet Our Team",
   "joinUs": "Join us?",
   "viewTeam": "View Our Team!",
   "teamList": "Current members, scroll sideways",
-  "previous": "Previous members",
-  "next": "Next members",
-  "viewAll": "View All"
+  "next": "Next members"
 },
+"academic": { "label": "Academic links", "orcid": "ORCID", "scholar": "Google Scholar", "scopus": "Scopus", "cv": "Download CV" },
 "degrees": { "phd": "Ph.D. Student", "ms": "M.S. Student", "exchange": "Exchange Student", "undergrad": "Undergraduate Researcher", "alumni": "Alumni, Class of {year}" },
 "categories": { "News": "News", "Event": "Event", "Award": "Award", "Publication": "Publication" },
 "professor": {
   "bio": "Biography", "education": "Education", "experience": "Experience", "expertise": "Research Expertise",
-  "courses": "Courses", "service": "Academic Service", "officeHours": "Office Hours", "contact": "Contact"
+  "courses": "Courses", "service": "Academic Service", "officeHours": "Office Hours", "contact": "Contact", "address": "Address"
 },
 "filters": {
   "all": "All", "series": "Series", "tag": "Tag", "year": "Year", "type": "Type",
@@ -61,22 +62,40 @@
   "category": "Category"
 },
 "column": {
-  "author": "Author", "readMore": "Read more", "original": "Original article", "share": "Share",
-  "copyLink": "Copy link", "copied": "Copied", "sameSeries": "More in this series",
-  "back": "Back to Column", "notFound": "Article not found", "otherLanguage": "This article is not yet available in English. The Chinese version is shown below."
+  "author": "Author", "original": "Original article", "sameSeries": "More in this series",
+  "back": "Back to Perspectives", "notFound": "Article not found", "otherLanguage": "This article is not yet available in English. The Chinese version is shown below."
 },
+"share": {
+  "label": "Share", "copyLink": "Copy link", "copied": "Copied", "qr": "QR code",
+  "qrTitle": "QR code", "qrAlt": "QR code: {url}", "qrError": "Unable to generate a QR code. Please use the link below.", "close": "Close",
+  "copyEmail": "Copy email"
+},
+"collab": {
+  "label": "Filter by research area and collaboration topic", "own": "Our Research Areas", "cross": "Cross-field", "notListed": "My field isn't listed",
+  "count": "{n} items", "clear": "Clear selection", "toggle": "Filter ({n} selected)", "done": "Done",
+  "match": "Match", "any": "Any selected", "all": "All selected",
+  "noAll": "No work matches all of these selections yet.", "showAny": "Show the {n} items matching any selection", "more": "Browse all by discipline ({n})", "popTitle": "Cross-field · by discipline", "popHint": "Tick to select; your picks are added to the end of the Cross-field list",
+  "clusters": {"資訊": "Information Technology", "工程": "Engineering", "數理化": "Mathematics & Physical Sciences", "醫藥衛生": "Medicine & Health", "生命科學": "Life Sciences", "生物資源": "Bioresources", "地球與環境": "Earth & Environment", "建築與設計": "Architecture & Design", "藝術": "Arts", "社會與心理": "Social Sciences & Psychology", "大眾傳播": "Mass Communication", "外語": "Foreign Languages", "文史哲": "Humanities", "教育": "Education", "法政": "Law & Political Science", "管理": "Management", "財經": "Finance & Economics", "遊憩與運動": "Recreation & Sports", "other": "Other"}
+},
+"areas": {
+  "label": "Research areas", "all": "Research Areas", "one": "Selected area", "many": "{n} areas selected",
+  "projects": "research project | research projects", "publications": "publication | publications", "recent": { "projects": "Recent projects", "pubs": "Recent publications" },
+  "none": { "projects": "No projects tagged with this area yet", "pubs": "No publications tagged with this area yet" }, "pause": "Pause", "play": "Play"
+},
+"research": { "title": "Publications & Projects", "projects": "Projects", "publications": "Publications" },
+"meta": {"research": "Research projects and journal and conference papers, filterable by research area and cross-field topic.", "column": "Essays by the professor on research, technology, and society.", "undergrad": "Undergraduate research: past projects, awards, and how to join.", "people": "Current members and alumni of the lab.", "theses": "Master's and doctoral theses by our graduates.", "news": "Lab news, events, and awards."},
+"news": { "title": "News & Awards" },
 "publications": {
-  "read": "Read paper",
+  "read": "Read paper", "featured": "Selected Publications",
   "types": { "journal": "Journal Article", "conference": "Conference Paper", "book": "Book", "chapter": "Book Chapter" },
   "roles": { "first": "First Author", "corresponding": "Corresponding Author", "first_corresponding": "First & Corresponding Author", "co_author": "Co-author" }
 },
-"undergrad": { "title": "Undergraduate Research", "awards": "Awards", "projects": "Past Projects", "none": "No projects yet" },
+"undergrad": { "title": "Undergraduate Research", "awards": "Awards", "projects": "Past Projects", "none": "No projects yet", "join": "Join a Project" },
 "people": {
   "current": "Current Members", "alumni": "Alumni",
   "groups": { "phd": "Ph.D. Students", "ms": "M.S. Students", "exchange": "Exchange Students", "undergrad": "Undergraduate Researchers" },
   "graduated": { "phd": "Ph.D.", "ms": "M.S." },
   "joinTitle": "Join Our Lab",
-  "copyEmail": "Copy email", "emailCopied": "Copied",
   "thesesLink": "Theses"
 },
 "theses": {

@@ -1,125 +1,182 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getProfessorRow, getSetting } from '../../utils/content.js'
+import { getProfessor, getProfessorRow, getProfessorSection, pick } from '../../utils/content.js'
 import ScrollHint from './ScrollHint.vue'
+import ProfessorName from './ProfessorName.vue'
+import HeroTeam from './HeroTeam.vue'
 
-const { t, locale } = useI18n()
-const setting = (key) => getSetting(key, locale.value)
+const { locale } = useI18n()
+const base = import.meta.env.BASE_URL
 
-// 另一種語言：大標題用目前語言，副標用另一種
-const otherLang = computed(() => (locale.value === 'zh' ? 'en' : 'zh'))
+// 照片的 alt：中英文姓名（姓名本身由 ProfessorName.vue 顯示）
+const nameRow = getProfessorRow('name')
+const fullName = [nameRow?.text_zh, nameRow?.text_en].filter(Boolean).join(' ')
 
-// 主持人：中文「姓名 職稱」在上、英文「Prof. 姓名」在下，不隨語言切換；沒有英文名就只顯示中文
-const piName = getProfessorRow('name')
-const piZh = [piName?.text_zh, getProfessorRow('title')?.text_zh].filter(Boolean).join(' ')
+// 標語：professor 基本資料的 tagline（選填，沒有這一列或空白時不顯示）
+const taglineRow = getProfessorRow('tagline')
+
+// 標語在「，」或「, 」之後切成幾段，每段不換行：放不下時只會在逗號後面換行
+// 半形逗號切開的地方，畫面上要補回原本的空格
+const taglineParts = computed(() => {
+  const text = pick(taglineRow, 'text', locale.value)
+  if (!text) return []
+  return text.split(/(?<=，)|(?<=,)\s+/).filter(Boolean)
+    .map((part, index, parts) => ({ text: part, space: index > 0 && parts[index - 1].endsWith(',') }))
+})
+// 多個職稱（roles，例如「教授｜研究中心主任」）：title 已經在姓名行，只有試算表填了 roles 才另外列出
+const roles = computed(() =>
+  getProfessor('roles', locale.value).split(/[｜|]/).map((part) => part.trim()).filter(Boolean),
+)
+
+// 簡介：放在標語下方（較小的字）；試算表 professor「簡介」可以有好幾段
+const bio = computed(() => getProfessorSection('簡介', locale.value))
+const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
 </script>
 
 <template>
-  <section class="hero">
+  <section class="hero full-screen">
     <div class="container hero-inner">
+      <!-- 左欄：照片在上、職稱＋姓名在下 -->
       <div class="hero-main">
-        <h1 class="hero-title">{{ setting('lab_name') }}</h1>
-        <p class="hero-sub">{{ getSetting('lab_name', otherLang) }}</p>
-        <div class="hero-buttons hero-fade">
-          <RouterLink :to="{ hash: '#research' }" class="btn btn-primary">
-            {{ t('home.exploreResearch') }} <span aria-hidden="true">→</span>
-          </RouterLink>
-          <RouterLink :to="{ hash: '#news' }" class="btn btn-ghost">
-            {{ t('home.latestNews') }}
-          </RouterLink>
+        <div class="hero-photo-col hero-fade">
+          <img v-if="photo" :src="`${base}images/professor/${photo}`" :alt="fullName" class="hero-photo" />
+          <div v-else class="hero-photo hero-photo-empty" aria-hidden="true"></div>
+        </div>
+        <!-- 電腦版收合時，這裡的姓名由完整介紹標題那一份接手（見 HomeView.vue 的 updateName），本身改為透明 -->
+        <div class="hero-head">
+          <ProfessorName tag="h1" />
+        </div>
+        <!-- 職稱：外層 overflow: hidden 用來藏起每行最前面的分隔線（見下方樣式） -->
+        <div v-if="roles.length" class="hero-roles hero-fade">
+          <ul class="roles-list">
+            <li v-for="role in roles" :key="role">{{ role }}</li>
+          </ul>
         </div>
       </div>
 
-      <dl class="facts hero-fade">
-        <div>
-          <dt>{{ t('home.pi') }}</dt>
-          <dd>
-            <span class="pi-name">{{ piZh }}</span>
-            <span v-if="piName?.text_en" class="pi-name-en">{{ t('common.profName', { name: piName.text_en }) }}</span>
-          </dd>
-        </div>
-        <div v-if="setting('address')">
-          <dt>{{ t('home.location') }}</dt>
-          <dd>
-            <span class="address">{{ setting('address') }}</span>
-            <a v-if="setting('map_url')" :href="setting('map_url')" target="_blank" rel="noopener" class="map-link">
-              {{ t('common.openMap') }}
-            </a>
-          </dd>
-        </div>
-      </dl>
+      <!-- 右欄：標語＋簡介＋研究團隊（教授帶領的學生，接在教授自己的介紹下面） -->
+      <div class="hero-intro hero-fade">
+        <p v-if="taglineParts.length" class="hero-tagline">
+          <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
+        </p>
+        <p v-for="(item, index) in bio" :key="index" class="hero-bio">{{ item.text }}</p>
+        <HeroTeam />
+      </div>
     </div>
-    <ScrollHint to="#research" />
+    <!-- 包一層 hero-fade：收合時跟著淡出並設為 hidden，鍵盤不會停在被蓋住的箭頭上 -->
+    <div class="hero-fade">
+      <ScrollHint to="#profile" />
+    </div>
   </section>
 </template>
 
 <style scoped>
 .hero { background: var(--color-bg-soft); border-bottom: 1px solid var(--color-rule); }
+
+/* 兩欄：左欄照片＋姓名是主角（依內容寬度，照片與姓名都比右欄的字大）、右欄標語＋簡介是輔助（限制寬度），上下置中 */
 .hero-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 340px);   /* 右欄只放主持人與地點，寬度固定範圍，讓標題有更多空間 */
-  gap: 56px;
-  align-items: end;
-  padding-top: 72px;
-  padding-bottom: 64px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(72px * var(--home-scale));
+  align-items: center;
+  padding-top: calc(56px * var(--home-scale));
+  padding-bottom: calc(56px * var(--home-scale));
 }
-.hero-main { container-type: inline-size; }   /* 讓標題可以用 cqi（左欄寬度的百分比）設定字級 */
-.hero-title { font-size: calc(clamp(2rem, 4.2vw, 3.2rem) * var(--home-scale)); line-height: 1.15; text-wrap: pretty; }
-/* 英文名較長：720px 以上依左欄寬度縮小字級，盡量排成一行
-   5.1cqi 約可讓目前的英文全名剛好一行；名稱變長時會自然換行，不會超出版面 */
-@media (min-width: 721px) {
-  .hero-title:lang(en) { font-size: min(calc(3.2rem * var(--home-scale)), 5.1cqi); }
-}
-.hero-sub { margin: 10px 0 18px; font-family: var(--font-display); font-style: italic; font-size: calc(clamp(1.05rem, 2vw, 1.3rem) * var(--home-scale)); color: var(--color-blue); }
-.hero-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 
-/* 右欄：左側細分隔線，主持人與地點上下排列 */
-.facts { display: grid; gap: 28px; margin: 0; padding-left: 32px; border-left: 1px solid var(--color-rule); }
-.facts dt {
-  margin-bottom: 8px;
-  font-size: calc(0.75rem * var(--home-scale));
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+/* 照片：直式 4:5，放在姓名上方
+   寬度取 300px 和「畫面高度扣掉導覽列的 42%」較小者，矮螢幕時照片＋姓名仍放得進一個畫面 */
+.hero-photo-col {
+  width: min(calc(300px * var(--home-scale)), calc((100vh - var(--nav-height)) * 0.42));
+  margin-bottom: calc(28px * var(--home-scale));
+}
+.hero-photo { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
+.hero-photo-empty { background: var(--color-blue-soft); border: 1px solid var(--color-rule); }
+
+/* 姓名寬度依內容（收合動畫量測姓名的大小時要用） */
+.hero-head { width: fit-content; }
+
+/* 右欄：左邊一條細線和姓名欄分開 */
+.hero-intro { max-width: 34em; padding-left: calc(40px * var(--home-scale)); border-left: 1px solid var(--color-rule); }
+
+/* 標語：右欄的標題，比姓名小 */
+.hero-tagline {
+  font-family: var(--font-hero);
+  font-size: calc(clamp(1.3rem, 2vw, 1.75rem) * var(--home-scale));
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-navy);
+  text-wrap: pretty;   /* 單一段比畫面還寬、只好在段內換行時，避免最後一個字單獨一行 */
+}
+/* 每段是 inline-block：整句放得下就是一行，放不下時先在逗號後面換行，不會在句子中間斷開
+   手機版不加 nowrap：某一段比畫面還寬時才在段內換行，不會撐出橫向捲動 */
+.tagline-part { display: inline-block; }
+/* 721px 以上每段不換行 */
+@media (min-width: 721px) {
+  .tagline-part { white-space: nowrap; }
+}
+
+/* 簡介：標語下方的較小字 */
+.hero-bio {
+  max-width: 34em;
+  margin-top: calc(24px * var(--home-scale));
+  font-size: calc(0.98rem * var(--home-scale));
+  line-height: 1.85;
   color: var(--color-text-muted);
 }
-.facts dd { display: flex; flex-direction: column; gap: 2px; margin: 0; line-height: 1.5; }
-.pi-name { font-family: var(--font-display); font-size: calc(1.35rem * var(--home-scale)); color: var(--color-navy); }
-.pi-name-en { font-family: var(--font-display); font-style: italic; font-size: calc(1rem * var(--home-scale)); color: var(--color-text-muted); }
-.address { font-size: calc(1rem * var(--home-scale)); }
-.map-link { align-self: flex-start; margin-top: 4px; font-size: calc(0.85rem * var(--home-scale)); }
+.hero-bio + .hero-bio { margin-top: 12px; }
+.hero-bio:first-child { margin-top: 0; }   /* 沒有標語時 */
+.hero-tagline + .hero-bio { margin-top: calc(28px * var(--home-scale)); }
+
+/* 職稱（只有試算表填了 roles 才顯示）：黑體，項目之間細直線
+   每項的直線畫在左邊，再把整串往左移「直線＋左內距」並由外層裁掉，
+   所以每一行最前面的直線都看不到，行尾也不會多一條 */
+.hero-roles { margin-top: calc(20px * var(--home-scale)); overflow: hidden; }
+/* 左欄寬度依內容（auto）：職稱可以把左欄撐得比照片寬一點，中文職稱才排得成一行；
+   但最多 360px，英文職稱很長時才不會把右欄擠出畫面（放不下時在職稱之間換行） */
+.hero-roles { width: max-content; max-width: calc(360px * var(--home-scale)); }
+.roles-list {
+  --role-pad: calc(14px * var(--home-scale));
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  margin: 0 0 0 calc(-1 * (var(--role-pad) + 1px));
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sans);
+  font-size: calc(0.95rem * var(--home-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-navy);
+}
+.roles-list li { padding: 0 var(--role-pad); border-left: 1px solid var(--color-rule); }
 
 /* 電腦版收合效果：--progress 由 HomeView 提供（0 = 整頁，1 = 收合完成）
    只用 transform 與 opacity，捲動時不會觸發重排 */
 @media (min-width: 961px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-  /* Hero 黏在導覽列下方不動，研究領域從下方蓋上來，看起來就像 Hero 在縮短 */
-  .hero {
+  /* Hero 黏在導覽列下方不動，完整介紹從下方蓋上來，看起來就像 Hero 在縮短 */
+  /* 寫成 .hero.full-screen 讓權重高於 base.css 的 .home-page .full-screen（position: relative） */
+  .hero.full-screen {
     position: sticky;
     top: var(--nav-height);
-    scroll-snap-align: none;   /* 停靠點改由外層舞台負責 */
-    border-bottom: 0;          /* 分隔線改由研究領域上緣提供，避免兩條線疊在一起 */
-  }
-  .hero-inner { align-items: center; }
-
-  /* 名稱區：往上移到上方 1/3 的中央，並縮小到 60%
-     往上移的距離 = 畫面高度的 1/3，再補回按鈕淡出後留下的空間（約 20px） */
-  .hero-main {
-    transform-origin: left center;
-    transform:
-      translateY(calc(var(--progress) * (20px - (100vh - var(--nav-height)) / 3)))
-      scale(calc(1 - 0.4 * var(--progress)));
+    border-bottom: 0;          /* 分隔線改由完整介紹上緣提供，避免兩條線疊在一起 */
   }
 
-  /* 按鈕與右欄資訊：在前 40% 的進度內淡出 */
+  /* 職稱＋姓名：收合時由完整介紹標題那一份（疊在這裡、一樣大）接手，一路縮小、移到完整介紹的標題位置
+     （HomeView.vue 的 updateName）；接手後這裡的姓名改為透明，但保留在原位與無障礙樹裡（h1） */
+  .home-stage[data-name-fly] .hero-head { opacity: 0; }
+
+  /* 照片、標語、簡介、職稱列、往下箭頭：在前 40% 的進度內淡出 */
   .hero-fade { opacity: max(0, 1 - 2.5 * var(--progress)); }
-  .facts { transform: translateY(calc(var(--progress) * -24px)); }
+  .hero-photo-col { transform: translateY(calc(var(--progress) * -24px)); }
 
-  /* 淡出後設為 hidden，滑鼠點不到、鍵盤 Tab 也不會停在看不見的按鈕上 */
+  /* 淡出後設為 hidden，滑鼠點不到、鍵盤 Tab 也不會停在看不見的元素上
+     40% = 收合距離（畫面高度扣掉導覽列的 2/3）的 40% */
   @supports (animation-timeline: view()) {
     .hero-fade {
       animation: hero-hide linear both;
       animation-timeline: --stage;
-      animation-range: contain 0% contain 40%;
+      animation-range: contain 0% contain calc((100vh - var(--nav-height)) * 2 / 3 * 0.4);
     }
   }
   .home-stage[data-collapsed] .hero-fade { visibility: hidden; }  /* JS 備援 */
@@ -128,23 +185,17 @@ const piZh = [piName?.text_zh, getProfessorRow('title')?.text_zh].filter(Boolean
   to { visibility: hidden; }
 }
 
-/* 960px 以下：單欄，右欄移到下方 */
+/* 960px 以下：欄距縮小 */
 @media (max-width: 960px) {
-  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-  /* 主持人與地點左右並排，上方細分隔線 */
-  .facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 40px;
-    padding-left: 0;
-    padding-top: 24px;
-    border-left: 0;
-    border-top: 1px solid var(--color-rule);
-  }
+  .hero-inner { gap: 40px; }
+  .hero-intro { padding-left: 28px; }
 }
 
-/* 720px 以下：主持人與地點改回上下排列 */
+/* 720px 以下：上下排列，依序為照片、姓名、標語、簡介 */
 @media (max-width: 720px) {
-  .hero-inner { padding-top: 48px; padding-bottom: 48px; gap: 32px; }
-  .facts { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 40px; padding-bottom: 48px; }
+  .hero-photo-col { width: min(200px, 50vw); margin-bottom: 20px; }
+  .hero-intro { padding-left: 0; border-left: 0; }
+  .hero-roles { max-width: 100%; }   /* 單欄時最寬到畫面寬，不撐出橫向捲動 */
 }
 </style>
