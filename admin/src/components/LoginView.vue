@@ -2,15 +2,7 @@
 // 登入頁：還沒登入時只看得到這一頁
 import { onMounted, ref } from 'vue'
 import { loadGoogle, login } from '../google/auth.js'
-import { messageOf } from '../lib/errors.js'
-
-// 登入失敗時的說明（LoginError 的 kind → 文字）；Google 的程式載不進來用一般的連線錯誤
-const MESSAGES = {
-  closed: '登入視窗已關閉，請再按一次登入',
-  blocked: '瀏覽器擋住了登入視窗，請允許這個網站的彈出式視窗',
-  scopes: '兩個權限都要勾選，後台才能存檔',
-  network: messageOf('network'),
-}
+import { loginMessageOf } from '../lib/errors.js'
 
 const ready = ref(false)      // Google 的登入程式載入好了才能按（按下時要立刻開視窗）
 const busy = ref(false)
@@ -20,7 +12,7 @@ function prepare() {
   message.value = ''
   loadGoogle()
     .then(() => { ready.value = true })
-    .catch(() => { message.value = MESSAGES.network })
+    .catch(() => { message.value = loginMessageOf('network') })
 }
 
 onMounted(prepare)
@@ -32,7 +24,7 @@ function onClick() {
   busy.value = true
   // login() 必須在點擊裡同步呼叫，前面不能有 await
   login()
-    .catch((error) => { message.value = MESSAGES[error.kind] ?? MESSAGES.network })
+    .catch((error) => { message.value = loginMessageOf(error.kind) })
     .finally(() => { busy.value = false })
 }
 </script>

@@ -31,3 +31,14 @@ export class GoogleError extends Error {
     this.detail = detail   // Google 原本的回應，除錯用，不顯示在畫面上
   }
 }
+
+// 登入失敗的說明（auth.js 的 LoginError 的 kind）：登入頁與「登入已過期」的視窗共用
+const LOGIN_MESSAGES = {
+  closed: '登入視窗已關閉，請再按一次登入',
+  blocked: '瀏覽器擋住了登入視窗，請允許這個網站的彈出式視窗',
+  scopes: '兩個權限都要勾選，後台才能存檔',
+  network: MESSAGES.network,
+}
+export function loginMessageOf(kind) {
+  return LOGIN_MESSAGES[kind] ?? LOGIN_MESSAGES.network
+}

@@ -9,7 +9,10 @@ const TIMEOUT = 20000   // 20 秒沒有回應就當成連不上
 
 async function request(url, options = {}) {
   const token = getToken()
-  if (!token) throw new GoogleError('expired')
+  if (!token) {
+    markExpired()   // 畫面顯示「登入已過期」與登入按鈕
+    throw new GoogleError('expired')
+  }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT)
   let response
