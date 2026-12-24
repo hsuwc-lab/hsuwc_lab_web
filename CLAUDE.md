@@ -88,7 +88,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 
 ```
 src/
-├── components/   可重複使用的 UI 元件（LogoMark、NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、QrDialog、CopyButton、MapButton、ThemeToggle、RichText…）
+├── components/   可重複使用的 UI 元件（LogoMark、NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、QrDialog、CopyButton、MapButton、ThemeToggle、RichText、CapybaraTyping…）
 │   ├── home/     首頁各區塊（HomeHero、HeroTeam、HomeProfile、HomeHonors、HomeGuide、ScrollHint、ProfessorName）
 │   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、代表著作（FeaturedPublications）、篩選列（ResearchFilters）、左欄篩選（CollabFilter）、研究領域介紹橫幅（ResearchAreaBanner）、合作主題標籤（CollabTags）
 ├── layouts/      MainLayout（導覽列＋Footer）
@@ -503,10 +503,11 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 大學部專題的介紹、獲獎與歷屆題目，路由 `/:lang/undergrad`（`UndergradView.vue`）。
 
 - 標題帶：小標籤 Undergraduate、標題「大學部專題研究」／「Undergraduate Research」（瀏覽器分頁標題同）；說明取自 settings `undergrad_intro`，保留儲存格內的換行，空白時不顯示
-- 區塊順序：加入專題 → 專題獲獎 → 歷屆專題
+- 區塊順序：專題獲獎 → 加入專題 → 歷屆專題
 - **加入專題**（section id 為 `join`）：標題「加入專題」／「Join a Project」（介面文字 `undergrad.join`，樣式同本頁其他區塊標題）；內容**全部來自 settings `undergrad_text`**，程式裡不寫任何內容、不放預設或示範文字；用共用元件 `RichText.vue` 顯示（格式見「全站功能：多行說明文字」）
   - 目前語言空白時顯示另一語言；兩個都空白或只有空白字元時，整個區塊（含標題）不顯示（`content.js` 的 `getSettingText`）
-  - 區塊內不放 Email（標題帶右下角已經有）；不用卡片、圖示、底色
+  - 區塊內不放 Email（標題帶右下角已經有）；不用圖示
+  - 外觀：為了和上下兩個白底清單（獲獎、歷屆專題）區隔，整個區塊包成面板：淺藍灰底（`--color-bg-soft`）、上緣 3px 深藍粗線（`--color-navy`）、下方兩角小圓角，只在內容寬度內、不做滿版；內距 36px 40px（720px 以下 28px 20px）。`RichText` 本身不帶底色，面板樣式寫在 `UndergradView.vue`
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
 - **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
@@ -515,11 +516,11 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 ### 研究團隊：成員
 
 - 標題帶的說明取自 settings `people_intro`（保留儲存格內的換行，最多 2 行，空白時不顯示）；成員與學位論文兩頁共用同一段，兩頁的標題帶才一致
-- 標題帶和學位論文頁相同（小標籤、標題、子選單，右下角分享列與 Email），不另外放連結；「想加入實驗室？」只在頁面最下方（首頁研究團隊的「Join us」那一格連到 `#join`）
+- 標題帶和學位論文頁相同（小標籤、標題、子選單，右下角分享列與 Email），不另外放連結；「想加入實驗室？」在現任成員與歷屆畢業生之間（首頁研究團隊的「Join us」那一格連到 `#join`）
 - **現任成員**：依學籍身分分組（博士生、碩士生、交換生、專題生），每人顯示照片、中英文姓名、學籍身分
 - **歷屆畢業生**：只列 `degree` 為 `phd` 或 `ms` 的校友；依 `class_of` 由新到舊分組，身分顯示為「115 級校友」／「Alumni, Class of 2026」；**每屆一列**，每位校友一張直式小卡片：圓形頭像、中英文姓名、學位（**不顯示論文題目**，題目統一放在學位論文頁）；一屆人數放不下時可左右拖拉（共用元件 `ScrollRow`）
 - 每屆標題右側有「學位論文 →」文字連結（輔助藍，同 View All），連到 `/:lang/people/theses#class-{class_of}`；只有該屆至少有一篇學位論文（條件見下一節）時才顯示
-- **想加入實驗室？**：頁面最下方，見「全站功能」
+- **想加入實驗室？**：現任成員與歷屆畢業生之間，見「全站功能」
 
 ### 研究團隊：學位論文
 
@@ -557,7 +558,12 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 加入實驗室（Join us）
 
-- 研究團隊頁最下方設「想加入實驗室？」區塊，元素 id 為 `join`
+- 研究團隊頁在「現任成員」與「歷屆畢業生」之間設「想加入實驗室？」區塊，元素 id 為 `join`
+- 外觀和專題研究頁「加入專題」相同：淺藍灰底（`--color-bg-soft`）、上緣 3px 深藍粗線、下方兩角小圓角、只在內容寬度內；靠左，標題同本頁區塊標題，說明最寬約 40em，Email 在說明下方
+- 面板右側放水豚剪影（`CapybaraTyping.vue`）：水豚背影坐在筆電前打字，頭和身體的輪廓取自預設頭像 `src/assets/default-avatar.svg`（同一隻水豚），兩隻前腳另外畫（一筆畫的平滑輪廓，手肘一小撮毛、腳掌三個趾頭），從肩膀伸到身體外側、落在鍵盤的按鍵上；inline SVG、`aria-hidden`，顏色全用 CSS 變數（剪影 `--color-navy`、筆電 `--color-bg`＋深藍細框、按鍵 `--color-rule`、程式碼 `--color-blue`、橘子 `--color-orange`）。絕對定位貼齊面板右、下緣，螢幕滿版到面板右緣、超出的部分裁掉；寬 `clamp(200px, 26%, 300px)`，文字欄讓出這個寬度；720px 以下不顯示
+  - **平常就一直在動**（不必 hover）：鬍鬚像被微風吹過一樣彎曲擺動（用 SVG `<animate>` 在「直的、往一邊彎、往另一邊彎」三個形狀間變換：每個點依離根部的距離繞根部轉不同角度，根部 0、尖端 ±7 度，整根連續彎曲、沒有接縫；四組週期不同。`<animate>` 不受 CSS media query 控制，減少動態效果時由程式 `pauseAnimations()` 停在鬍鬚是直的那一刻）；耳朵大部分時間不動，每 2～4 秒像動物一樣快速抖一下（約 0.45 秒，右耳每 2.6 秒、左耳每 3.7 秒，週期錯開不會同時抖）。鬍鬚與耳朵是從頭像輪廓拆出來的獨立形狀，和身體一起包在 `.capybara-figure` 裡，打字時的呼吸起伏套在整組上
+  - **每次進到畫面**都揮一次手，暗示使用者牠會動（捲進畫面六成可見時，`IntersectionObserver`；離開再捲回來會再揮；從別的分頁或視窗切回來、牠正在畫面上時也揮）：右前肢以手肘為支點稍微抬起、輕輕擺兩下再放回鍵盤（只旋轉、不位移，和身體的連接點不動）；開啟「減少動態效果」時不揮
+  - 互動**只有水豚剪影本身**：滑鼠移到水豚（頭、身體、前腳）上，兩隻前腳照各自的時間表敲鍵盤（一輪 2.6 秒、節奏不規則、會換鍵、中間停下來想一下；手掌落下時，底下那顆按鍵同時亮成 `--color-blue-soft`＋`--color-blue` 框、往下壓一點；時間表寫在元件的 @keyframes 註解，手掌與按鍵要一起改）、肩膀隨呼吸微微起伏、螢幕那行字跟著敲鍵逐字長出來並出現游標，依序掉下三顆橘子（一顆落在頭上、兩顆各落在鍵盤兩側的一顆鍵上；照重力加速落下、著地稍微壓扁、彈兩下；每次著地底下那顆鍵都亮起、往下壓，最後被橘子壓住），接著螢幕出現像 VS Code 的錯誤提示（某一行淡紅底、紅色波浪底線、行尾一小段紅色訊息，`--color-error-soft`／`--color-error`；不放 × 圖示），出現後一直留著到滑鼠移開，移開就消失；面板本身完全不動、hover 面板不觸發。動畫只用 transform／opacity，開啟「減少動態效果」時不播動畫，只直接顯示打好的那行、橘子、被壓住的鍵與錯誤提示
 - 文字取自 settings `join_text`（中英文），下方顯示聯絡 Email（settings `email`）
 - 首頁「Join us? View Our Team!」連到 `/:lang/people#join`，進頁後自動捲到該區塊
 - `join_text` 空白時不顯示這個區塊
@@ -660,6 +666,9 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `--color-text` | `#1C2530` | 主要文字 |
 | `--color-text-muted` | `#566474` | 次要文字、日期 |
 | `--color-rule` | `#DCE3EB` | 分隔線、邊框 |
+| `--color-orange` | `#D98A3D` | 只用在研究團隊頁水豚插圖的橘子（`CapybaraTyping.vue`） |
+| `--color-error-soft` | `#F6E4E2` | 只用在水豚插圖螢幕上錯誤那一行的淡紅底 |
+| `--color-error` | `#B5524B` | 只用在水豚插圖的紅色波浪底線與錯誤訊息 |
 
 消息分類標籤（低飽和度，底色／文字色）：
 
@@ -717,6 +726,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 ### 圖片使用原則
 
 - 圖片只用於：教授照片、現任成員照片、專欄文中圖片
+- 例外：研究團隊頁「想加入實驗室？」面板的水豚剪影（`CapybaraTyping.vue`，維護者要求），是 inline SVG 裝飾，不是照片或圖庫圖
 - 消息、研究計畫、研究領域、專題研究不使用圖片
 - 沒有照片時顯示淺色佔位或預設頭像；任何區塊在圖片不足時都要保持完整
 

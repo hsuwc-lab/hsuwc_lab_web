@@ -162,6 +162,16 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 - `src/main.js` 用動態 `import()` 載入兩份字體 CSS，不要改成檔案開頭的靜態 import（約 116 KB，會拖慢第一次顯示）
 - 要加別的字重時，先確認真的需要：每個字重都會多出約百個子集檔案
 
+### 研究團隊頁的水豚插圖（CapybaraTyping.vue）
+
+「想加入實驗室？」面板右側的水豚背影打字插圖，規格見 CLAUDE.md「研究團隊：成員」與「全站功能：加入實驗室」。改它之前先知道：
+
+- 頭和身體的輪廓取自預設頭像 `src/assets/default-avatar.svg`；鬍鬚與耳朵是從輪廓拆出來的獨立形狀。三種鬍鬚形狀（直的、往兩邊彎）由同一條輪廓算出來，改鬍鬚要一起重算
+- 只用 tokens 的顏色；`--color-orange`、`--color-error-soft`、`--color-error` 只給這張插圖用
+- 打字的時間表寫在元件 `@keyframes` 前面的註解，手掌與按鍵的時間點要一起改；耳朵改週期時要一起改百分比
+- 動畫都要尊重「減少動態效果」：CSS 動畫寫在 `prefers-reduced-motion: no-preference` 裡；鬍鬚的 SVG `<animate>` 不受 CSS 控制，由程式 `pauseAnimations()` 暫停
+- 面板本身不能動，只有水豚會動；720px 以下不顯示
+
 ### 加介面文字
 
 `src/locales/zh.json` 與 `en.json` 要**同時**加同一個 key。

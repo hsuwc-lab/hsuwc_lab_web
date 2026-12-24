@@ -8,6 +8,9 @@
   --color-navy: #1E3550;        /* 標題、主要按鈕、Footer 背景 */
   --color-blue: #2D6497;        /* 連結、小標籤、底線、副標 */
   --color-blue-soft: #E7EFF7;   /* hover 底色、頭像與照片佔位底色 */
+  --color-orange: #D98A3D;      /* 研究團隊頁水豚插圖的橘子（只用在 CapybaraTyping.vue） */
+  --color-error-soft: #F6E4E2;  /* 研究團隊頁水豚插圖螢幕上錯誤那一行的淡紅底（只用在 CapybaraTyping.vue） */
+  --color-error: #B5524B;       /* 同上，紅色波浪底線與錯誤訊息 */
 
   /* 色彩：文字與線條 */
   --color-text: #1C2530;        /* 主要文字 */
@@ -60,6 +63,9 @@
   --color-navy: #DCE6F2;        /* 深色模式下改當「最深的文字色」，即淺色 */
   --color-blue: #8DB7E0;
   --color-blue-soft: #22303F;
+  --color-orange: #D9A066;
+  --color-error-soft: #3A2628;
+  --color-error: #E0918A;
   --color-text: #D5DDE6;
   --color-text-muted: #95A3B3;
   --color-rule: #2C3A4A;
