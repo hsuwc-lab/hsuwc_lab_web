@@ -50,18 +50,18 @@
     "value_en": ""
   },
   {
+    "key": "home_stats",
+    "value_zh": "",
+    "value_en": ""
+  },
+  {
     "key": "collab_intro",
-    "value_zh": "歡迎與我們合作。\n第二行說明。",
-    "value_en": "We welcome collaboration.\nSecond line."
+    "value_zh": "",
+    "value_en": ""
   },
   {
     "key": "collab_open_text",
-    "value_zh": "找不到你的領域嗎？\n歡迎來信聊聊。",
-    "value_en": "Don't see your field?\nWrite to us."
-  },
-  {
-    "key": "home_stats",
-    "value_zh": "pubs,projects,student_awards,student_journals",
+    "value_zh": "",
     "value_en": ""
   },
   {
