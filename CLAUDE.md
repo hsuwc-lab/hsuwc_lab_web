@@ -14,22 +14,15 @@
 
 ## 改版進度（以教授為主）
 
-網站正在改版，方向是以教授為主，分三段在 `feat/redesign` 分支進行，完成前不合併回 main：
+以教授為主的改版分三段完成，已合併回 main 並上線（改版前的舊版留有 tag `before-redesign`）：
 
 | 階段 | 內容 | 狀態 |
 | --- | --- | --- |
-| 2A | 導覽列重排與頁面搬家：研究計畫＋研究著作合併為研究成果頁（`/:lang/research`）、專欄搬到 `/:lang/column`、舊網址轉址 | 已完成 |
-| 2B | 首頁改為教授頁：教授 Hero、完整介紹、成就與榮譽、訪客導覽；`/:lang/professor` 轉址到首頁 | 已完成 |
-| 2C | 研究成果頁的合作主題篩選與分享（分享列、QR code、`/collaborate`） | **已完成（目前在這裡）** |
+| 2A | 導覽列重排與頁面搬家：研究計畫＋研究著作合併為研究成果頁（`/:lang/research`）、專欄搬到 `/:lang/column`、舊網址轉址 | 已上線 |
+| 2B | 首頁改為教授頁：教授 Hero、完整介紹、成就與榮譽、訪客導覽；`/:lang/professor` 轉址到首頁 | 已上線 |
+| 2C | 研究成果頁的合作主題篩選與分享（分享列、QR code、`/collaborate`） | 已上線 |
 
-本文件描述的是 2C 完成後的狀態。
-
-**`feat/redesign` 的 `src/data/` 有一部分是測試資料**（維護者同意先 commit，方便看版面、照著改）。目前的狀態：
-
-- 和 main 相同（試算表同步來的資料）：`professor.json`（含正式標語 `tagline`）、`settings.json`、`meta.json`，以及 `members`、`research`、`columns`、`undergrad_projects`
-- 仍是測試資料：`news.json`（獲獎）、`publications.json`（含代表著作、合作主題）、`projects.json`（含合作主題）、`collab_fields.json`
-
-這是「不要手動編輯 `src/data/`」的暫時例外；試算表填好真實資料、跑過同步後就會被覆蓋，合併回 main 前要確認已換成真實資料。
+本文件描述的是上線後的狀態。`src/data/` 全部是試算表同步來的真實資料，一律不要手動編輯（`undergrad_projects.json`、`collab_fields.json` 預先放的 `[]` 見「同步腳本的規則」）。
 
 ## 給 AI 助理的工作方式
 
@@ -101,7 +94,7 @@ src/
 └── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js、多行說明解析 richText.js）
 public/images/    同步下載的照片（members/、professor/、columns/）
 public/            網站圖示 favicon.svg、favicon-48.png、apple-touch-icon.png（180×180）與分享預覽圖 og-image.png（1200×630），都由 Logo 製作
-scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、sitemap.xml
+scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id，schema.js 放欄位白名單）
 .github/workflows/deploy.yml  同步＋建置＋部署
 docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference/（視覺參考稿）
@@ -123,7 +116,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - `push` 到 main：只建置與部署，**不同步**
 - `schedule`（cron `17 19 * * *`，UTC 19:17＝台灣 3:17）與 `workflow_dispatch`（手動 Run workflow）：同步 → 有變更才 commit → 建置 → 部署
 - 金鑰：GitHub Secret `GOOGLE_SERVICE_ACCOUNT_KEY`，執行時寫到 `secrets/service-account.json`（已在 `.gitignore`）
-- `npm run build` 的 `scripts/static-pages.js` 從原本的 `dist/index.html` 複製出 `404.html`（SPA fallback）與 `collaborate.html`（讓 `/collaborate` 短網址回 200，加 `noindex`，見「研究成果」；**不可移除**）；deploy.yml 不再另外 `cp`
+- `npm run build` 的 `scripts/static-pages.js` 從原本的 `dist/index.html` 複製出 `404.html`（SPA fallback）、`collaborate.html`（讓 `/collaborate` 短網址回 200，加 `noindex`，見「研究成果」；**不可移除**）與 `intro.html`（讓直接開啟或重新整理 `/intro` 時回 200，加 `noindex`、不列入 sitemap）；deploy.yml 不再另外 `cp`
 - `concurrency.cancel-in-progress: false`：不中途取消同步
 - 公開 repo 連續 60 天沒有活動，GitHub 會停用定時 workflow；到 Actions 按「Enable workflow」恢復
 
@@ -183,6 +176,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **只在第一次造訪 `/` 時自動顯示**（以 localStorage 記錄；讀寫包 try/catch，失敗時當作已看過，不要卡住使用者）
 - 從外部連結直接進入內頁時不經過 Intro
 - **導覽列與 Footer 的品牌區點擊都會回到 `/intro`**，讓使用者隨時能再看到 Intro
+- 建置時產生 `intro.html`（noindex），直接開啟或重新整理 `/intro` 時 GitHub Pages 回 200 而不是 404
 
 ## 首頁規格
 
@@ -384,7 +378,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **Email 與分享列在標題帶右下角**（`PageHeader` 的 `share`）：除了首頁與消息與獲獎，所有內頁都有——研究成果、教授專欄、專欄文章、專題研究、成員、學位論文、研究計畫詳情
   - 右下角兩行，整塊靠右、兩行左邊切齊：上一行分享列「分享｜複製連結、LINE、Facebook、QR code」（`ShareBar.vue`，白底細框的圓角小按鈕）；下一行「Email：{settings email}」＋複製圖示（email 空白時不顯示）。有子選單的頁面（研究成果、成員／學位論文）放在子選單右上方，子選單在左
   - **分享的一律是目前的網址**：網站完整路徑＋目前路徑＋結尾 `/`＋查詢參數（含語言與篩選條件，不含 hash），例如 `https://hsuwc-lab.github.io/hsuwc_lab_web/zh/research/?tab=pubs&area=hci`。結尾加 `/` 是因為 GitHub Pages 實際提供的就是這個網址（見「分頁標題與分享預覽」），對方打開不用再轉一次。每頁規則相同，不要在個別頁面另外放分享列
-  - **721px 以上標題帶固定高度**（`--page-header-height: 366px`，以內容最多的研究成果頁為準，實測需要 362px），每頁一樣高；內容在上、子選單貼底；**分享列每頁都在同一個高度**（底部距標題帶下緣 40px，有子選單的頁面也一樣，不和子選單貼齊底部）。說明最多顯示 2 行、標題最多 2 行，超過的截掉，所以**試算表的頁面說明（`collab_intro`、`column_intro`、`undergrad_intro`、`people_intro`）請保持在 2 行內**：手機也只顯示 2 行（一行約中文 18～21 字），建議中文 36 字、英文 12 個單字以內（README「頁面說明的字數」）。內頁內容增加時要重新量高度
+  - **721px 以上標題帶固定高度**（`--page-header-height: 366px`，以內容最多的研究成果頁為準，實測需要 362px），每頁一樣高；內容在上、子選單貼底；**分享列每頁都在同一個高度**（底部距標題帶下緣 40px，有子選單的頁面也一樣，不和子選單貼齊底部）。說明最多顯示 2 行、標題最多 2 行，超過的截掉；**例外：計畫詳情與專欄文章**（`PageHeader` 的 `grow-title`）標題是資料、長度不定，標題不限行數，標題帶至少同樣高、標題長時往下長，分享列仍在右下角。所以**試算表的頁面說明（`collab_intro`、`column_intro`、`undergrad_intro`、`people_intro`）請保持在 2 行內**：手機也只顯示 2 行（一行約中文 18～21 字），建議中文 36 字、英文 12 個單字以內（README「頁面說明的字數」）。內頁內容增加時要重新量高度
   - 720px 以下高度依內容：分享列與 Email 接在內容下方、子選單上方，靠左
 - **白色內容區**：深色文字、淺灰分隔線
 - 導覽列與 Footer 同首頁
@@ -605,8 +599,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 每頁的 `<head>`：該語言的 `<html lang>` 與 `<title>`（同上面的分頁標題規則）；`meta description`（首頁用 professor `tagline`，沒有時用簡介第一段；計畫與專欄用摘要；其他頁用 `locales` 的 `meta.*`；去掉換行，所有值都做 HTML 跳脫）；canonical；zh／en 互相對應的 hreflang（`x-default` 指向 zh）；og:title、og:description、og:url、og:type（專欄文章為 article，其他 website）、og:site_name、og:locale。`public/og-image.png` 存在時才加 og:image（完整網址；404.html、collaborate.html 也由 `static-pages.js` 補上）
   - canonical、og:url、sitemap 都用完整網址並以 `/` 結尾（`https://hsuwc-lab.github.io/hsuwc_lab_web/zh/news/`），和 GitHub Pages 實際提供的網址一致；網域寫在 `static-pages.js` 的 `SITE_URL`
   - 另外產生 `dist/sitemap.xml`（以上網址＋中英文對應）。**不產生 robots.txt**：專案網站在子路徑，搜尋引擎只讀網域根目錄的 robots.txt
-  - 根目錄 `/`（依語言轉址的入口）換成以中文首頁為準的描述與 og，不加 canonical；`404.html`、`collaborate.html` 從原本的 `index.html` 複製（通用的描述與 og），`collaborate.html` 加 `noindex`
-- 原始的 `index.html` 有一組通用的 description 與 og（404.html、collaborate.html 用），以及網站圖示：`favicon.svg`（新瀏覽器）、`favicon-48.png`（不支援 SVG 圖示的瀏覽器）、`apple-touch-icon.png`（iPhone 加入主畫面）
+  - 根目錄 `/`（依語言轉址的入口）換成以中文首頁為準的描述與 og，不加 canonical；`404.html`、`collaborate.html`、`intro.html` 從原本的 `index.html` 複製（通用的描述與 og），`collaborate.html`、`intro.html` 加 `noindex`、不列入 sitemap
+- 原始的 `index.html` 有一組通用的 description 與 og（404.html、collaborate.html、intro.html 用），以及網站圖示：`favicon.svg`（新瀏覽器）、`favicon-48.png`（不支援 SVG 圖示的瀏覽器）、`apple-touch-icon.png`（iPhone 加入主畫面）
 
 ### 實驗室位置
 

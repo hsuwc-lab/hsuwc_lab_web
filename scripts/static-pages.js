@@ -184,14 +184,18 @@ function writePage(relPath, html) {
   writeFileSync(file, html)
 }
 
-// 404.html、collaborate.html 也要有分享圖（index.html 不知道網域，og:image 又要完整網址，所以在這裡補上）
+// 404.html、collaborate.html、intro.html 也要有分享圖（index.html 不知道網域，og:image 又要完整網址，所以在這裡補上）
 const builtHtml = readFileSync(join(DIST, 'index.html'), 'utf8')
 const baseHtml = hasOgImage ? builtHtml.replace(/<\/title>/i, () => `</title>\n    ${ogImageTag}`) : builtHtml
 
-// 1. SPA fallback 與 /collaborate：從原本的 index.html 複製（沒列在清單上的網址仍靠 404.html 由 Vue Router 接手）
+// 1. SPA fallback、/collaborate 與 /intro：從原本的 index.html 複製（沒列在清單上的網址仍靠 404.html 由 Vue Router 接手）
 //    /collaborate 已經印成 QR code，要有真的檔案才會回 200；它只是轉址到研究成果頁，加 noindex 不讓搜尋引擎收錄
 writePage('404.html', baseHtml)
-writePage('collaborate.html', baseHtml.replace(/<\/title>/i, () => '</title>\n    <meta name="robots" content="noindex" />'))
+const noindexHtml = baseHtml.replace(/<\/title>/i, () => '</title>\n    <meta name="robots" content="noindex" />')
+writePage('collaborate.html', noindexHtml)
+//    /intro（品牌入口，導覽列與 Footer 的品牌區都連到這裡）：直接開啟或重新整理時要回 200 而不是 404；
+//    它不是內容頁，加 noindex、不列入 sitemap
+writePage('intro.html', noindexHtml)
 
 // 2. 每個正式網址一份 <路徑>/index.html
 const pages = [...PAGES, ...detailPages()]
@@ -233,4 +237,4 @@ const sitemap = [
 ].join('\n')
 writeFileSync(join(DIST, 'sitemap.xml'), sitemap)
 
-console.log(`static-pages：產生 ${urls.length} 個頁面、404.html、collaborate.html、sitemap.xml`)
+console.log(`static-pages：產生 ${urls.length} 個頁面、404.html、collaborate.html、intro.html、sitemap.xml`)

@@ -49,7 +49,7 @@ const related = computed(() => {
 
 <template>
   <template v-if="column">
-    <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" share />
+    <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" share grow-title />
 
     <div class="container content article">
       <p class="article-meta">

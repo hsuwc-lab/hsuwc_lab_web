@@ -22,6 +22,8 @@ const props = defineProps({
   // 但 Vue Router 判斷時不看 query，分頁只差在 ?tab= 的頁面（研究成果）一定要給
   currentTab: { type: String, default: '' },
   share: { type: Boolean, default: false },      // 右下角放 Email 與分享列，並固定標題帶高度（見上方說明）
+  // 標題不限行數，標題帶至少和其他頁一樣高、標題長時往下長（計畫詳情、專欄文章：標題是資料，長度不定，不能截掉）
+  growTitle: { type: Boolean, default: false },
 })
 
 const { t, locale } = useI18n()
@@ -46,7 +48,7 @@ function tabAttrs(tab) {
 </script>
 
 <template>
-  <header class="page-header" :class="{ 'has-share': share }">
+  <header class="page-header" :class="{ 'has-share': share, 'grow-title': growTitle }">
     <div class="container header-inner">
       <nav v-if="crumbs.length" class="crumbs" aria-label="breadcrumb">
         <template v-for="(crumb, index) in crumbs" :key="index">
@@ -141,8 +143,11 @@ function tabAttrs(tab) {
     overflow: hidden;
   }
   .has-share .header-bottom { margin-top: auto; padding-top: 24px; }
-  /* 計畫、專欄標題很長時最多 2 行，固定高度才放得下 */
+  /* 其他頁的標題最多 2 行，固定高度才放得下 */
   .has-share .page-title { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* grow-title（計畫詳情、專欄文章）：標題不限行數；標題帶至少和其他頁一樣高，標題長時往下長，分享列仍在右下角 */
+  .grow-title .header-inner { height: auto; min-height: var(--page-header-height); overflow: visible; }
+  .grow-title .page-title { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
 }
 
 /* 720px 以下：高度依內容；Email 與分享列接在內容下方、子選單上方，靠左 */

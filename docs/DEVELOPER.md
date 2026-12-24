@@ -34,7 +34,7 @@ src/locales/     zh.json、en.json 介面文字
 src/styles/      tokens.css（顏色、字體）、base.css
 public/images/   同步下載的照片
 scripts/sync/    同步腳本（config.js 放試算表與資料夾 id）
-scripts/static-pages.js  建置後產生每個網址的 HTML、404.html、collaborate.html、sitemap.xml（npm run build 會跑）
+scripts/static-pages.js  建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml（npm run build 會跑）
 .github/workflows/deploy.yml  同步＋部署
 docs/templates/  試算表範本 CSV
 ```
@@ -92,7 +92,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`parseAreaQuery`、`getAreaSummary`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesSide`…），兩個分頁共用，不要在元件裡各寫一份
 - 所有篩選條件都在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）；網址有不認得的領域或主題 id 時，`ResearchView` 會自動整理掉
 - 左欄在 860px 以下收成按鈕（只有這一頁用 860px 斷點）
-- Email 與分享列放在內頁標題帶右下角：在頁面的 `<PageHeader … share>` 打開即可，分享網址由 `PageHeader` 依目前網址算（結尾加 /），不要在個別頁面另外放 `ShareBar`。打開 `share` 的標題帶在 721px 以上固定高度（`--page-header-height`），內容增加時要重新量（各頁、各寬度不能被截掉）
+- Email 與分享列放在內頁標題帶右下角：在頁面的 `<PageHeader … share>` 打開即可，分享網址由 `PageHeader` 依目前網址算（結尾加 /），不要在個別頁面另外放 `ShareBar`。打開 `share` 的標題帶在 721px 以上固定高度（`--page-header-height`），內容增加時要重新量（各頁、各寬度不能被截掉）。計畫詳情、專欄文章另外加 `grow-title`：標題不限行數，標題帶至少同樣高、標題長時往下長
 - 分享列是 `ShareBar.vue`；QR code 對話框是 `QrDialog.vue`（不要再各寫一份）；QR code 套件 `qrcode-generator`（版本固定）只在按下按鈕時動態 `import()`，不要改成靜態 import
 - **`/collaborate` 短網址不可移除或改名**：已經印成 QR code。路由在 `src/router/index.js`，建置時 `scripts/static-pages.js` 另外產生 `dist/collaborate.html`（加 noindex），讓 GitHub Pages 回 200 而不是 404
 - 測試時用暫時資料改 `src/data/`，測完 `git restore src/data` 還原，不要 commit
@@ -137,11 +137,11 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直接打開 `/zh/news` 會回 404 狀態碼（畫面靠 404.html 照樣顯示），搜尋引擎與 LINE、Facebook 的分享預覽就當成網頁不存在。
 
-- `npm run build` 在 `vite build` 之後跑 `node scripts/static-pages.js`：以 `dist/index.html` 為底，替每個正式網址寫一份 `<語言>/<路徑>/index.html`，只換 `<head>`（標題、描述、canonical、hreflang、og），另外產生 `404.html`、`collaborate.html`（noindex）、`sitemap.xml`
+- `npm run build` 在 `vite build` 之後跑 `node scripts/static-pages.js`：以 `dist/index.html` 為底，替每個正式網址寫一份 `<語言>/<路徑>/index.html`，只換 `<head>`（標題、描述、canonical、hreflang、og），另外產生 `404.html`、`collaborate.html`、`intro.html`（後兩個加 noindex、不列入 sitemap）、`sitemap.xml`
 - 只讀 `src/data` 與 `src/locales`，不連 Google、不需要金鑰、不用額外套件
 - 規則（標題格式、描述來源、網址結尾的 `/`）見 CLAUDE.md「分頁標題與分享預覽」；網域寫在 `SITE_URL`
 - 詳情頁的標題是「文章標題／計畫名稱｜簡稱」：`static-pages.js` 的 `pageTitle`（`itemTitle`）和 `src/router/index.js` 路由的 `meta.itemTitle` 是同一條規則，改一邊要改另一邊
-- `og:image` 要完整網址，由這支程式補上（`public/og-image.png` 存在時），404.html、collaborate.html 也有
+- `og:image` 要完整網址，由這支程式補上（`public/og-image.png` 存在時），404.html、collaborate.html、intro.html 也有
 - **新增頁面時要加進清單**（見「改導覽列、搬頁面」）
 - 本機檢查：`npm run build` 後看 `dist/` 的檔案數量與 `<head>`；`npm run preview` 不會模擬 GitHub Pages 的「資料夾補 /」，要測直接開網址回 200，用會把資料夾網址轉成結尾 `/` 的靜態伺服器，掛在 `/hsuwc_lab_web/` 子路徑下
 
