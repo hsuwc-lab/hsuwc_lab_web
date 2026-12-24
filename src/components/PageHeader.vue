@@ -16,6 +16,8 @@ const props = defineProps({
   eyebrow: { type: String, default: '' },        // 小型英文標籤
   lead: { type: String, default: '' },           // 標題下方一行說明（share 打開時最多顯示 2 行）
   preLine: { type: Boolean, default: false },    // 說明來自試算表、要保留儲存格內的換行時設為 true
+  // 說明來自哪一格（例如 settings:people_intro），寫成 data-edit 屬性，後台預覽靠它知道點到的是哪一段；沒傳就沒有這個屬性
+  leadEdit: { type: String, default: '' },
   crumbs: { type: Array, default: () => [] },    // 麵包屑：[{ label, to }]
   tabs: { type: Array, default: () => [] },      // 子選單：[{ label, to }]，搭配 currentTab 時每項要多一個 key
   // 由外部指定目前分頁（填分頁的 key）。不給時依網址自動判斷；
@@ -59,7 +61,7 @@ function tabAttrs(tab) {
 
       <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
       <h1 class="page-title">{{ title }}</h1>
-      <p v-if="lead" class="page-lead" :class="{ 'is-pre-line': preLine }">{{ lead }}</p>
+      <p v-if="lead" class="page-lead" :class="{ 'is-pre-line': preLine }" :data-edit="leadEdit || undefined">{{ lead }}</p>
       <!-- 說明下方的額外內容（例如研究成果頁的學術連結）；沒放就什麼都不顯示 -->
       <slot />
 

@@ -11,18 +11,18 @@ const route = useRoute()
 const router = useRouter()
 
 const CATEGORIES = ['News', 'Event', 'Award', 'Publication']
-const all = getNews()
+const all = computed(() => getNews())
 
 // 下拉選單選項：只列出有資料的
-const categories = CATEGORIES.filter((category) => all.some((item) => item.category === category))
-const years = [...new Set(all.map((item) => item.date.slice(0, 4)))]   // '2025-04-15' → '2025'
+const categories = computed(() => CATEGORIES.filter((category) => all.value.some((item) => item.category === category)))
+const years = computed(() => [...new Set(all.value.map((item) => item.date.slice(0, 4)))])   // '2025-04-15' → '2025'
 
 const currentCategory = computed(() => route.query.category || '')
 const currentYear = computed(() => route.query.year || '')
 
 // 每列的日期格式、語言由 NewsRow 處理，這裡只負責篩選
 const items = computed(() =>
-  all.filter((item) =>
+  all.value.filter((item) =>
     (!currentCategory.value || item.category === currentCategory.value) &&
     (!currentYear.value || item.date.startsWith(currentYear.value)),
   ),

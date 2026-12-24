@@ -9,7 +9,7 @@ const { t, locale } = useI18n()
 const homeLink = computed(() => ({ name: 'home', params: { lang: locale.value } }))
 
 // 教授英文姓名；沒有英文名時不顯示（不以中文代替）
-const professorName = getProfessorRow('name')?.text_en || ''
+const professorName = computed(() => getProfessorRow('name')?.text_en || '')
 
 onMounted(markIntroSeen)
 </script>

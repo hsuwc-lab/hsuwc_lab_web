@@ -18,8 +18,8 @@ const tabs = computed(() => [
 ])
 
 //現任成員與校友名單
-const memberGroups = getMemberGroups()
-const alumniGroups = getAlumniGroups()
+const memberGroups = computed(() => getMemberGroups())
+const alumniGroups = computed(() => getAlumniGroups())
 
 //有學位論文的屆別：只有這些屆的標題旁才顯示「學位論文 →」（規則和論文頁共用）
 const thesisClasses = new Set(getThesisGroups().map((group) => group.key))
@@ -42,7 +42,7 @@ const email = computed(() => getSetting('email', locale.value))
 </script>
 
 <template>
-  <PageHeader :title="t('nav.members')" eyebrow="Our People" :lead="intro" pre-line :tabs="tabs" share />
+  <PageHeader :title="t('nav.members')" eyebrow="Our People" :lead="intro" lead-edit="settings:people_intro" pre-line :tabs="tabs" share />
 
   <div class="container content">
     <!-- 現任成員：格子排列 -->

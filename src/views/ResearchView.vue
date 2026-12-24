@@ -46,9 +46,9 @@ const email = computed(() => getSetting('email', locale.value))
 
 // ===== 篩選條件 =====
 // 資料只在建置時決定，讀一次就好
-const allProjects = getProjects()
-const allPublications = getPublications()
-const allRows = computed(() => (currentTab.value === 'pubs' ? allPublications : allProjects))
+const allProjects = computed(() => getProjects())
+const allPublications = computed(() => getPublications())
+const allRows = computed(() => (currentTab.value === 'pubs' ? allPublications.value : allProjects.value))
 
 // 年份、類型（只有研究著作；清單上方的下拉選單）
 function matchesYearType(item) {
@@ -156,7 +156,7 @@ const hasSideFilter = computed(() => sideGroups.value.length > 0)
 
 // 代表著作（研究著作分頁）：只在沒有任何篩選時顯示（領域、合作主題、年份、類型、我的領域不在這裡）
 // 有篩選時訪客是在找特定的東西，代表著作反而擋在結果前面；這些著作在下方的年份清單照常列出
-const featured = getFeaturedPublications()
+const featured = computed(() => getFeaturedPublications())
 const showFeatured = computed(() =>
   currentTab.value === 'pubs'
   && !areaIds.value.length && !collab.value.ids.length && !collab.value.none
@@ -177,6 +177,7 @@ const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.
     :title="t('research.title')"
     eyebrow="Research Outputs"
     :lead="intro"
+    lead-edit="settings:collab_intro"
     pre-line
     :tabs="tabs"
     :current-tab="currentTab"

@@ -20,8 +20,8 @@ const joinText = computed(() => getSettingText('undergrad_text', locale.value))
 const hasJoin = computed(() => !isRichTextEmpty(parseRichText(joinText.value)))
 
 // 資料只在建置時決定，讀一次就好；文字語言在畫面上用 pick 切換
-const awards = getUndergradAwards()
-const groups = getUndergradProjectGroups()
+const awards = computed(() => getUndergradAwards())
+const groups = computed(() => getUndergradProjectGroups())
 
 // 成員可以填成員 id 或姓名，半形逗號、全形逗號、頓號都可以當分隔符號
 // （比 area、member_ids 等代碼欄位寬鬆：填中文姓名時打頓號最自然）。
@@ -34,7 +34,7 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
 
 <template>
   <!-- Email＋複製在標題帶右下角（PageHeader 的 share），和其他內頁一致 -->
-  <PageHeader :title="t('undergrad.title')" eyebrow="Undergraduate" :lead="intro" pre-line share />
+  <PageHeader :title="t('undergrad.title')" eyebrow="Undergraduate" :lead="intro" lead-edit="settings:undergrad_intro" pre-line share />
 
   <div class="container content">
     <section v-if="awards.length" class="undergrad-section">

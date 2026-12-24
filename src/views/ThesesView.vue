@@ -17,18 +17,18 @@ const tabs = computed(() => [
 // 標題帶的說明：和成員頁共用 settings people_intro（同一組子頁面，標題帶一致）
 const intro = computed(() => getSetting('people_intro', locale.value))
 
-// 論文題目與姓名不分語言，讀一次就好；只有標籤文字會隨語言變
-const allGroups = getThesisGroups()
-const all = allGroups.flatMap((group) => group.items)
+// 論文題目與姓名不分語言；用 computed 是因為後台預覽會換掉資料（src/utils/siteData.js）
+const allGroups = computed(() => getThesisGroups())
+const all = computed(() => allGroups.value.flatMap((group) => group.items))
 
 // 統計與下拉選單選項：都依「全部論文」計算，不受篩選影響
 const DEGREES = ['phd', 'ms']
-const degrees = DEGREES.filter((degree) => all.some((item) => item.degree === degree))   // 只列出有資料的學位
-const classes = allGroups.map((group) => group.key)                                       // 已經是新到舊
-const counts = {
-  phd: all.filter((item) => item.degree === 'phd').length,
-  ms: all.filter((item) => item.degree === 'ms').length,
-}
+const degrees = computed(() => DEGREES.filter((degree) => all.value.some((item) => item.degree === degree)))   // 只列出有資料的學位
+const classes = computed(() => allGroups.value.map((group) => group.key))                                       // 已經是新到舊
+const counts = computed(() => ({
+  phd: all.value.filter((item) => item.degree === 'phd').length,
+  ms: all.value.filter((item) => item.degree === 'ms').length,
+}))
 
 // 目前的篩選條件（網址裡都是字串，級別要轉成數字才能和資料比較）
 const currentDegree = computed(() => route.query.degree || '')
@@ -36,7 +36,7 @@ const currentClass = computed(() => Number(route.query.class) || 0)
 
 // 篩選後的分組；整組被篩空的不要
 const groups = computed(() =>
-  allGroups
+  allGroups.value
     .filter((group) => !currentClass.value || group.key === currentClass.value)
     .map((group) => ({
       ...group,
@@ -58,7 +58,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.theses')" eyebrow="Our People" :lead="intro" pre-line :tabs="tabs" share />
+  <PageHeader :title="t('nav.theses')" eyebrow="Our People" :lead="intro" lead-edit="settings:people_intro" pre-line :tabs="tabs" share />
 
   <div class="container content">
     <p v-if="!all.length" class="empty">{{ t('theses.none') }}</p>

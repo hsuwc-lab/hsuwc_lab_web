@@ -1,13 +1,5 @@
-import settings from '../data/settings.json'
-import professor from '../data/professor.json'
-import members from '../data/members.json'
-import news from '../data/news.json'
-import columns from '../data/columns.json'
-import publications from '../data/publications.json'
-import projects from '../data/projects.json'
-import research from '../data/research.json'
-import undergradProjects from '../data/undergrad_projects.json'
-import collabFields from '../data/collab_fields.json'
+import { computed } from 'vue'
+import { siteData } from './siteData.js'
 import { memberNames, isAwarded, thesisLinks } from '../../shared/related.js'
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
@@ -20,14 +12,14 @@ export function pick(row, field, lang) {
 
 // 取出 settings 中某個 key 的值
 export function getSetting(key, lang) {
-  const row = settings.find((item) => item.key === key)
+  const row = siteData.settings.find((item) => item.key === key)
   return pick(row, 'value', lang)
 }
 
 // 和 getSetting 一樣，但只有空白字元時也當成沒填、改用另一語言
 // 用在多行說明（例如 undergrad_text）：決定整個區塊顯示與否，不能被一格空白騙過
 export function getSettingText(key, lang) {
-  const row = settings.find((item) => item.key === key)
+  const row = siteData.settings.find((item) => item.key === key)
   const other = lang === 'zh' ? 'en' : 'zh'
   return [row?.[`value_${lang}`], row?.[`value_${other}`]]
     .map((value) => String(value ?? '').trim())
@@ -36,7 +28,7 @@ export function getSettingText(key, lang) {
 
 // 取出教授基本資料某一列，不做語言後備
 export function getProfessorRow(key) {
-  return professor.find((item) => item.section === '基本資料' && item.key === key)
+  return siteData.professor.find((item) => item.section === '基本資料' && item.key === key)
 }
 
 // 取出教授「基本資料」某一項（name、title、photo、tagline…）
@@ -82,7 +74,7 @@ function byDegree(a, b) {
 
 // 首頁：現任的博士生與碩士生
 export function getCurrentMembers() {
-  return members
+  return siteData.members
     .filter((member) => member.status === 'current' && member.show && GRADUATE_DEGREES.includes(member.degree))
     .sort(byDegree)
 }
@@ -90,13 +82,13 @@ export function getCurrentMembers() {
 // 研究團隊頁：全部現任成員，依身分分組
 // 回傳 [{ key: 'phd', items: [...] }, { key: 'ms', items: [...] }, ...]
 export function getMemberGroups() {
-  const current = members.filter((member) => member.status === 'current' && member.show).sort(byDegree)
+  const current = siteData.members.filter((member) => member.status === 'current' && member.show).sort(byDegree)
   return groupBy(current, (member) => member.degree)
 }
 
 // 研究團隊頁：碩博士校友，依畢業級別分組（新到舊）
 export function getAlumniGroups() {
-  const alumni = members
+  const alumni = siteData.members
     .filter((member) => member.status === 'alumni' && member.show && GRADUATE_DEGREES.includes(member.degree))
     .sort((a, b) => (b.class_of ?? 0) - (a.class_of ?? 0) || byDegree(a, b))
   return groupBy(alumni, (member) => member.class_of)
@@ -121,7 +113,7 @@ export function hasThesis(member) {
 // 成員頁判斷某屆要不要顯示「學位論文 →」、論文頁列清單都用這個，規則只寫在這裡
 export function getThesisGroups() {
   const nameOf = (member) => member.name_en || member.name_zh
-  const list = members
+  const list = siteData.members
     .filter(hasThesis)
     .sort((a, b) =>
       (b.class_of ?? 0) - (a.class_of ?? 0) ||
@@ -133,7 +125,7 @@ export function getThesisGroups() {
 
 // 教授某個區塊（簡介、學歷…）的全部項目，依 order 排序；內容空白的列不要
 export function getProfessorSection(section, lang) {
-  return professor
+  return siteData.professor
     .filter((item) => item.section === section)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map((item) => ({ period: item.period, text: pick(item, 'text', lang) }))
@@ -148,7 +140,7 @@ export function splitList(value) {
 
 // 已上架的專欄，由新到舊
 export function getColumns() {
-  return columns
+  return siteData.columns
     .filter((column) => column.publish)
     .sort((a, b) => b.date.localeCompare(a.date))
 }
@@ -160,12 +152,12 @@ export function getColumn(id) {
 
 // 依 id 取一位成員（專欄作者、計畫成員會用到）
 export function getMember(id) {
-  return members.find((member) => member.id === id)
+  return siteData.members.find((member) => member.id === id)
 }
 
 // 著作：年份新到舊，同年依標題
 export function getPublications() {
-  return [...publications].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
+  return [...siteData.publications].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
 }
 
 // 代表著作：publications 勾選 featured 的（年份新到舊）；舊 JSON 沒有 featured 欄時是 undefined，當成沒勾
@@ -201,10 +193,10 @@ export function formatMonth(value) {
 
 // 研究領域：依 order 排序；依 id 取一個
 export function getResearchAreas() {
-  return [...research].sort((a, b) => a.order - b.order)
+  return [...siteData.research].sort((a, b) => a.order - b.order)
 }
 export function getResearchArea(id) {
-  return research.find((area) => area.id === id)
+  return siteData.research.find((area) => area.id === id)
 }
 
 // 一筆計畫或著作屬於哪些研究領域：area 可以填多個（半形逗號分隔），只留 research 裡有的；
@@ -243,29 +235,36 @@ function byCollabOrder(a, b) {
   const orderOf = (field) => field.order ?? Number.MAX_SAFE_INTEGER
   return orderOf(a) - orderOf(b)
 }
-const COLLAB_FIELDS = [...collabFields].sort(byCollabOrder)
-const COLLAB_BY_ID = new Map(COLLAB_FIELDS.map((field) => [field.id, field]))
+// 載入時不能先算好：後台預覽會換掉 siteData，所以用 computed，資料換了才會重算
+const COLLAB_FIELDS = computed(() => [...siteData.collab_fields].sort(byCollabOrder))
+const COLLAB_BY_ID = computed(() => new Map(COLLAB_FIELDS.value.map((field) => [field.id, field])))
 
 // 一筆計畫或著作標記的合作主題 id：只留 collab_fields 裡有的，去掉重複
 // 舊 JSON 沒有 collab_fields 欄時是 undefined，splitList 會當成空白
 export function collabKeys(row) {
-  return [...new Set(splitList(row.collab_fields))].filter((id) => COLLAB_BY_ID.has(id))
+  return [...new Set(splitList(row.collab_fields))].filter((id) => COLLAB_BY_ID.value.has(id))
 }
 
 // 一筆計畫或著作的合作主題標籤：[{ id, name_zh, name_en, … }]，依 order 排序
 export function getCollabTags(row) {
-  return collabKeys(row).map((id) => COLLAB_BY_ID.get(id)).sort(byCollabOrder)
+  return collabKeys(row).map((id) => COLLAB_BY_ID.value.get(id)).sort(byCollabOrder)
 }
 
 // 篩選選項：只列出至少有一筆計畫或著作標記的主題（兩個分頁的選項相同，筆數各自計算）
 // 依「全部計畫＋著作的總標記數」多到少排（最常合作的在前），同數依 order、再依名稱
 // 用總數而不是畫面上跟著篩選變動的筆數：勾選時清單才不會重新排列、要點的選項跑走
-const COLLAB_TOTALS = new Map()
-for (const id of [...projects, ...publications].flatMap(collabKeys)) COLLAB_TOTALS.set(id, (COLLAB_TOTALS.get(id) ?? 0) + 1)
-const COLLAB_OPTIONS = COLLAB_FIELDS.filter((field) => COLLAB_TOTALS.has(field.id))
-  .sort((a, b) => COLLAB_TOTALS.get(b.id) - COLLAB_TOTALS.get(a.id) || byCollabOrder(a, b) || a.name_zh.localeCompare(b.name_zh, 'zh-Hant'))
+const COLLAB_TOTALS = computed(() => {
+  const totals = new Map()
+  for (const id of [...siteData.projects, ...siteData.publications].flatMap(collabKeys)) totals.set(id, (totals.get(id) ?? 0) + 1)
+  return totals
+})
+const COLLAB_OPTIONS = computed(() => {
+  const totals = COLLAB_TOTALS.value
+  return COLLAB_FIELDS.value.filter((field) => totals.has(field.id))
+    .sort((a, b) => totals.get(b.id) - totals.get(a.id) || byCollabOrder(a, b) || a.name_zh.localeCompare(b.name_zh, 'zh-Hant'))
+})
 export function getCollabOptions() {
-  return COLLAB_OPTIONS
+  return COLLAB_OPTIONS.value
 }
 
 // 大學學群：collab_fields 的 group 欄只能填這些（試算表「選項」分頁同一份；英文在 locales 的 clusters）
@@ -284,11 +283,11 @@ export function collabCluster(field) {
 export function groupCollabOptions(options) {
   const groups = new Map()
   for (const option of options) {
-    const cluster = collabCluster(COLLAB_BY_ID.get(option.id) ?? {})
+    const cluster = collabCluster(COLLAB_BY_ID.value.get(option.id) ?? {})
     if (!groups.has(cluster)) groups.set(cluster, [])
     groups.get(cluster).push(option)
   }
-  const total = (list) => list.reduce((sum, option) => sum + (COLLAB_TOTALS.get(option.id) ?? 0), 0)
+  const total = (list) => list.reduce((sum, option) => sum + (COLLAB_TOTALS.value.get(option.id) ?? 0), 0)
   return [...groups.entries()]
     .map(([cluster, list]) => ({ cluster, options: list, total: total(list) }))
     .sort((a, b) => (a.cluster === 'other') - (b.cluster === 'other') || b.total - a.total)
@@ -330,15 +329,15 @@ export function matchesSide(row, areaIds, fieldIds, match) {
 
 // 研究計畫：開始日期新到舊；依 id 取一個
 export function getProjects() {
-  return [...projects].sort((a, b) => b.start.localeCompare(a.start))
+  return [...siteData.projects].sort((a, b) => b.start.localeCompare(a.start))
 }
 export function getProject(id) {
-  return projects.find((project) => project.id === id)
+  return siteData.projects.find((project) => project.id === id)
 }
 
 // 全部消息：新到舊
 export function getNews() {
-  return [...news].sort((a, b) => b.date.localeCompare(a.date))
+  return [...siteData.news].sort((a, b) => b.date.localeCompare(a.date))
 }
 // 專題研究頁：頒給專題生的獎（award_to 為 undergrad），新到舊
 // 舊資料沒有 award_to 欄位時是 undefined，自然不會被選到
@@ -349,19 +348,19 @@ export function getUndergradAwards() {
 // 專題研究頁：歷屆專題依年份分組（新到舊）；同年依 order，order 空白的排在最後
 export function getUndergradProjectGroups() {
   const orderOf = (item) => item.order ?? Number.MAX_SAFE_INTEGER
-  const list = [...undergradProjects].sort((a, b) => b.year - a.year || orderOf(a) - orderOf(b))
+  const list = [...siteData.undergrad_projects].sort((a, b) => b.year - a.year || orderOf(a) - orderOf(b))
   return groupBy(list, (item) => item.year)
 }
 
 // 專題成員的顯示姓名：成員 id 依語言換成姓名，純姓名照原樣；未公開或找不到的人略過
 // members.json 只有勾了 show 的人，所以未公開的成員自然找不到
 export function getUndergradMembers(project, lang) {
-  return memberNames(project.members, members, lang)
+  return memberNames(project.members, siteData.members, lang)
 }
 
 // 專題或學位論文（成員 id）有沒有獲獎：只看獲獎消息的 related_id，舊 news.json 沒有這欄時都是 false
 export function isAwardedItem(id) {
-  return isAwarded(id, news)
+  return isAwarded(id, siteData.news)
 }
 
 // 學位論文的連結：一格可以放多個網址（換行分隔），每個有效網址一個連結
@@ -373,10 +372,10 @@ export function getThesisLinks(member) {
 // 新欄位（with_students）在舊 JSON 裡不存在時是 undefined，自然不會被算進去
 const STUDENT_AWARD_TO = ['phd', 'ms', 'undergrad']
 const HOME_STATS = {
-  pubs: () => publications.filter((p) => p.type === 'journal' || p.type === 'conference').length,
-  projects: () => projects.length,
-  student_awards: () => news.filter((n) => n.category === 'Award' && STUDENT_AWARD_TO.includes(n.award_to)).length,
-  student_journals: () => publications.filter((p) => p.type === 'journal' && p.with_students === true).length,
+  pubs: () => siteData.publications.filter((p) => p.type === 'journal' || p.type === 'conference').length,
+  projects: () => siteData.projects.length,
+  student_awards: () => siteData.news.filter((n) => n.category === 'Award' && STUDENT_AWARD_TO.includes(n.award_to)).length,
+  student_journals: () => siteData.publications.filter((p) => p.type === 'journal' && p.with_students === true).length,
 }
 
 // 依 settings home_stats（只看 value_zh，半形逗號分隔）決定顯示哪些、什麼順序
