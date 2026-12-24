@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研究室後台預覽</title>
+<meta name="claude:search" content="A clickable mockup of a lab website's admin screen, in Traditional Chinese. It shows copies of the public pages; clicking any item opens a form beside it and the page updates as you type. Includes a bulk import screen for filling in several entries in a row, with DOI lookup. Navy and white academic look, sample data only.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131B25);--soft:light-dark(#F4F7FA,#18222E);--navy:light-dark(#1E3550,#DCE6F2);--blue:light-dark(#2D6497,#8DB7E0);--bsoft:light-dark(#E7EFF7,#22303F);--ink:light-dark(#1C2530,#D5DDE6);--mute:light-dark(#566474,#95A3B3);--rule:light-dark(#DCE3EB,#2C3A4A);--chrome:light-dark(#1E3550,#0E1620);--on:light-dark(#fff,#131B25);--warn:light-dark(#F6EEDF,#352B18);--warnt:light-dark(#7A5A1E,#DDC08A);--bad:light-dark(#A33A33,#F0A39C);--disp:Georgia,"Times New Roman","PingFang TC","Microsoft JhengHei",serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3{font-weight:400;color:var(--navy);line-height:1.3}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--navy);background:none;color:var(--navy);white-space:nowrap}
+.btn:hover{background:var(--bsoft)}.btn.main{background:var(--navy);color:var(--on)}.btn.main:hover{background:var(--blue);border-color:var(--blue)}.btn[disabled]{opacity:.45;cursor:default}
+.link{background:none;border:0;padding:8px 0;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--chrome);color:#fff;flex:none;padding:0 20px}
+.top{display:flex;align-items:center;gap:14px;min-height:56px}
+.brand{font:20px var(--disp);white-space:nowrap}.brand small{font:13px sans-serif;margin-left:8px;padding:2px 8px;border:1px solid #ffffff66;border-radius:4px}
+.top .sp{flex:1}.top button{background:none;border:0;color:#fff;min-height:44px;padding:0 8px;white-space:nowrap}
+.lang{white-space:nowrap}.lang button{opacity:.65}.lang .on{opacity:1;text-decoration:underline;text-underline-offset:5px;font-weight:600}
+#wait{border:1px solid #ffffff66;border-radius:4px;min-height:36px;padding:0 12px;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:#ffffffcc;min-height:46px;padding:0 14px}
+nav button:hover{color:#fff}nav .on{color:#fff;font-weight:600;border-color:#fff}
+.note{flex:none;background:var(--warn);color:var(--warnt);font-size:14px;padding:6px 20px}
+@media(max-width:480px){.top{gap:4px}.top .lang{display:none}header{padding:0 12px}}
+</style>
+<header><div class="top"><span class="brand">HWC Lab<small>後台</small></span><span class="sp"></span><span class="lang"><button data-lang="zh">中文</button><button data-lang="en">EN</button></span><button id="wait" data-p="wait"></button></div></header>
+<p class="note">這是預覽：學生、消息和計畫都是假資料，不會連到試算表，重新整理就會還原。</p>
+<style>
+#body{flex:1;display:flex;min-height:0;position:relative}
+#page{flex:1;overflow-y:auto}
+.band{background:var(--soft);border-bottom:1px solid var(--rule);padding:32px clamp(16px,4vw,48px) 0}
+.band h1{font:32px/1.25 var(--disp)}.eyebrow{font-size:13px;color:var(--blue)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding:18px 0 22px}
+.tabs{display:flex;gap:24px}.tabs button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0;color:var(--mute)}.tabs .on{color:var(--navy);border-color:var(--navy);font-weight:600}
+.cont{padding:24px clamp(16px,4vw,48px) 80px;max-width:1120px}
+.cont h2{font:25px/1.3 var(--disp);margin:32px 0 10px}.cont>h2:first-child{margin-top:0}.cont h3.g{font:18px var(--disp);margin:20px 0 8px}
+.it{position:relative;cursor:pointer;border-radius:4px;outline:1px dashed transparent;outline-offset:-1px;transition:background .15s}
+.it::after{content:"編輯";z-index:1;position:absolute;top:-10px;right:8px;font:13px/1 sans-serif;padding:6px 9px;border-radius:4px;background:var(--navy);color:var(--on);opacity:0;pointer-events:none}
+.it:hover,.it:focus-visible{outline-color:var(--blue);background:var(--bsoft)}.it:hover::after,.it:focus-visible::after{opacity:1}
+.it.now{scroll-margin:80px;outline:2px solid var(--blue);background:var(--bsoft)}.it.now::after{content:"編輯中";opacity:1;background:var(--blue)}
+.it.off>*{opacity:.5}
+.tag,.st{display:inline-block;font-size:13px;line-height:1.5;padding:1px 8px;border-radius:4px;background:var(--bsoft);color:var(--blue);white-space:nowrap}
+.Event{background:light-dark(#E8F2EC,#1C3127);color:light-dark(#2F6B4A,#9ACDB0)}.Award{background:var(--warn);color:var(--warnt)}.Publication{background:light-dark(#EEEBF5,#2A2740);color:light-dark(#4F4680,#BCB3E6)}
+.ct{display:inline-block;margin-top:6px;padding:1px 10px;font-size:13px;color:var(--navy);border:1px solid var(--rule);border-radius:3px}
+.st{background:none;border:1px dashed currentColor;color:var(--mute);opacity:1!important}
+.row{display:grid;grid-template-columns:96px 96px minmax(0,1fr);gap:16px;align-items:baseline;padding:18px 60px 18px 8px;border-bottom:1px solid var(--rule)}
+.row time{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.sub{font-size:14px;color:var(--mute);white-space:pre-line}
+.yr{display:grid;grid-template-columns:90px minmax(0,1fr);gap:16px;border-top:1px solid var(--rule);padding:18px 0}.yr>b{font:400 28px var(--disp);color:var(--navy)}
+.pub{padding:10px 60px 14px 8px}.pub strong{display:block;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.mem{text-align:center;padding:16px 6px}.mem svg,.mem img{width:92px;height:92px;border-radius:50%;border:1px solid var(--rule);background:var(--bsoft);object-fit:cover;display:block;margin:0 auto 8px}.mem b{font:400 17px var(--disp);color:var(--navy);display:block}
+.add{display:grid;place-items:center;min-height:120px;border:1px dashed var(--rule);border-radius:4px;background:none;color:var(--blue);width:100%}.add:hover{background:var(--bsoft);border-color:var(--blue)}
+.hero{background:var(--soft);display:grid;grid-template-columns:210px minmax(0,1fr);gap:32px;padding:36px clamp(16px,4vw,48px);border-bottom:1px solid var(--rule)}
+.hero img{width:100%;border-radius:4px;display:block}.hero .it{padding:10px}
+.hero .nm{font:32px/1.2 var(--disp);color:var(--navy)}.hero .tl{font:24px/1.45 var(--disp);color:var(--navy);margin-bottom:10px}
+.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.guide .it{border-top:2px solid var(--navy);padding:14px 8px 20px;border-radius:0}.guide b{font:400 19px var(--disp);color:var(--navy)}
+.from{font-size:14px;color:var(--mute);margin-bottom:8px}
+@media(max-width:720px){.row{grid-template-columns:auto 1fr;gap:4px 12px}.row>div{grid-column:1/-1}.yr,.hero,.guide{grid-template-columns:minmax(0,1fr)}.hero .ph{max-width:170px}}
+@media(hover:none){.it:not(.now)::after{opacity:.75}}
+</style>
+<style>
+#nav{flex:0 0 212px;display:block;overflow-y:auto;background:var(--chrome);padding:10px 0 30px;border-top:1px solid #ffffff22}
+#nav button{display:block;width:100%;text-align:left;border:0;border-left:3px solid transparent;padding:0 18px;min-height:44px}
+#nav button:hover{background:#ffffff14}#nav .on{border-color:#8DB7E0;background:#ffffff1f}
+#nav .sec{min-height:36px;padding-left:36px;font-size:14px;color:#ffffffb3}
+#nav p{font-size:13px;color:#ffffff99;padding:8px 18px 4px}
+@media(max-width:1100px){#body{flex-direction:column}#nav{flex:none;display:flex;overflow-x:auto;padding:0 8px;border:0}#nav button{width:auto;flex:none;border-left:0;border-bottom:3px solid transparent;padding:0 13px}#nav .sec,#nav p{display:none}#page{width:100%}}
+</style>
+<div id="body"><nav id="nav" aria-label="網站頁面"></nav><main id="page" tabindex="-1"></main>
+<style>
+#side{flex:0 0 420px;border-left:1px solid var(--rule);display:flex;flex-direction:column;background:var(--bg)}#side[hidden]{display:none}
+#side>div:first-child{display:flex;align-items:center;gap:8px;padding:12px 20px;border-bottom:1px solid var(--rule)}#side h2{flex:1;font:21px var(--disp)}
+#form{flex:1;overflow-y:auto;padding:16px 20px 24px}
+.x{background:none;border:0;width:44px;height:44px;font-size:20px}
+.f{margin-bottom:16px}.f>label,.lab{display:block;font-size:15px;font-weight:600;margin-bottom:4px}.f i{font-style:normal;font-weight:400;color:var(--mute);font-size:14px}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:44px;padding:8px 11px;border:1px solid light-dark(#A9B6C4,#4A5B6E);border-radius:4px;background:var(--bg)}textarea{resize:vertical;line-height:1.55}
+.bad input,.bad select,.bad textarea{border:2px solid var(--bad)!important}.err{color:var(--bad);font-size:14px}
+.hint{font-size:14px;color:var(--mute);margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f>.ck{font-weight:400}.f>.ck,.ck{display:flex;gap:10px;align-items:flex-start;min-height:36px;padding:4px 0}.ck input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--blue)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pills button{min-height:40px;padding:0 13px;border:1px solid var(--rule);border-radius:4px;background:none}.pills .on{background:var(--navy);color:var(--on);border-color:var(--navy)}
+.sug{border:1px solid var(--rule);border-radius:4px;margin-top:4px}.sug button{display:block;width:100%;text-align:left;min-height:42px;padding:6px 11px;background:none;border:0}.sug button:hover{background:var(--bsoft)}
+#lt{display:flex;gap:20px;padding:0 20px;border-bottom:1px solid var(--rule)}#lt button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0;color:var(--mute)}#lt .on{color:var(--navy);border-color:var(--navy);font-weight:600}
+.dr{background:var(--warn);color:var(--warnt);font-size:14px;padding:8px 12px;border-radius:4px;margin-bottom:14px}.dr button{color:inherit;padding:0 0 0 8px}
+.drop{display:grid;place-items:center;text-align:center;min-height:104px;border:1px dashed var(--mute);border-radius:4px;padding:12px;cursor:pointer;color:var(--blue)}.drop.over{background:var(--bsoft)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.crop{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;margin-top:10px}.crop canvas{width:120px;height:120px;border-radius:50%;background:var(--bsoft)}.crop label{display:block;font-size:14px}.crop input{padding:0;min-height:28px;accent-color:var(--blue)}
+#acts{align-items:center;display:flex;gap:10px;padding:12px 20px;border-top:1px solid var(--rule)}#acts .sp{flex:1}
+#mini{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:var(--on);padding:12px 18px;border-radius:4px;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:9}#toast[hidden]{display:none}#toast button{background:none;border:0;text-decoration:underline;min-height:32px;white-space:nowrap}
+#side.pv #mini{display:block;border:1px solid var(--rule);border-radius:4px;padding:10px;margin-bottom:18px}.pv #mini .it{pointer-events:none;outline:0;background:none}.pv #mini .it::after{display:none}.pv #mini .row{border:0;padding:4px;grid-template-columns:auto 1fr;gap:4px 12px}.pv #mini .row>div{grid-column:1/-1}
+@media(max-width:1100px){#side{position:absolute;inset:0;border:0;z-index:3}#mini{display:block;border:1px solid var(--rule);border-radius:4px;padding:10px;margin-bottom:18px}#mini .it{pointer-events:none;outline:0;background:none}#mini .it::after{display:none}#mini .row{border:0;padding:4px}}
+</style>
+<aside id="side" aria-label="編輯" hidden><div><h2 id="stitle"></h2><button class="x" id="close" aria-label="關閉">✕</button></div><div id="lt" role="group" aria-label="編輯語言"><button data-lang="zh">中文</button><button data-lang="en">English</button></div><div id="form"></div><div id="acts"></div></aside>
+<style>
+#imp{position:absolute;inset:0;background:var(--bg);overflow-y:auto;z-index:4;padding:20px clamp(16px,4vw,48px) 0}#imp[hidden]{display:none}
+#imp .hd{display:flex;align-items:center}#imp h1{flex:1;font:30px var(--disp)}
+.card{border-top:2px solid var(--navy);padding:12px 0 18px;margin-top:16px}.ch{display:flex;align-items:center;gap:18px}.ch b{font:400 20px var(--disp);color:var(--navy);flex:1}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px;margin-top:6px}.ce.wide{grid-column:span 2}.ce label,.lb{display:block;font-size:14px;font-weight:600;margin-bottom:3px}.ce i{font-style:normal;font-weight:400;color:var(--mute)}.ce .ck{display:flex;margin-top:24px}
+#imp .same{color:light-dark(#76828F,#8492A1)}#imp input.same,#imp select.same{border-style:dashed}.pills.same .on{background:var(--bsoft);color:var(--mute);border:1px dashed var(--mute)}
+.rq{font-style:normal;font-weight:400;font-size:13px;color:var(--bad)}[aria-invalid=true]{border:2px solid var(--bad)!important}.ce.all{grid-column:1/-1}.dl{display:flex;gap:8px;max-width:560px}input:disabled,select:disabled,textarea:disabled{background:light-dark(#E6EAEE,#263341)!important;color:var(--mute);opacity:1;cursor:not-allowed}.pills button:disabled{opacity:.6;cursor:not-allowed}
+.tx{padding:8px;margin:4px -8px 0}.ph2{color:var(--blue)}.cvr{padding:8px 60px 8px 8px}.num{font:400 28px var(--disp);color:var(--navy)}.pn{background:var(--soft);padding:14px 20px;border-radius:4px}.li{padding-left:1.2em;text-indent:-1em}.li::before{content:"•\00a0\00a0"}.fb{background:var(--chrome);color:#C9D5E2;padding:20px clamp(16px,4vw,48px)}.ft{padding:12px 60px 12px 12px;font-size:14px}.ft b{font:20px var(--disp);color:#fff}.ft:hover,.ft.now,.ft:focus-visible{background:#ffffff1a}#mini .ft{background:var(--chrome);color:#C9D5E2}
+.mvr{display:flex;align-items:center}.mvr>.it{flex:1}.mvr>span{white-space:nowrap}.mvr .x{width:40px;color:var(--blue)}.mvr .x:disabled{opacity:.25}.arr>.st{align-self:start}.arr{display:flex;gap:14px;padding:10px 60px 10px 8px}.ic{width:30px;height:30px;flex:none;fill:none;stroke:var(--navy);stroke-width:1.4}
+.wb{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:14px}.wr{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:14px;padding:14px 8px;border-bottom:1px solid var(--rule);align-items:start}.wr.now{background:var(--bsoft);outline:2px solid var(--blue);border-radius:4px}.wr>input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--blue)}.wr b{font-weight:600}.wr .link{padding:2px 0}.wa{display:flex;gap:16px;white-space:nowrap}.wr s{opacity:.75}#wait.on{background:#ffffff26}
+@media(max-width:600px){.wr{grid-template-columns:24px minmax(0,1fr)}.wa{grid-column:2}}
+.aw{border:1px solid var(--rule);border-radius:4px;padding:10px 12px;margin:6px 0 8px}.aw>label{display:block;font-size:14px;margin:8px 0 3px}.aw>.ck{display:flex}
+.cg{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin-top:6px;max-width:640px}.cg>div{flex:1 1 150px}.cg label{font-size:14px;font-weight:400}
+.soft{background:var(--warn);color:var(--warnt);font-size:14px;padding:4px 12px;border-radius:4px;margin-top:10px}.soft .link{color:inherit;margin-left:8px}
+.go{z-index:2;margin:0 -6px;position:sticky;bottom:0;display:flex;align-items:center;gap:14px;background:var(--bg);border-top:1px solid var(--rule);padding:12px 0;font-size:14px;color:var(--mute)}.go span{flex:1}.go .btn{font-size:16px}
+@media(max-width:520px){.cells{grid-template-columns:minmax(0,1fr)}.ce.wide{grid-column:auto}}
+</style>
+<section id="imp" aria-label="新增多筆" hidden></section></div>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const AREAS={healthcare:['醫療資訊管理','Healthcare / Medical Informatics'],ecommerce:['電子商務','E-Commerce'],hci:['人機互動','Human-Computer Interaction'],'consumer-behavior':['消費者行為','Consumer Behavior'],'intelligent-services':['智慧型服務','Intelligent Services']};
+const CAT={News:['最新消息','News'],Event:['活動','Event'],Award:['獲獎','Award'],Publication:['論文發表','Publication']};
+const DEG={phd:['博士生','Ph.D. Student'],ms:['碩士生','M.S. Student'],exchange:['交換生','Exchange Student'],undergrad:['專題生','Undergraduate Researcher']};
+const PT={journal:['期刊論文','Journal'],conference:['研討會論文','Conference'],book:['專書','Book'],chapter:['專書章節','Book Chapter']};
+const ROLE={'':'未填',first:'第一作者',corresponding:'通訊作者',first_corresponding:'第一暨通訊作者',co_author:'共同作者'};
+const GR=['資訊','工程','數理化','醫藥衛生','生命科學','生物資源','地球與環境','建築與設計','藝術','社會與心理','大眾傳播','外語','文史哲','教育','法政','管理','財經','遊憩與運動'];
+const PAGES={home:'首頁',research:'研究成果',column:'教授專欄',undergrad:'專題研究',people:'研究團隊',news:'消息與獲獎'};
+let S={page:'home',ptab:'m',lang:'zh',tab:'projects',edit:null,wait:[],drafts:{},fill:{},imp:null,
+db:{
+area:[['healthcare','醫療資訊管理','Healthcare / Medical Informatics Management','以資料驅動醫療與健康照護。','Advancing data-driven healthcare and medical informatics.','heart'],['ecommerce','電子商務','E-Commerce','研究數位平台上的交易、信任與商業模式。','Studying transactions, trust, and business models on digital platforms.','cart'],['hci','人機互動','Human-Computer Interaction','設計直覺且友善的人與 AI 互動介面。','Designing intuitive and inclusive human-AI interfaces.','users'],['consumer-behavior','消費者行為','Consumer Behavior','了解使用者如何認識、採用與評價新科技。','Understanding how people perceive, adopt, and evaluate new technologies.','chart'],['intelligent-services','智慧型服務','Intelligent Services','打造日常生活中的智慧服務。','Building intelligent services for everyday life.','chip']].map(([id,title_zh,title_en,desc_zh,desc_en,icon],ord)=>({id,title_zh,title_en,desc_zh,desc_en,icon,ord})),
+txt:[['collab_intro','研究成果頁的說明','研究人們如何信任、採用並與 AI 互動。歡迎一起合作。','How people trust, adopt, and work with AI. Collaborations welcome.',1],['column_intro','教授專欄頁的說明','研究心得，以及對科技與社會的觀察。','Notes on research, technology, and society.',1],['undergrad_intro','專題研究頁的說明','','',1],['people_intro','研究團隊頁的說明','認識現在的團隊，以及歷屆畢業生和他們的論文。','Meet our current team, alumni, and their theses.',1],
+['join_text','想加入實驗室？','歡迎對人機互動、智慧服務或醫療資訊管理有興趣的同學加入。\n請以 Email 聯繫老師，並附上簡歷與感興趣的研究方向。','We welcome students interested in human-computer interaction, intelligent services, or healthcare informatics.\nPlease email the professor with your CV and research interests.',0],
+['undergrad_text','加入專題','大三上學期開始分組，歡迎對人機互動或資料分析有興趣的同學。（示範文字）\n# 報名方式\n- 2 到 5 人一組，先寄信約時間\n- 附上成績單與想做的題目\n# 常見問題\n- 還沒有題目也可以先來聊聊','',2],
+['collab_open_text','我的領域不在這裡','我們的方法專長是 PLS-SEM 與實驗設計。您的領域不在清單上也沒關係，歡迎來信聊聊。','Don\'t see your field on the list? Please write to us.',0]].map(([id,nm,v_zh,v_en,m])=>({id,nm,v_zh,v_en,m})),
+cv:[['學歷','','英國雪菲爾大學 資訊管理博士','Ph.D. in Information Management, University of Sheffield'],['經歷','','國立中央大學 資訊管理學系 教授','Professor, Department of Information Management, NCU'],['經歷','','國立中央大學 資訊管理學系 系主任','Chair, Department of Information Management, NCU'],['開設課程','','管理資訊系統','Management Information Systems'],['學術服務','','主辦 TSWIM 2027 研討會','Organizer, TSWIM 2027'],['Office Hours','','週一 16:00–17:00（請先以 Email 預約）','Mon 16:00–17:00 (by appointment via email)']].map(([sec,period,v_zh,v_en],i)=>({id:'cv'+i,sec,period,v_zh,v_en,ord:i})),
+stat:[{id:'stat',nm:'成就數字',pick:['pubs','projects']}],
+site:[{id:'site',nm:'網站共用資訊',short:'HWC Lab',name_zh:'人機共生與智慧服務研究室',name_en:'Human-AI Symbiosis & Smart Services Lab',dep_zh:'國立中央大學 資訊管理學系',dep_en:'Department of Information Management, National Central University',email:'hsuwc@mgt.ncu.edu.tw',addr_zh:'國立中央大學 管理二館 I1-927-1 室',addr_en:'Room I1-927-1, Management Building #2, NCU',map:'https://www.google.com/maps/',copy:'HWC Lab'}],
+fields:[['nursing','護理','Nursing','醫藥衛生'],['medicine','醫學','Medicine','醫藥衛生'],['psychology','心理學','Psychology','社會與心理'],['marketing','行銷','Marketing','管理']].map(([id,name_zh,name_en,group])=>({id,name_zh,name_en,group})),
+prof:[{id:'prof',name_zh:'許文錦',name_en:'Wen-Chin Hsu',roles:'教授｜資訊管理學系 系主任｜IMBA 主任',tag_zh:'讓 AI 不只聰明，更值得信任、真正被使用。',tag_en:'AI that is not only smart, but trusted and truly used.',bio_zh:'我研究人與 AI 的互動：人們為什麼信任語音助理、生成式 AI 何時創造價值、新科技如何走進醫療與金融現場。',bio_en:'I study how people interact with AI: why we trust voice assistants, when generative AI creates value, and how new technology finds its way into healthcare and finance.'}],
+guide:[{id:'g1',nm:'尋找合作夥伴',ne:'Collaborators',t_zh:'看看我們做過的計畫與論文，找到可以合作的主題。',t_en:'See our projects and papers, and find a topic to work on together.'},{id:'g2',nm:'想讀碩博士班',ne:'Prospective students',t_zh:'想讀碩博士班？看看現在的團隊與加入方式。',t_en:'Considering graduate study? Meet the team and learn how to join.'},{id:'g3',nm:'大學部專題',ne:'Undergraduates',t_zh:'歷屆專題題目、獲獎紀錄與報名方式。',t_en:'Past projects, awards, and how to get involved.'}],
+news:[{id:'n-20261218-1',date:'2026-12-18',category:'Award',title_zh:'專題團隊獲創新應用競賽第二名',title_en:'Undergraduate team wins second place in an innovation contest',summary_zh:'',summary_en:'',link:'',award_to:'undergrad',project:'u-2026-1',honor:true},{id:'n-20261210-1',date:'2026-12-10',category:'Event',title_zh:'研究室期末聚餐',title_en:'',summary_zh:'地點與時間另行通知。',summary_en:'',link:'',award_to:'',honor:false},{id:'n-20261105-1',date:'2026-11-05',category:'Award',title_zh:'碩士論文獲年度最佳論文獎',title_en:'Best Master Thesis Award',summary_zh:'',summary_en:'',link:'',award_to:'ms',member:'m7',honor:true}],
+proj:[{id:'p-202608-sc',status:'ongoing',title_zh:'智慧照護中的人機協同（示範計畫）',title_en:'Human-AI collaboration in smart care (sample)',start:'2026-08',end:'2028-07',funder_zh:'國家科學及技術委員會',area:['healthcare','hci'],summary_zh:'研究照護人員如何與 AI 分工，以及哪些情況下願意採納建議。'},{id:'p-202308-va',status:'completed',title_zh:'語音助理的擬人化設計（示範計畫）',title_en:'Anthropomorphic design of voice assistants (sample)',start:'2023-08',end:'2024-07',funder_zh:'國家科學及技術委員會',area:['hci'],summary_zh:'探討聲音與個性如何影響使用者的信任。'}],
+pub:[{id:'pub1',year:'2024',type:'journal',title:'From virtual to reality: The power of augmented reality in triggering impulsive purchases',authors:'Wen-Chin Hsu, Mu-Heng Lee, Kai-Wen Zheng',venue:'Journal of Retailing and Consumer Services',details:'Vol. 76, January 2024, 103604',doi:'10.1016/j.jretconser.2023.103604',author_role:'first',index:['SCI','Q1'],area:['ecommerce'],with_students:true,featured:true},{id:'pub2',year:'2020',type:'journal',title:'An Exploration of the Impact of Virtual Reality Interfaces on Online Shopping',authors:'Wen-Chin Hsu, Po-Han Chen, Chung-Yang Chen',venue:'Information Resources Management Journal',details:'Vol. 33, No. 2, pp. 19–39',doi:'10.4018/IRMJ.2020040102',author_role:'',index:[],area:[],with_students:false,featured:false}],
+member:[['m1','林采穎','Tsai-Ying Lin','phd',2024,1],['m2','陳柏翰','Po-Han Chen','ms',2025,1],['m3','張語晴','Yu-Ching Chang','ms',2025,1],['m4','黃子軒','','ms',2026,1],['m5','吳思妤','Szu-Yu Wu','undergrad',2026,1],['m6','周冠廷','Kuan-Ting Chou','undergrad',2026,0]].map(([id,name_zh,name_en,degree,y,s])=>({id,name_zh,name_en,status:'current',degree,entry_year:''+(y-1911),class_of:'',photo:'',show:!!s})).concat([{id:'m7',name_zh:'李承翰',name_en:'Cheng-Han Li',status:'alumni',degree:'ms',entry_year:'113',class_of:'115',photo:'',show:true,thesis_zh:'語音助理的擬人化程度對使用者信任的影響（示範論文）',thesis_en:'Effects of voice assistant anthropomorphism on user trust (sample)',urls:['https://hdl.handle.net/11296/sample']}]),
+ug:[{id:'u-2026-1',year:'2026',title_zh:'校園無障礙路線導航（示範專題）',title_en:'',desc_zh:'依使用者的移動方式規劃路線。',members:['m5','許家瑜'],video:'https://www.youtube.com/watch?v=sample',show:true}],
+col:[{id:'c1',date:'2026-12-01',title_zh:'我們什麼時候會相信 AI？（示範文章）',title_en:'When do we trust AI? (sample)',series_zh:'人與 AI',series_en:'Humans & AI',summary_zh:'從語音助理的研究談起。',doc:'https://docs.google.com/document/…',publish:true},{id:'c2',date:'2026-12-20',title_zh:'寫了一半的文章（示範草稿）',title_en:'',series_zh:'人與 AI',series_en:'Humans & AI',summary_zh:'',doc:'',publish:false}]}};
+/* t: 欄位型別；r: 必填；if: 顯示條件 */
+const grad=d=>d.status=='alumni'&&['phd','ms'].includes(d.degree);
+const SEC=['學歷','經歷','開設課程','學術服務','Office Hours'];
+const IC={users:['人物','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-4-5'],chip:['晶片','M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'],heart:['愛心','M12 20S3 15 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 6-9 11-9 11z'],chart:['圖表','M4 4v16h16M8 16v-4M12 16V8M16 16v-6'],book:['書本','M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14'],cart:['購物車','M2 4h3l3 11h10l3-8H6M9 20h.01M17 20h.01']};
+const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]?.[1]||''}"/></svg>`;
+const TY={
+area:{n:'研究領域',f:[['title','領域名稱','bi',{r:1}],['desc','介紹','bi',{big:1}],['icon','圖示','pick',{o:IC,h:'代表這個領域的線條圖示'}]]},
+txt:{n:'頁面文字',one:1,f:[['v','內容','bi',{big:1}]]},
+cv:{n:'教授資料',f:[['sec','放在哪個區塊','pick',{o:Object.fromEntries(SEC.map(x=>[x,[x]]))}],['period','期間','text',{h:'例如 2018 – 迄今'}],['v','內容','bi',{r:1}]]},
+stat:{n:'成就數字',one:1,f:[['pick','要顯示哪些數字','multi',{o:{pubs:['期刊與研討會論文'],projects:['研究計畫'],student_awards:['學生獲獎'],student_journals:['指導研究生期刊論文']},h:'照點選的順序排列；數字由網站資料自動計算，不用填。全部不選就不顯示'}]]},
+site:{n:'網站共用資訊',one:1,f:[['short','研究室簡稱','text',{r:1}],['name','研究室全名','bi',{r:1}],['dep','學校與系所','bi',{r:1}],['email','聯絡 Email','text',{r:1}],['addr','地址','bi',{}],['map','Google 地圖連結','text',{}],['copy','版權文字','text',{h:'年份自動產生'}]]},
+prof:{n:'教授介紹',one:1,f:[['photo','照片','photo',{}],['name_zh','中文姓名','text',{r:1}],['name_en','英文姓名','text',{}],['roles','職稱','area',{h:'用「｜」隔開每個職稱'}],['tag','標語','bi',{r:1}],['bio','簡介','bi',{r:1,big:1}],['orcid','ORCID 網址','text',{}],['scholar','Google Scholar 網址','text',{}],['scopus','Scopus 網址','text',{h:'學術連結顯示在研究成果頁，沒填的不顯示'}]]},
+guide:{n:'訪客導覽文字',one:1,f:[['t','說明','bi',{r:1}]]},
+news:{n:'消息',f:[['category','分類','pick',{o:CAT}],['date','日期','date',{r:1}],['title','標題','bi',{r:1}],['award_to','獲獎的人','sel',{o:{'':'請選擇',professor:'教授',phd:'博士生',ms:'碩士生',undergrad:'專題生'},if:d=>d.category=='Award',r:1,h:'選「專題生」時，也會出現在專題研究頁的「專題獲獎」'}],['project','得獎的專題','sel',{o:()=>({'':'不連到專題',...Object.fromEntries([...S.db.ug].sort((a,b)=>b.year-a.year).map(x=>[x.id,x.year+'　'+x.title_zh]))}),if:d=>d.category=='Award'&&d.award_to=='undergrad',h:'選了之後，那個專題會顯示「獲獎」標籤'}],['member','得獎的學位論文','sel',{o:()=>({'':'不是學位論文得獎',...Object.fromEntries(S.db.member.filter(grad).map(x=>[x.id,x.name_zh+'　'+(x.thesis_zh||x.thesis_en||'（還沒填題目）')]))}),if:d=>d.category=='Award'&&['phd','ms'].includes(d.award_to),h:'選了之後，學位論文頁的那篇論文會顯示「獲獎」標籤'}],['honor','放到首頁「成就與榮譽」','ck',{if:d=>d.category=='Award',h:'首頁最多顯示 5 則'}],['summary','摘要','bi',{big:1}],['link','相關連結','text',{h:'有填的話，標題可以點'}]]},
+proj:{n:'研究計畫',f:[['status','狀態','pick',{o:{ongoing:['執行中'],completed:['已結案']}}],['title','計畫名稱','bi',{r:1}],['start','開始年月','month',{r:1}],['end','結束年月','month',{h:'空白時前台顯示「迄今」'}],['funder_zh','補助單位','text',{}],['area','本室研究領域','multi',{o:AREAS,h:'可以複選，篩選時每個領域都找得到'}],['collab','跨領域合作','collab',{}],['summary_zh','摘要','area',{}]]},
+pub:{n:'著作',f:[['doi','DOI','doi',{h:'貼上後按「帶入」，下面的欄位會自動填好'}],['title','論文標題','area',{r:1}],['authors','作者','text',{r:1}],['venue','期刊或會議','text',{r:1}],['details','卷期頁','text',{}],['year','年份','num',{r:1}],['type','類型','pick',{o:PT}],['author_role','教授的作者角色','sel',{o:ROLE}],['index','收錄等級','multi',{o:{SCI:['SCI'],SSCI:['SSCI'],TSSCI:['TSSCI'],EI:['EI'],Q1:['Q1'],Q2:['Q2']}}],['area','本室研究領域','multi',{o:AREAS}],['collab','跨領域合作','collab',{}],['with_students','有研究生共同作者','ck',{h:'首頁「指導研究生期刊論文」的數字會用到'}],['featured','列為代表著作','ck',{h:'會排在研究著作最上方'}]]},
+member:{n:'成員',f:[['photo','照片','photo',{}],['name_zh','中文姓名','text',{r:1}],['name_en','英文姓名','text',{h:'空白時前台只顯示中文姓名'}],['degree','身分','pick',{o:DEG}],['entry_year','入學年（民國）','num',{r:1}],['status','狀態','pick',{o:{current:['在學'],alumni:['已畢業']}}],['class_of','畢業年（民國）','num',{if:d=>d.status=='alumni',r:1}],['thesis','學位論文題目','bi',{if:grad}],['urls','論文網址','urls',{if:grad}],['maw','論文得獎','maw',{if:grad}],['show','顯示在網站上','ck',{}]]},
+ug:{n:'專題',f:[['year','年份','num',{r:1}],['title','題目','bi',{r:1}],['desc_zh','一句介紹','text',{}],['members','成員','people',{}],['video','YouTube 影片連結','yt',{h:'前台會顯示「觀看影片」，點了開新分頁'}],['awards','得獎紀錄','awards',{}],['show','顯示在網站上','ck',{}]]},
+col:{n:'專欄文章',f:[['date','發布日期','date',{r:1}],['title','標題','bi',{r:1}],['series','系列','series',{}],['summary_zh','摘要','area',{}],['doc','Google 文件連結','text',{h:'內文寫在 Google 文件，這裡只貼連結'}],['publish','公開這篇文章','ck',{h:'沒勾就是草稿，只有後台看得到'}]]}};
+const en=()=>S.lang=='en',L=a=>a?a[en()&&a[1]?1:0]:'',P=(d,k)=>en()&&d[k+'_en']?d[k+'_en']:d[k+'_zh'];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const list=t=>{const E=S.edit;let a=t=='cv'||t=='area'?[...S.db[t]].sort((x,y)=>x.ord-y.ord):S.db[t];if(E&&E.t==t)a=E.isNew?[...a,E.d]:a.map(x=>x.id==E.d.id?E.d:x);return a};
+const face='<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="36" r="16" fill="var(--blue)" opacity=".45"/><path d="M14 92c0-20 14-32 32-32s32 12 32 32z" fill="var(--blue)" opacity=".45"/></svg>';
+/* 等待上線：拿現在的資料和網站上的版本（S.base）比對，不另外記錄 */
+let waits=[];
+const nm=(t,d)=>t=='prof'?'教授介紹':d.title_zh||d.title||d.name_zh||d.nm||d.v_zh||d.title_en||'（沒有標題）';
+const nz=v=>v==null||v===false||Array.isArray(v)&&!v.length?'':Array.isArray(v)?v.filter(x=>typeof x!='string'||x.trim()).join('、'):v===true?'是':String(v);
+const lab=(f,v)=>{const o=typeof f[3].o=='function'?f[3].o():f[3].o,one=x=>{const y=o?.[x];return y?Array.isArray(y)?y[0]:y:x};if(f[2]=='photo')return v?'有照片':'';if(f[2]=='collab')return nz((v||[]).map(x=>FD(x)?.name_zh));if(f[2]=='people')return nz((v||[]).map(x=>S.db.member.find(m=>m.id==x)?.name_zh||x));if(f[2]=='multi')return nz((v||[]).map(one));return o&&v?one(v):nz(v)};
+function diff(t,a,b){const out=[];for(const f of TY[t].f){if(['maw','awards'].includes(f[2]))continue;const ks=['bi','series'].includes(f[2])?[[f[0]+'_zh',f[1]],[f[0]+'_en',f[1]+'（英文）']]:[[f[0],f[1]]];for(const[k,n]of ks)if(nz(a[k])!=nz(b[k]))out.push([n,lab(f,a[k]),lab(f,b[k])])}if(a.ord!=null&&a.ord!=b.ord)out.push(['順序','第 '+(1+S.base[t].filter(x=>x.ord<a.ord&&(t!='cv'||x.sec==a.sec)).length)+' 個','第 '+(1+S.db[t].filter(x=>x.ord<b.ord&&(t!='cv'||x.sec==b.sec)).length)+' 個']);return out}
+function pending(){const out=[];for(const t in TY){const B=S.base[t]||[],D=S.db[t];for(const d of D){const b=B.find(x=>x.id==d.id);if(!b)out.push({t,id:d.id,kind:'new',d});else{const c=diff(t,b,d);if(c.length)out.push({t,id:d.id,kind:'mod',d,c})}}for(const b of B)if(!D.some(x=>x.id==b.id))out.push({t,id:b.id,kind:'del',d:b})}return out}
+function restore(ws){const old=structuredClone(S.db);for(const w of ws){const D=S.db[w.t],i=D.findIndex(x=>x.id==w.id),b=S.base[w.t].find(x=>x.id==w.id);if(w.kind=='new')D.splice(i,1);else if(w.kind=='del')D.push(structuredClone(b));else D[i]=structuredClone(b);delete S.drafts[w.t+w.id]}S.edit=null;S.pick=[];draw();toast(`已還原 ${ws.length} 筆`,()=>{S.db=old;draw()})}
+const it=(t,d,cls,h,off)=>`<div class="it ${cls} ${off?'off':''} ${S.edit?.t==t&&S.edit.d.id==d.id?'now':''}" role="button" tabindex="0" data-e="${t}|${e(d.id)}">${h}${off?`<span class="st">${t=='col'?'草稿':'未公開'}</span> `:''}${waits.some(w=>w.t==t&&w.id==d.id&&w.kind!='del')?'<span class="st">等待上線</span>':''}</div>`;
+const FD=id=>S.db.fields.find(f=>f.id==id),ctag=d=>d.collab?.length?`<p>${d.collab.map(FD).filter(Boolean).map(f=>`<span class="ct">${e(en()&&f.name_en||f.name_zh)}</span>`).join(' ')}</p>`:'';
+const won=id=>list('news').filter(x=>x.category=='Award'&&x.award_to=='undergrad'&&x.project==id);
+const wonM=id=>list('news').filter(x=>x.category=='Award'&&['phd','ms'].includes(x.award_to)&&x.member==id),pend=d=>(d.maw||[]).filter(x=>x.zh.trim());
+const host=u=>/ndltd|hdl\.handle\.net\/11296/.test(u)?(en()?'NDLTD Taiwan':'臺灣博碩士論文'):(u.match(/^https?:\/\/(?:www\.)?([^/]+)/)||[])[1]||'論文連結';
+const rich=t=>e(t).split('\n').filter(x=>x.trim()).map(l=>/^[#＃][ \t　]+/.test(l)?`<h3 class="g">${l.replace(/^[#＃][ \t　]+/,'')}</h3>`:/^[-－][ \t　]+/.test(l)?`<p class="li">${l.replace(/^[-－][ \t　]+/,'')}</p>`:`<p>${l}</p>`).join('');
+/* 順序：上移、下移和同一區塊的鄰居交換 */
+const peers=(t,d)=>[...S.db[t]].sort((a,b)=>a.ord-b.ord).filter(x=>t!='cv'||x.sec==d.sec);
+const mv=(t,d,h)=>{const g=peers(t,d),i=g.findIndex(x=>x.id==d.id);return `<div class="mvr">${h}${i<0||g.length<2?'':`<span><button class="x" data-mv="${t}|${e(d.id)}|-1" aria-label="上移" ${i?'':'disabled'}>↑</button><button class="x" data-mv="${t}|${e(d.id)}|1" aria-label="下移" ${i<g.length-1?'':'disabled'}>↓</button></span>`}</div>`};
+const V={
+area:d=>it('area',d,'arr',`${icon(d.icon)}<div><strong>${e(P(d,'title'))||'（領域名稱）'}</strong><p class="sub">${e(P(d,'desc'))}</p></div>`),
+txt:d=>it('txt',d,'tx',P(d,'v')?.trim()?(d.m==2?rich(P(d,'v')):`<p style="white-space:pre-line">${e(P(d,'v'))}</p>`):`<p class="ph2">＋ 填寫「${d.nm}」（空白時前台不顯示）</p>`),
+cv:d=>it('cv',d,'cvr',`${d.period?`<span class="sub">${e(d.period)}　</span>`:''}${e(P(d,'v'))||'（內容）'}`),
+stat:d=>{const n={pubs:S.db.pub.filter(x=>['journal','conference'].includes(x.type)).length,projects:S.db.proj.length,student_awards:S.db.news.filter(x=>x.category=='Award'&&x.award_to!='professor').length,student_journals:S.db.pub.filter(x=>x.with_students&&x.type=='journal').length},o=TY.stat.f[0][3].o;return it('stat',d,'tx',d.pick.length?`<p>${d.pick.map(k=>`<b class="num">${n[k]}</b> ${o[k][0]}`).join('　·　')}</p>`:'<p class="ph2">＋ 選擇要顯示的成就數字</p>')},
+site:d=>it('site',d,'ft',`<b>${e(d.short)}</b><p>${e(P(d,'name'))}　${e(P(d,'dep'))}</p><p>${e(d.email)}　${e(P(d,'addr'))}</p><p>© ${new Date().getFullYear()} ${e(d.copy)}</p>`),
+news:d=>it('news',d,'row',`<time>${e((d.date||'').replaceAll('-','.'))}</time><span><span class="tag ${d.category}">${L(CAT[d.category])}</span></span><div>${e(P(d,'title'))||'（標題）'}${d.link?' ↗':''}${P(d,'summary')?`<p class="sub">${e(P(d,'summary'))}</p>`:''}</div>`),
+proj:d=>it('proj',d,'pub',`<p class="eyebrow">${d.area.map(a=>L(AREAS[a])).join('、')||'其他領域'}</p><strong>${e(P(d,'title'))||'（計畫名稱）'}</strong><p class="sub">${e(d.start.replace('-','.'))} – ${e(d.end.replace('-','.'))||(en()?'Present':'迄今')}　${e(d.funder_zh)}</p><p>${e(d.summary_zh)}</p>${ctag(d)}`),
+pub:d=>it('pub',d,'pub',`<p><span class="tag">${L(PT[d.type])}</span> ${d.index.map(x=>`<span class="tag">${x}</span>`).join(' ')} <span class="sub">${d.author_role&&d.author_role!='co_author'?ROLE[d.author_role]:''}</span></p><strong>${e(d.title)||'（論文標題）'}</strong><p>${e(d.authors)}</p><p class="sub"><em>${e(d.venue)}</em>${d.details?', '+e(d.details):''}</p>${ctag(d)}`),
+member:d=>it('member',d,'mem',`${d.photo?`<img src="${d.photo}" alt="">`:face}<b>${e(d.name_zh)||'（姓名）'}</b><span class="sub">${e(d.name_en)||'&nbsp;'}<br>${d.status=='alumni'?(en()?'Alumni, Class of '+(+d.class_of+1911):e(d.class_of)+' 級校友'):L(DEG[d.degree])}</span><br>`,!d.show),
+thesis:d=>it('member',d,'pub',`<p><span class="tag">${d.degree=='phd'?(en()?'Ph.D.':'博士'):(en()?'M.S.':'碩士')}</span>${wonM(d.id).length||pend(d).length?` <span class="tag Award">${L(CAT.Award)}</span>`:''}</p><strong>${e(d.thesis_zh||d.thesis_en)}</strong>${d.thesis_zh&&d.thesis_en?`<p>${e(d.thesis_en)}</p>`:''}<p class="sub">${e(d.name_zh)} ${e(d.name_en)}</p>${(d.urls||[]).filter(u=>u.trim()).length?`<p style="color:var(--blue)">${d.urls.filter(u=>u.trim()).map(u=>e(host(u))+' ↗').join('　')}</p>`:''}`,!d.show),
+ug:d=>{const aw=won(d.id),n=d.members.map(x=>{const m=S.db.member.find(q=>q.id==x);return m?(m.show?(en()&&m.name_en||m.name_zh):''):x}).filter(Boolean);return it('ug',d,'pub',`<strong>${e(P(d,'title'))||'（題目）'}${aw.length?` <span class="tag Award" title="${e(aw.map(a=>P(a,'title')).join('、'))}">${L(CAT.Award)}</span>`:''}</strong><p>${e(d.desc_zh)}</p><p class="sub">${e(n.join(en()?', ':'、'))}</p>${d.video?`<p style="color:var(--blue)">${en()?'Watch video':'觀看影片'} ↗</p>`:''}`,!d.show)},
+col:d=>it('col',d,'pub',`<p class="sub">${e((d.date||'').replaceAll('-','.'))}　${e(P(d,'series'))}</p><strong>${e(P(d,'title'))||'（標題）'}</strong><p>${e(d.summary_zh)}</p>`,!d.publish),
+guide:d=>it('guide',d,'',`<b>${en()?d.ne:d.nm}</b><p class="sub">${e(P(d,'t'))}</p>`),
+prof:d=>it('prof',d,'',`<p class="tl">${e(P(d,'tag'))}</p><p>${e(P(d,'bio'))}</p>`)};
+const newest=a=>[...a].sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+const years=(t,a)=>[...new Set(a.map(x=>x.year))].sort((x,y)=>y-x).map(y=>`<div class="yr"><b>${e(y)||'年份'}</b><div>${a.filter(x=>x.year==y).map(V[t]).join('')}</div></div>`).join('');
+const tx=id=>V.txt(list('txt').find(x=>x.id==id));
+const band=(eb,h,types,tabs='',t)=>`<div class="band"><p class="eyebrow">${eb}</p><h1>${h}</h1>${t?tx(t):''}<div class="tools">${types}</div>${tabs}</div>`;
+const btn=(t,imp)=>`<button class="btn main" data-n="${t}">＋ 新增${TY[t].n}</button>${imp?`<button class="btn" data-i="${t}">新增多筆</button>`:''}`;
+const KD={new:['新增','Event'],mod:['修改',''],del:['刪除','Award']},cl=x=>x.length>46?x.slice(0,46)+'…':x||'（空白）';
+const PG={
+wait(){const P2=S.pick??=[],sel=waits.filter(w=>P2.includes(w.t+w.id));return `<div class="band"><h1>等待上線</h1><p class="from" style="padding:8px 0 20px">已經存檔、但網站還沒更新的內容。下次更新是明天凌晨 3 點多，更新後這裡會自動清空。</p></div><div class="cont">${waits.length?`<div class="wb"><label class="ck"><input type="checkbox" id="wall" ${sel.length==waits.length?'checked':''}><span>全選（共 ${waits.length} 筆）</span></label><button class="btn" id="wres" ${sel.length?'':'disabled'}>${sel.length?`還原勾選的 ${sel.length} 筆`:'還原勾選的'}</button></div>`+Object.keys(TY).map(t=>{const g=waits.filter(w=>w.t==t);return g.length?`<h2>${TY[t].n}　${g.length}</h2>`+g.map(w=>`<div class="wr ${S.edit?.t==t&&S.edit.d.id==w.id?'now':''}"><input type="checkbox" data-wp="${e(t+w.id)}" aria-label="勾選${e(nm(t,w.d))}" ${P2.includes(t+w.id)?'checked':''}><div><span class="tag ${KD[w.kind][1]}">${KD[w.kind][0]}</span> <b>${e(nm(t,w.d))}</b>${w.kind!='del'&&(w.d.show===false||w.d.publish===false)?' <span class="st">未公開，上線後訪客也看不到</span>':''}${(w.c||[]).map(([n,a,b])=>cl(a)==cl(b)?`<p class="sub">${n}：內容有修改，按「修改」看全文</p>`:`<p class="sub">${n}：<s>${e(cl(a))}</s> → ${e(cl(b))}</p>`).join('')}</div><div class="wa">${w.kind=='del'?'':`<button class="link" data-e="${t}|${e(w.id)}">修改</button>`}<button class="link" data-wr="${e(t+w.id)}">${w.kind=='new'?'不要新增':w.kind=='del'?'取消刪除':'還原'}</button></div></div>`).join(''):''}).join(''):'<p>沒有等待上線的內容，網站和試算表目前一致。</p>'}</div>`},
+home(){const p=list('prof')[0],a=newest(list('news').filter(x=>x.category=='Award'&&x.honor)).slice(0,5);
+return `<div class="hero"><div>${it('prof',p,'',`<div class="ph"><img src="${p.photo||'professor.jpg'}" alt="教授照片"></div><p class="nm" style="margin-top:14px">${e(en()?p.name_en:p.name_zh)}</p><p class="sub">${e(p.roles).replaceAll('｜','<br>')}</p>`)}</div><div>${V.prof(p)}</div></div><div class="cont"><h2>完整介紹</h2>${SEC.map(k=>`<h3 class="g">${k}　<button class="link" data-n="cv" data-sec2="${k}" style="font:14px sans-serif">＋ 新增</button></h3>${list('cv').filter(x=>x.sec==k).map(d=>mv('cv',d,V.cv(d))).join('')}`).join('')}<h2>${en()?'Achievements':'成就與榮譽'}</h2>${V.stat(list('stat')[0])}<p class="from">來自「消息與獲獎」中勾選「放到首頁」的獲獎，在這裡點也可以改。</p>${a.map(V.news).join('')||'<p class="sub">目前沒有勾選的獲獎，前台不會顯示這一區。</p>'}<h2>${en()?'Where to start':'訪客導覽'}</h2><div class="guide">${list('guide').map(V.guide).join('')}</div></div>`},
+research(){const pubs=S.tab=='pubs',t=pubs?'pub':'proj',a=list(t);return band('Research Outputs',en()?'Research':'研究成果',btn(t,1),`<div class="tabs"><button data-tab="projects" class="${pubs?'':'on'}">研究計畫</button><button data-tab="pubs" class="${pubs?'on':''}">研究著作</button></div>`,'collab_intro')+`<div class="cont"><h2>研究領域介紹　<button class="link" data-n="area" style="font:14px sans-serif">＋ 新增</button></h2>${list('area').map(d=>mv('area',d,V.area(d))).join('')}${pubs?(a.some(x=>x.featured)?`<h2>代表著作</h2>${a.filter(x=>x.featured).map(x=>`<p style="padding:8px;border-bottom:1px solid var(--rule)">${e(x.title)}</p>`).join('')}<h2>全部著作</h2>`:'')+years('pub',a):['ongoing','completed'].map(s=>{const g=a.filter(x=>x.status==s);return g.length?`<h2>${s=='ongoing'?'執行中':'已結案'}</h2>`+g.map(V.proj).join(''):''}).join('')}<h2>我的領域不在這裡</h2><p class="from">訪客在左邊篩選選到這一項時，看到的說明。</p>${tx('collab_open_text')}</div>`},
+column(){return band('Column','教授專欄',btn('col'),'','column_intro')+`<div class="cont">${newest(list('col')).map(V.col).join('')}</div>`},
+undergrad(){const a=newest(list('news').filter(x=>x.category=='Award'&&x.award_to=='undergrad'));return band('Undergraduate',en()?'Undergraduate Research':'大學部專題研究',btn('ug'),'','undergrad_intro')+`<div class="cont">${a.length?`<h2>專題獲獎</h2><p class="from">來自「消息與獲獎」中獲獎的人是「專題生」的消息。</p>${a.map(V.news).join('')}`:''}<h2>加入專題</h2><div class="pn">${tx('undergrad_text')}</div><h2>歷屆專題</h2>${years('ug',list('ug'))}</div>`},
+people(){const a=list('member'),tb=`<div class="tabs"><button data-pt="m" class="${S.ptab=='t'?'':'on'}">成員</button><button data-pt="t" class="${S.ptab=='t'?'on':''}">學位論文</button></div>`;
+if(S.ptab=='t'){const g=a.filter(x=>grad(x)&&(x.thesis_zh||x.thesis_en)),n=k=>g.filter(x=>x.degree==k).length;return band('Our People',en()?'Theses':'學位論文','<p class="from">題目和網址在成員的資料裡，點論文就能改。</p>',tb,'people_intro')+`<div class="cont"><p class="from">已畢業博士 ${n('phd')} 位、碩士 ${n('ms')} 位</p>${[...new Set(g.map(x=>x.class_of))].sort((x,y)=>y-x).map(c=>`<h2>${en()?'Alumni, Class of '+(+c+1911):e(c)+' 級校友'}</h2>`+g.filter(x=>x.class_of==c).map(V.thesis).join('')).join('')||'<p class="sub">目前尚無學位論文</p>'}</div>`}
+return band('Our People',en()?'Members':'研究團隊',btn('member',1),tb,'people_intro')+`<div class="cont"><h2>現任成員</h2>${Object.keys(DEG).map(k=>{const g=a.filter(x=>x.status=='current'&&x.degree==k);return g.length?`<h3 class="g">${L(DEG[k])}</h3><div class="grid">${g.map(V.member).join('')}<button class="add" data-n="member" data-deg="${k}">＋ 新增</button></div>`:''}).join('')}<h2>想加入實驗室？</h2><div class="pn">${tx('join_text')}</div><h2>歷屆畢業生</h2><div class="grid">${a.filter(x=>x.status=='alumni').map(V.member).join('')||'<p class="sub">把成員的狀態改成「已畢業」，就會移到這裡。</p>'}</div></div>`},
+news(){return band('News & Awards',en()?'News & Awards':'消息與獲獎',btn('news',1))+`<div class="cont">${newest(list('news')).map(V.news).join('')}</div>`}};
+function page(){for(const k in AREAS)delete AREAS[k];for(const a of list('area'))AREAS[a.id]=[a.title_zh||'（領域名稱）',a.title_en];waits=pending();$('side').classList.toggle('pv',S.page=='wait');$('page').innerHTML=PG[S.page]()+(S.page=='wait'?'':`<div class="fb">${V.site(list('site')[0])}</div>`);const hs=[...$('page').querySelectorAll('h2')].map(h=>h.firstChild.textContent.trim());$('nav').innerHTML='<p>網站頁面</p>'+Object.entries(PAGES).map(([k,v])=>`<button data-p="${k}" class="${k==S.page?'on':''}">${v}</button>${k==S.page?hs.map((h,i)=>`<button class="sec" data-sec="${i}">${h}</button>`).join(''):''}`).join('');document.querySelectorAll('[data-lang]').forEach(b=>b.className=b.dataset.lang==S.lang?'on':'');$('wait').textContent=waits.length?waits.length+' 筆等待上線':'全部已上線';$('wait').className=S.page=='wait'?'on':'';if($('mini')&&S.edit)$('mini').innerHTML='<p class="hint">前台會這樣顯示</p>'+V[S.edit.t](S.edit.d)}
+let img=null,crop={z:100,x:50,y:50};
+function cut(){const c=$('cv');if(!c||!img)return;const q=c.height/c.width,n=Math.min(img.width,img.height/q)/(crop.z/100),x=(img.width-n)*crop.x/100,y=(img.height-n*q)*crop.y/100;c.getContext('2d').drawImage(img,x,y,n,n*q,0,0,c.width,c.height);S.edit.d.photo=c.toDataURL('image/jpeg',.85);keep();page()}
+function load(f){if(!f?.type.startsWith('image/'))return;const i=new Image();i.onload=()=>{img=i;crop={z:100,x:50,y:50};form();cut()};i.src=URL.createObjectURL(f)}
+const dk=E=>E.t+(E.isNew?'new':E.d.id);
+function keep(){const E=S.edit;E.dirty=true;S.drafts[dk(E)]=structuredClone(E.d);stat()}
+function stat(){if($('stt'))$('stt').textContent=S.edit?.dirty?'有未儲存的變更':'沒有變更'}
+const REQ=' <em class="rq">必填</em>';
+const opt=(o,v)=>Object.entries(typeof o=='function'?o():o).map(([k,x])=>`<option value="${e(k)}" ${k==(v??'')?'selected':''}>${e(Array.isArray(x)?x[0]:x)}</option>`).join('');
+const inp=(k,v,type='text',x='')=>`<input id="f-${k}" data-k="${k}" type="${type}" value="${e(v)}" ${x}>`,ta=(k,v,r=2)=>`<textarea id="f-${k}" data-k="${k}" rows="${r}">${e(v)}</textarea>`;
+/* 合作領域：先選學群，再選領域名稱；新增過的名稱之後會出現在選單裡。c 是 's'（單筆表單）或第幾筆 */
+const own=c=>c=='s'?S.edit:rowsOf()[c];
+function collab(c){const o=own(c),d=o.d,g=o.cg||'',L2=S.db.fields.filter(f=>f.group==g&&!d.collab?.includes(f.id));
+return`<span class="lab lb">跨領域合作 <i>有才填，可以加多個</i></span>${d.collab?.length?`<div class="pills ${o.same?.includes('collab')?'same':''}" style="margin-bottom:8px">${d.collab.map(FD).filter(Boolean).map(f=>`<button type="button" class="on" data-cx="${c}|${f.id}" aria-label="移除${e(f.name_zh)}">${e(f.group)}｜${e(f.name_zh)} ✕</button>`).join('')}</div>`:''}
+<div class="cg"><div><label for="cg-${c}">學群</label><select id="cg-${c}" data-cg="${c}"><option value="">請選擇學群</option>${GR.map(x=>`<option ${x==g?'selected':''}>${x}</option>`).join('')}</select></div>
+<div><label for="cf-${c}">領域名稱</label><select id="cf-${c}" data-cf="${c}" ${g?'':'disabled'}><option value="">${g?(L2.length?'請選擇領域':(d.collab?.some(x=>FD(x)?.group==g)?'沒有其他領域了':'還沒有領域，請新增')):'請先選學群'}</option>${L2.map(f=>`<option value="${f.id}">${e(f.name_zh)}${f.name_en?' '+e(f.name_en):''}</option>`).join('')}${g?`<option value="+" ${o.nw?'selected':''}>＋ 新增領域名稱</option>`:''}</select></div></div>
+${g&&o.nw?`<div class="cg"><div><label for="cz-${c}">新領域中文名稱${REQ}</label><input id="cz-${c}" placeholder="例如 公共衛生"></div><div><label for="ce-${c}">英文名稱</label><input id="ce-${c}" placeholder="例如 Public Health"></div><button type="button" class="btn" data-ca="${c}">加入</button></div>`:''}`}
+function cdone(c,f){const o=own(c);o.nw=false;if(f)(o.d.collab??=[]).push(f);if(c=='s'){keep();draw()}else{o.same=o.same.filter(x=>x!='collab');imp()}$('cg-'+c)?.focus()}
+/* 補好之後，連同說明文字一起清掉 */
+function clr(x,k){const E=S.edit;x.removeAttribute('aria-invalid');if(E.err?.[k]&&!check(E.t,E.d)[k]){delete E.err[k];x.closest('.f').querySelector('.err')?.remove()}}
+/* 系列：選單直接由現有文章整理出來，新增過的系列下次就選得到 */
+const seriesList=()=>[...new Map([...S.db.col,S.edit.d].filter(x=>x.series_zh).map(x=>[x.series_zh,x])).values()];
+function series(){const E=S.edit,v=E.d.series_zh;return`<label for="f-series">系列</label><select id="f-series"><option value="">不屬於任何系列</option>${seriesList().map(x=>`<option value="${e(x.series_zh)}" ${!E.ns&&x.series_zh==v?'selected':''}>${e(x.series_zh)}${x.series_en?' '+e(x.series_en):''}</option>`).join('')}<option value="+" ${E.ns?'selected':''}>＋ 新增系列</option></select>${E.ns?`<div class="cg"><div><label for="ns-zh">新系列中文名稱${REQ}</label><input id="ns-zh" placeholder="例如 研究筆記"></div><div><label for="ns-en">英文名稱</label><input id="ns-en" placeholder="例如 Research Notes"></div><button type="button" class="btn" id="nsadd">加入</button></div>`:''}`}
+function setSeries(x){const E=S.edit;E.ns=false;E.d.series_zh=x?.series_zh||'';E.d.series_en=x?.series_en||'';keep();draw();$('f-series').focus()}
+const okUrl=u=>/^https?:\/\/[^\s]+\.[^\s]+/.test(u.trim());
+const mtitle=(d,x)=>`${d.name_zh}獲${x.zh.trim()}`,mtip=(d,x)=>x.zh.trim()?`儲存後會自動新增消息：「${e(mtitle(d,x))}」`:'儲存後會自動新增一則獲獎消息';
+const newAw=()=>({zh:'',en:'',date:today(),honor:false});
+function field([k,n,t,o]){const d=S.edit.d,er=S.edit.err?.[k],v=d[k];if(o.if&&!o.if(d))return'';
+const lab=`<label for="f-${t=='bi'?k+(en()?'_en':'_zh'):k}">${n}${o.r&&!(t=='bi'&&en())?REQ:''}</label>`,end=`${o.h?`<p class="hint">${o.h}</p>`:''}${er?`<p class="err">${er}</p>`:''}`;let b;
+if(t=='ck')return`<div class="f"><label class="ck" style="font-weight:400"><input id="f-${k}" type="checkbox" data-k="${k}" ${v?'checked':''}><span>${n}${o.h?`<br><i>${o.h}</i>`:''}</span></label></div>`;
+if(t=='pick')return`<div class="f"><span class="lab">${n}</span><div class="pills">${Object.entries(o.o).map(([a,x])=>`<button type="button" data-set="${k}|${a}" class="${v==a?'on':''}" ${S.edit.lock?.includes(k)?'disabled':''} aria-pressed="${v==a}">${x[0]}</button>`).join('')}</div>${end}</div>`;
+if(t=='multi')return`<div class="f"><span class="lab">${n} <i>可複選</i></span><div class="pills">${Object.entries(o.o).map(([a,x])=>`<button type="button" data-tog="${k}|${a}" class="${v.includes(a)?'on':''}" aria-pressed="${v.includes(a)}">${x[0]}</button>`).join('')}</div>${end}</div>`;
+if(t=='people')return`<div class="f"><label for="ppl">${n}</label><div class="pills">${v.map((x,i)=>{const m=S.db.member.find(q=>q.id==x);return`<button type="button" data-rm="${i}" class="on" aria-label="移除">${e(m?m.name_zh:x)}${m&&!m.show?'（未公開）':''} ✕</button>`}).join('')}</div><input id="ppl" autocomplete="off" placeholder="輸入姓名搜尋" style="margin-top:8px"><div id="sug"></div>${v.some(x=>S.db.member.find(q=>q.id==x&&!q.show))?'<p class="err">標示「未公開」的成員，前台不會顯示姓名。</p>':''}<p class="hint">從成員名單選，英文姓名會自動帶入；名單上沒有的人可以直接輸入。</p></div>`;
+if(t=='urls'){const u=v?.length?v:[''];return`<div class="f ${er?'bad0':''}"><span class="lab">論文網址</span>${u.map((x,i)=>`<div class="dl" style="margin-bottom:8px"><input id="f-u${i}" data-u="${i}" aria-label="論文網址 ${i+1}" value="${e(x)}" placeholder="https://" ${er&&x.trim()&&!okUrl(x)?'aria-invalid="true"':''}>${u.length>1?`<button type="button" class="x" data-ux="${i}" aria-label="移除這個網址">✕</button>`:''}</div>`).join('')}<button type="button" class="link" id="uadd">＋ 再加一個網址</button><p class="hint">例如臺灣博碩士論文網、學校的論文系統；前台每個網址各顯示一個連結。</p>${er?`<p class="err">${er}</p>`:''}</div>`}
+if(t=='maw'){const w=S.edit.isNew?[]:wonM(d.id),m=v||[];return`<div class="f"><span class="lab">論文得獎</span>${w.map(x=>`<p>${e(x.date.replaceAll('-','.'))}　${e(x.title_zh)} <button type="button" class="link" data-e="news|${e(x.id)}">修改</button></p>`).join('')}<label class="ck" style="font-weight:400"><input type="checkbox" id="f-hasaw" ${m.length?'checked':''}><span>${w.length?'又得了其他獎':'這篇論文有得獎'}</span></label>${m.map((x,i)=>`<div class="aw"><label for="f-mz${i}">得什麼獎${REQ}</label><input id="f-mz${i}" data-m="${i}|zh" value="${e(x.zh)}" placeholder="例如 科技管理學會最佳碩士論文獎" ${er&&!x.zh.trim()?'aria-invalid="true"':''}><label for="f-me${i}">獎項英文名稱</label><input id="f-me${i}" data-m="${i}|en" value="${e(x.en)}"><label for="f-md${i}">得獎日期${REQ}</label><input id="f-md${i}" type="date" data-m="${i}|date" value="${e(x.date)}" ${er&&!x.date?'aria-invalid="true"':''}><label class="ck"><input type="checkbox" id="f-mh${i}" data-m="${i}|honor" ${x.honor?'checked':''}><span>放到首頁「成就與榮譽」</span></label><p class="soft" id="mt${i}">${mtip(d,x)}</p><button type="button" class="link" data-mx="${i}">移除</button></div>`).join('')}${m.length?'<button type="button" class="link" id="madd">＋ 再加一個獎</button>':''}${er?`<p class="err">${er}</p>`:''}</div>`}
+if(t=='awards'){const w=S.edit.isNew?[]:won(d.id);return`<div class="f"><span class="lab">得獎紀錄</span>${w.map(x=>`<p>${e(x.date.replaceAll('-','.'))}　${e(x.title_zh)}</p>`).join('')}${S.edit.isNew?'<p class="hint">先儲存專題，再回來新增獲獎消息。</p>':`<button type="button" class="btn" id="addaw">＋ 新增這個專題的獲獎消息</button><p class="hint">有獲獎消息時，專題旁邊會自動顯示「獲獎」標籤。</p>`}</div>`}
+if(t=='series')return`<div class="f">${series()}</div>`;
+if(t=='collab')return`<div class="f">${collab('s')}</div>`;
+if(t=='photo')return`<div class="f"><span class="lab">照片</span><label class="drop" for="f-photo" style="font-weight:400"><input type="file" id="f-photo" accept="image/*"><span>把照片拖到這裡，或點一下選擇檔案</span></label>${img?`<div class="crop">${S.edit.t=='prof'?'<canvas id="cv" width="480" height="600" style="height:150px;border-radius:4px"></canvas>':'<canvas id="cv" width="240" height="240"></canvas>'}<div>${[['z','縮放',100,300],['x','左右',0,100],['y','上下',0,100]].map(([c,w,lo,hi])=>`<label>${w}<input type="range" id="cr-${c}" data-crop="${c}" min="${lo}" max="${hi}" value="${crop[c]}"></label>`).join('')}</div></div>`:''}<p class="hint">${S.edit.t=='prof'?'裁成直式 4:5，自動存到教授照片資料夾。':'會自動存到成員照片資料夾；沒有照片時顯示預設頭像。'}</p></div>`;
+if(t=='bi'){const q=k+(en()?'_en':'_zh');b=o.big?ta(q,d[q],5):inp(q,d[q]);if(en())b+=`<p class="hint">${d[k+'_zh']?'中文：'+e(d[k+'_zh']):''}<br>空白時，英文版會顯示中文。</p>`}
+else if(t=='area')b=ta(k,v,3);else if(t=='sel')b=`<select id="f-${k}" data-k="${k}">${opt(o.o,v)}</select>`;
+else if(t=='doi')b=`<div style="display:flex;gap:8px">${inp(k,v)}<button type="button" class="btn" id="look">帶入</button></div>`;
+else b=inp(k,v,t=='date'?'date':t=='month'?'month':'text',t=='num'?'inputmode="numeric"':'');
+if(S.edit.lock?.includes(k))b=b.replace(/<(input|textarea|select) /,'<$1 disabled ');
+if(t=='doi'&&S.edit.lock?.length)b+='<p class="hint">反灰的欄位由 DOI 帶入，不用再填。<button type="button" class="link" id="unlock">資料有錯，我要修改</button></p>';
+return`<div class="f ${er?'bad':''}">${lab}${b}${end}</div>`}
+function form(){const E=S.edit;$('side').hidden=!E;if(!E)return;const T=TY[E.t];$('stitle').textContent=(E.isNew?'新增':'編輯')+(E.d.nm&&E.t!='guide'?E.d.nm:T.n);
+$('form').innerHTML=(E.back?'<div class="dr">已找回上次沒存的內容<button class="link" id="nodraft">不要，改回原本的</button></div>':'')+'<div id="mini"></div>'+(E.t=='txt'?`<p class="hint" style="margin:0 0 12px">${['可以換行。空白時前台不顯示這一段。','顯示在頁面標題下方，前台最多顯示 2 行。空白時不顯示。','每行一段；用下面的按鈕加小標題或列點。中英文都空白時，前台不顯示這個區塊。'][E.d.m]}</p>${E.d.m==2?'<div class="pills" style="margin-bottom:10px"><button type="button" data-rt="# ">小標題</button><button type="button" data-rt="- ">列點</button></div>':''}`:'')+T.f.map(field).join('')+(T.one?'':`<p class="hint">編號由後台自動產生，不用填。</p>`);
+$('lt').style.display=T.f.some(f=>f[2]=='bi'&&(!f[3].if||f[3].if(E.d)))?'':'none';$('acts').innerHTML=`${E.isNew||T.one?'':'<button class="link" id="del">刪除</button>'}<span class="hint sp" id="stt" style="margin:0"></span><button class="btn" id="cancel">放棄</button><button class="btn main" id="save">儲存</button>`;stat()}
+function draw(){const y=$('page').scrollTop;page();form();if(S.edit)page();$('page').scrollTop=y}
+const blank=(t,x={})=>{const y=''+new Date().getFullYear(),d={id:t+Date.now()+Math.random().toString(36).slice(2,5)};for(const[k,,ty]of TY[t].f){if(ty=='bi'||ty=='series'){d[k+'_zh']='';d[k+'_en']=''}else d[k]=ty=='multi'||ty=='people'||ty=='collab'||ty=='urls'||ty=='maw'?[]:ty=='ck'?k=='show':ty=='date'?today():''}
+return Object.assign(d,{cv:{sec:'經歷'},area:{icon:'users'},news:{category:'News'},proj:{status:'ongoing',start:y+'-08'},pub:{type:'journal',year:y},member:{degree:'ms',status:'current',entry_year:''+(y-1911)},ug:{year:y}}[t]||{},x)};
+function open(t,id,x){const d=id?S.db[t].find(a=>a.id==id):blank(t,x);if(!d)return;img=null;const E={t,d:structuredClone(d),isNew:!id},o=S.drafts[dk(E)];if(o){E.d=Object.assign(structuredClone(o),x);E.back=E.dirty=true}S.edit=E;draw();$('form').scrollTop=0;document.querySelector('#page .now')?.scrollIntoView({block:'center'})}
+function check(t,d){const er={};for(const[k,n,ty,o]of TY[t].f){if(o.if&&!o.if(d))continue;if(ty=='urls'){if((d[k]||[]).some(u=>u.trim()&&!okUrl(u)))er[k]='請貼完整網址，開頭是 https://';continue}if(ty=='maw'){if((d[k]||[]).some(x=>!x.zh.trim()||!x.date))er[k]='請填寫獎項和得獎日期';continue}const v=ty=='bi'?d[k+'_zh']:d[k];if(o.r&&!String(v??'').trim())er[k]='請填寫'+n;else if(ty=='yt'&&v&&!/^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be)\/\S+/.test(v))er[k]='請貼 YouTube 的網址，例如 https://youtu.be/…';else if(ty=='num'&&v&&!(t=='member'?/^\d{2,3}$/:/^\d{4}$/).test(v))er[k]=t=='member'?'請填民國年，例如 115':'請填西元年，例如 2026'}return er}
+let undo=null,tm;function toast(m,u){undo=u;$('toast').innerHTML=`<span>${m}</span>${u?'<button id="undo">復原</button>':''}`;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,6000)}
+const mark=()=>{};
+/* 模擬 DOI 查詢（正式版向 Crossref 查） */
+const X=(title,authors,venue,details,year,type='journal')=>({title,authors,venue,details,year,type});
+const DOI={'10.4018/jgim.318661':X('Semantic Technology and Anthropomorphism: Exploring the Impacts of Voice Assistant Personality on User Trust, Perceived Risk, and Attitude','Wen-Chin Hsu, Mu-Heng Lee','Journal of Global Information Management','Vol. 31, No. 1, pp. 1–21','2023'),'10.1177/0165551518782824':X('Visualising and Mapping the Intellectual Structure of Medical Big Data','Wen-Chin Hsu, Jia-Huan Li','Journal of Information Science','Vol. 45, No. 2, pp. 239–258','2019'),'10.1002/hsr2.71601':X('Transition Toward Smart Hospitals: A Scoping Review of Features, Technologies, and Challenges','Reza Rabiei, Wen-Chin Hsu, Peivand Bastani, Sohrab Almasi, Saman Mortezaei, Shirin Dehghan','Health Science Reports','Vol. 8, No. 12, e71601','2025'),'10.4018/irmj.2020040102':X('An Exploration of the Impact of Virtual Reality Interfaces on Online Shopping','Wen-Chin Hsu, Po-Han Chen, Chung-Yang Chen','Information Resources Management Journal','Vol. 33, No. 2, pp. 19–39','2020')};
+const nd=s=>s.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i,'').replace(/^doi:\s*/i,'');
+/* 直接填寫多筆：每種資料要列出的欄位（其餘欄位匯入後再到單筆編輯） */
+const CELL={pub:['doi','title','authors','venue','details','year','type','author_role','index','area','collab','with_students','featured'],proj:['title_zh','title_en','start','end','status','funder_zh','area','collab'],news:['category','date','title_zh','title_en','award_to','project','member','honor'],member:['name_zh','name_en','degree','entry_year']};
+const def=(t,c)=>{const b=c.replace(/_(zh|en)$/,''),f=TY[t].f.find(x=>x[0]==c)||TY[t].f.find(x=>x[0]==b&&x[2]=='bi');return f[2]=='bi'?[c,c.endsWith('_en')?'英文'+f[1]:f[1],'text',{...f[3],r:f[3].r&&!c.endsWith('_en')},f[0]]:[...f,f[0]]};
+const shown=(t,d)=>CELL[t].map(c=>def(t,c)).filter(f=>!f[3].if||f[3].if(d));
+const none=v=>Array.isArray(v)?!v.length:!v;
+const rowsOf=()=>S.fill[S.imp.t]??=[{d:blank(S.imp.t),same:[]}];
+function openImp(t){S.edit=null;S.imp={t};draw();imp()}
+function addRow(from){const R=rowsOf(),t=S.imp.t;let n;if(from==null){n={d:blank(t),same:[]};R.push(n)}else{const o=R[from];const z=blank(t),d={...structuredClone(o.d),id:z.id};if(t=='pub')for(const c of['doi',...(o.lock||[])])d[c]=z[c];
+n={d,same:shown(t,o.d).map(f=>f[0]).filter(c=>c!='doi'&&!o.lock?.includes(c)&&!none(o.d[c]))};R.splice(from+1,0,n)}
+imp();const i=R.indexOf(n);$(`b${i}`).scrollIntoView({block:'center'});$(`b${i}`).querySelector('input,textarea,select').focus({preventScroll:true})}
+/* DOI 帶入：貼一個填一筆，一次貼多個就變成多筆 */
+function look(o,v){const x=DOI[nd(v).toLowerCase()];o.d.doi=nd(v);o.miss=!x&&!!o.d.doi;if(x){Object.assign(o.d,x);o.lock=Object.keys(x)}else o.lock=[];if(o.same)o.same=o.same.filter(c=>!o.lock.includes(c))}
+function lookMany(i,txt){const R=rowsOf(),ls=txt.split(/[\s,，]+/).filter(Boolean);ls.forEach((l,j)=>{if(j)R.splice(i+j,0,{d:blank('pub'),same:[]});look(R[i+j],l)});imp();const n=ls.filter((l,j)=>!R[i+j].miss).length;toast(ls.length>1?`貼了 ${ls.length} 個 DOI，帶入 ${n} 筆`:n?'已帶入，請把剩下的欄位填完':'查不到這個 DOI，請直接填寫')}
+function tell(i){const R=rowsOf(),r=R[i],t=S.imp.t,m=[],nm=c=>def(t,c)[1],sm=r.same.filter(c=>shown(t,r.d).some(f=>f[0]==c));
+if(r.try){const er=Object.values(check(t,r.d));if(er.length)m.push(`<p class="err">${er.join('、')}</p>`)}
+if(r.miss)m.push('<p class="soft">查不到這個 DOI，請直接填寫下面的欄位。</p>');if(r.lock?.length)m.push(`<p class="hint">反灰的欄位由 DOI 帶入，不用再填。<button class="link" data-unlock="${i}">資料有錯，我要修改</button></p>`);
+const k=key(t,r.d);if(k&&!r.ok){if(R.some((x,j)=>j<i&&key(t,x.d)==k)&&!sm.includes(CELL[t].find(c=>r.d[c]==k)))m.push('<p class="soft">和這次填的另一筆同名，請確認是不是重複。</p>');if(S.db[t].some(x=>key(t,x)==k))m.push('<p class="soft">網站上已經有同名的資料，請確認是不是重複。</p>')}
+if(sm.length)m.push(`<p class="soft">還沒修改：${sm.map(nm).join('、')}。內容本來就相同的話，可以直接匯入。<button class="link" data-okrow="${i}">確認相同</button></p>`);return m.join('')}
+const isBad=(r,c)=>!!r.try&&!!check(S.imp.t,r.d)[def(S.imp.t,c)[4]]&&!c.endsWith('_en');
+function cell(i,[c,n,ty,o]){const r=rowsOf()[i],v=r.d[c],id=`b${i}-${c}`,lk=r.lock?.includes(c),A=`id="${id}" data-c="${i}|${c}" class="${r.same.includes(c)?'same':''}" ${lk?'disabled':''} ${o.r?`aria-required="true" aria-invalid="${isBad(r,c)}"`:''}`,lb=`<label for="${id}">${n}${o.r?REQ:''}</label>`;
+if(ty=='doi')return`<div class="ce all">${lb}<div class="dl"><input ${A} value="${e(v)}" placeholder="例如 10.1002/hsr2.71601"><button class="btn" data-look="${i}">帶入</button></div><p class="hint">一次貼上多個 DOI，會自動變成多筆；沒有 DOI 就直接填下面的欄位。</p></div>`;
+if(ty=='ck')return`<div class="ce"><label class="ck"><input type="checkbox" ${A} ${v?'checked':''}><span>${n}</span></label></div>`;
+if(ty=='collab')return`<div class="ce all">${collab(i)}</div>`;
+if(ty=='multi')return`<div class="ce wide"><span class="lb">${n} <i>可複選</i></span><div class="pills ${r.same.includes(c)?'same':''}">${Object.entries(o.o).map(([a,x])=>`<button data-bt="${i}|${c}|${a}" class="${v.includes(a)?'on':''}" aria-pressed="${v.includes(a)}">${x[0]}</button>`).join('')}</div></div>`;
+if(ty=='pick'||ty=='sel')return`<div class="ce">${lb}<select ${A}>${opt(o.o,v)}</select></div>`;
+return`<div class="ce ${/title|authors/.test(c)?'wide':''}">${lb}<input ${A} type="${ty=='date'||ty=='month'?ty:'text'}" value="${e(v)}"></div>`}
+function fillUI(){const R=rowsOf(),t=S.imp.t,left=R.filter(r=>r.same.length).length;return`${R.map((r,i)=>`<section class="card" id="b${i}" aria-label="第 ${i+1} 筆"><div class="ch"><b>第 ${i+1} 筆</b><button class="link" data-copy="${i}">複製這筆</button>${R.length>1?`<button class="link" data-rmrow="${i}">移除</button>`:''}</div><div class="cells">${shown(t,r.d).map(f=>cell(i,f)).join('')}</div><div id="tell${i}">${tell(i)}</div></section>`).join('')}
+<div class="tools"><button class="btn" id="copylast">＋ 複製上一筆再改</button><button class="btn" id="addrow">＋ 新增空白一筆</button></div><div class="go"><span id="left">${left?left+' 筆有還沒修改的欄位，不影響匯入':''}</span><button class="btn main" id="fgo">一次匯入 ${R.length} 筆</button></div>`}
+function touch(i,c){const r=rowsOf()[i];r.same=r.same.filter(x=>x!=c);$('tell'+i).innerHTML=tell(i);for(const x of document.querySelectorAll(`#b${i} [aria-required]`))x.setAttribute('aria-invalid',isBad(r,x.dataset.c.split('|')[1]));const n=rowsOf().filter(x=>x.same.length).length;$('left').textContent=n?n+' 筆有還沒修改的欄位，不影響匯入':''}
+const key=(t,d)=>t=='member'?d.name_zh:(t=='pub'?d.title:d.title_zh);
+function imp(){const I=S.imp;$('imp').hidden=!I;if(!I)return;const y=$('imp').scrollTop;
+$('imp').innerHTML=`<div class="hd"><h1>新增多筆${TY[I.t].n}</h1><button class="x" id="ix" aria-label="關閉">✕</button></div>${I.t=='pub'?'<p class="hint">預覽版只認得幾個 DOI，可以把這三個一起貼進去試：<br>10.4018/JGIM.318661　10.1177/0165551518782824　10.1002/hsr2.71601</p>':''}${fillUI()}`;$('imp').scrollTop=y}
+document.addEventListener('click',v=>{const q=s=>v.target.closest(s),b=q('button,.it');if(!b)return;const D=b.dataset,E=S.edit;
+if(D.e){const[t,i]=D.e.split('|');return E?.isNew&&E.d.id==i?0:open(t,i)}
+if(D.p){S.page=D.p;S.edit=S.imp=null;imp();draw();$('page').scrollTop=0;history.replaceState(null,'','#'+D.p)}
+else if(D.sec)$('page').querySelectorAll('h2')[D.sec].scrollIntoView({behavior:'smooth'});else if(D.lang){S.lang=D.lang;draw()}else if(D.wr)restore(waits.filter(w=>w.t+w.id==D.wr));else if(D.mv){const[t,i,n]=D.mv.split('|'),d=S.db[t].find(x=>x.id==i),g=peers(t,d),o=g[g.indexOf(d)+ +n];[d.ord,o.ord]=[o.ord,d.ord];if(S.edit?.t==t){for(const x of[d,o])if(S.edit.d.id==x.id)S.edit.d.ord=x.ord}draw();(document.querySelector(`[data-mv="${D.mv}"]:not(:disabled)`)||document.querySelector(`[data-mv="${t}|${i}|${-n}"]`))?.focus()}
+else if(D.pt){S.ptab=D.pt;S.edit=null;draw()}else if(D.tab){S.tab=D.tab;S.edit=null;draw()}
+else if(D.n)open(D.n,null,D.deg?{degree:D.deg}:D.sec2?{sec:D.sec2}:{});else if(D.i)openImp(D.i);
+else if(D.set){const[k,a]=D.set.split('|');E.d[k]=a;keep();draw();document.querySelector(`[data-set="${D.set}"]`)?.focus()}
+else if(D.tog){const[k,a]=D.tog.split('|');E.d[k]=E.d[k].includes(a)?E.d[k].filter(x=>x!=a):[...E.d[k],a];keep();draw();document.querySelector(`[data-tog="${D.tog}"]`)?.focus()}
+else if(D.rt){const x=$('form').querySelector('textarea'),a=x.value.lastIndexOf('\n',x.selectionStart-1)+1,l=x.value.slice(a).replace(/^[#＃－-][ \t　]+/,''),had=x.value.slice(a).startsWith(D.rt);x.value=x.value.slice(0,a)+(had?'':D.rt)+l;x.focus();const q=x.value.indexOf('\n',a);x.selectionStart=x.selectionEnd=q<0?x.value.length:q;x.dispatchEvent(new Event('input',{bubbles:true}))}
+else if(D.ux){E.d.urls.splice(+D.ux,1);keep();draw()}else if(D.mx){E.d.maw.splice(+D.mx,1);keep();draw()}
+else if(D.rm){E.d.members.splice(+D.rm,1);keep();draw()}else if(D.addm){E.d.members.push(D.addm);keep();draw();$('ppl').focus()}
+else if(D.copy)addRow(+D.copy);else if(D.rmrow){const R=rowsOf(),i=+D.rmrow,o=R[i],t=S.imp.t;R.splice(i,1);imp();toast('已移除第 '+(i+1)+' 筆',()=>{(S.fill[t]??=[]).splice(i,0,o);imp()})}
+else if(D.cx){const[c,id]=D.cx.split('|'),o=own(c);o.d.collab=o.d.collab.filter(x=>x!=id);cdone(c)}
+else if(D.ca){const c=D.ca,z=$('cz-'+c).value.trim(),en2=$('ce-'+c).value.trim(),g=own(c).cg;if(!z){$('cz-'+c).setAttribute('aria-invalid','true');$('cz-'+c).focus();return}
+let f=S.db.fields.find(x=>x.name_zh==z);const old=!!f;if(!f){let id=en2.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'field';if(['other','none'].includes(id))id+='-field';const b0=id;for(let n=2;FD(id);n++)id=b0+'-'+n;f={id,name_zh:z,name_en:en2,group:g};S.db.fields.push(f)}
+if(own(c).d.collab?.includes(f.id))cdone(c);else cdone(c,f.id);toast(old?`「${e(z)}」已經在「${e(f.group)}」學群裡，直接使用現有的`:`已新增「${e(z)}」，之後在「${e(g)}」學群就選得到`)}
+else if(D.okrow){const x=rowsOf()[D.okrow];x.same=[];x.ok=true;imp()}
+else if(D.bt){const[i,c,a]=D.bt.split('|'),d=rowsOf()[i].d;d[c]=d[c].includes(a)?d[c].filter(x=>x!=a):[...d[c],a];touch(+i,c);imp();document.querySelector(`[data-bt="${D.bt}"]`)?.focus()}
+else if(D.look)lookMany(+D.look,$(`b${D.look}-doi`).value);else if(D.unlock){rowsOf()[D.unlock].lock=[];imp()}
+else switch(b.id){
+case'close':S.edit=null;draw();break;case'cancel':delete S.drafts[dk(E)];S.edit=null;draw();break;case'nodraft':{delete S.drafts[dk(E)];const i=E.isNew?null:E.d.id;open(E.t,i);break}
+case'look':look(E,E.d.doi);keep();draw();if(E.miss)toast('預覽版只認得幾個 DOI，例如 10.1002/hsr2.71601');break;case'addaw':open('news',null,{category:'Award',award_to:'undergrad',project:E.d.id});break;case'nsadd':{const z=$('ns-zh').value.trim(),w=$('ns-en').value.trim();if(!z){$('ns-zh').setAttribute('aria-invalid','true');$('ns-zh').focus();break}const o=seriesList().find(x=>x.series_zh==z);setSeries(o||{series_zh:z,series_en:w});toast(o?`「${e(z)}」已經有了，直接使用現有的`:`已新增「${e(z)}」，存檔後，下一篇就選得到`);break}
+case'unlock':E.lock=[];draw();break;
+case'uadd':E.d.urls=E.d.urls?.length?[...E.d.urls,'']:['',''];keep();draw();$('f-u'+(E.d.urls.length-1)).focus();break;
+case'madd':E.d.maw.push(newAw());keep();draw();$('f-mz'+(E.d.maw.length-1)).focus();break;
+case'save':{const er=check(E.t,E.d);if(Object.keys(er).length){E.err=er;if(TY[E.t].f.some(f=>f[2]=='bi'&&er[f[0]]))S.lang='zh';draw();document.querySelector('#form .bad,#form [aria-invalid=true]')?.scrollIntoView({block:'center'});break}
+let made=0;if(E.t=='member'){E.d.urls=(E.d.urls||[]).filter(u=>u.trim());if(grad(E.d))for(const x of E.d.maw||[]){const n=blank('news',{date:x.date,category:'Award',title_zh:mtitle(E.d,x),title_en:x.en.trim()?`${E.d.name_en||E.d.name_zh} receives ${x.en.trim()}`:'',award_to:E.d.degree,member:E.d.id,honor:x.honor});S.db.news.push(n);mark('news',n,'消息：'+n.title_zh);made++}E.d.maw=[]}
+if(['cv','area'].includes(E.t)&&E.d.ord==null)E.d.ord=1+Math.max(0,...S.db[E.t].map(x=>x.ord));const a=S.db[E.t],i=a.findIndex(x=>x.id==E.d.id);i<0?a.push(E.d):a[i]=E.d;delete S.drafts[dk(E)];mark(E.t,E.d,TY[E.t].n+'：'+(E.d.title_zh||E.d.title||E.d.name_zh||''));S.edit=null;draw();toast((made?`已儲存，並自動新增 ${made} 則獲獎消息，`:'已存進試算表，')+'明天凌晨 3 點更新後會出現在網站上');break}
+case'del':{if(E.t=='area'){const u=[...S.db.proj,...S.db.pub].filter(x=>x.area.includes(E.d.id));if(u.length){toast(`還有 ${u.length} 筆計畫或著作用到這個領域，要先改掉才能刪除`);break}}
+const a=S.db[E.t],i=a.findIndex(x=>x.id==E.d.id),o=a[i],t=E.t;a.splice(i,1);S.edit=null;draw();toast('已刪除',()=>{S.db[t].splice(i,0,o);draw()});break}
+case'undo':undo?.();$('toast').hidden=true;break;
+case'wres':restore(waits.filter(w=>S.pick.includes(w.t+w.id)));break;
+case'ix':S.imp=null;imp();break;
+case'addrow':addRow();break;case'copylast':addRow(rowsOf().length-1);break;
+case'fgo':{const t=S.imp.t,R=rowsOf();R.forEach(r=>r.try=true);const bad=R.findIndex(r=>Object.keys(check(t,r.d)).length);if(bad>=0){imp();$('b'+bad).scrollIntoView({block:'center'});document.querySelector(`#b${bad} [aria-invalid=true]`)?.focus();toast('第 '+(bad+1)+' 筆還有必填欄位沒填，已用紅框標出');break}
+R.forEach(r=>{for(const f of TY[t].f)if(f[3].if&&!f[3].if(r.d))r.d[f[0]]=f[2]=='ck'?false:'';S.db[t].push(r.d);mark(t,r.d,TY[t].n+'：'+key(t,r.d))});delete S.fill[t];S.imp=null;imp();draw();toast(`已匯入 ${R.length} 筆，明天凌晨 3 點更新後會出現在網站上`);break}
+}});
+document.addEventListener('keydown',v=>{if(v.target.matches?.('.it')&&(v.key=='Enter'||v.key==' ')){v.preventDefault();v.target.click()}
+if(v.target.id=='ppl'&&v.key=='Enter'&&v.target.value.trim()&&!v.isComposing){v.preventDefault();const n=v.target.value.trim(),m=S.db.member.find(x=>x.name_zh==n);S.edit.d.members.push(m?m.id:n);keep();draw();$('ppl').focus()}
+if(v.key=='Escape'){if(S.imp){S.imp=null;imp()}else if(S.edit){S.edit=null;draw()}}});
+document.addEventListener('input',v=>{const x=v.target,k=x.dataset.k;
+if(k&&S.edit){S.edit.d[k]=x.type=='checkbox'?x.checked:x.value;keep();const F=x.closest('.f.bad');if(F){F.classList.remove('bad');F.querySelector('.err')?.remove();delete S.edit.err[k.replace(/_(zh|en)$/,'')];delete S.edit.err[k]}const y=$('page').scrollTop;if(k=='award_to'){draw();$('f-award_to').focus()}else page();$('page').scrollTop=y}
+if(x.dataset.u){const u=S.edit.d.urls??=[];if(!u.length)u.push('');u[x.dataset.u]=x.value;clr(x,'urls');keep();page()}
+if(x.dataset.m){const[i,k]=x.dataset.m.split('|'),o=S.edit.d.maw[i];o[k]=k=='honor'?x.checked:x.value;clr(x,'maw');$('mt'+i).innerHTML=mtip(S.edit.d,o);keep();page()}
+if(x.dataset.crop){crop[x.dataset.crop]=+x.value;cut()}
+if(x.dataset.c){const[i,c]=x.dataset.c.split('|');rowsOf()[i].d[c]=x.type=='checkbox'?x.checked:x.value;x.classList.remove('same');touch(+i,c);if(c=='category'||c=='award_to'){imp();$(x.id).focus()}}
+if(x.id=='ppl'){const n=x.value.trim(),m=n?S.db.member.filter(a=>(a.name_zh+a.name_en).toLowerCase().includes(n.toLowerCase())&&!S.edit.d.members.includes(a.id)):[];$('sug').innerHTML=n?`<div class="sug">${m.map(a=>`<button type="button" data-addm="${a.id}">${e(a.name_zh)} ${e(a.name_en)}</button>`).join('')}${m.some(a=>a.name_zh==n)?'':`<button type="button" data-addm="${e(n)}">直接加入「${e(n)}」</button>`}</div>`:''}});
+document.addEventListener('change',v=>{const x=v.target;
+if(x.id=='wall'){S.pick=x.checked?waits.map(w=>w.t+w.id):[];page()}
+if(x.dataset.wp){S.pick=x.checked?[...S.pick,x.dataset.wp]:S.pick.filter(y=>y!=x.dataset.wp);page()}
+if(x.id=='f-hasaw'){S.edit.d.maw=x.checked?[newAw()]:[];keep();draw();$(x.checked?'f-mz0':'f-hasaw').focus()}
+if(x.id=='f-series'){if(x.value=='+'){S.edit.ns=true;draw();$('ns-zh').focus()}else setSeries(seriesList().find(q=>q.series_zh==x.value))}
+if(x.dataset.cg){const c=x.dataset.cg,o=own(c);o.cg=x.value;o.nw=false;c=='s'?draw():imp();$('cf-'+c)?.focus()}
+if(x.dataset.cf){const c=x.dataset.cf,o=own(c);if(x.value=='+'){o.nw=true;c=='s'?draw():imp();$('cz-'+c).focus()}else if(x.value)cdone(c,x.value)}
+if(x.id=='f-photo')load(x.files[0]);
+});
+document.addEventListener('paste',v=>{const c=v.target.dataset?.c;if(!c?.endsWith('|doi'))return;v.preventDefault();lookMany(+c.split('|')[0],v.clipboardData.getData('text'))});
+for(const n of['dragover','dragleave','drop'])document.addEventListener(n,v=>{const z=v.target.closest?.('.drop');if(!z)return;v.preventDefault();z.classList.toggle('over',n=='dragover');if(n=='drop')load(v.dataTransfer.files[0])});
+const h=self.claude?.hot;h?.snapshot?.(()=>S);
+const DEF=structuredClone(S.db);
+const start=d=>{if(d?.db){S=d;S.fill??={};S.db.fields??=[];for(const x of S.db.col)if('series'in x){x.series_zh??=x.series;x.series_en??='';delete x.series}if(S.imp)S.imp={t:S.imp.t};for(const m of[...S.db.member,...Object.values(S.drafts),S.edit?.d])for(const k of['entry_year','class_of'])if(m&&+m[k]>1911)m[k]=''+(m[k]-1911);for(const k in DEF)S.db[k]??=DEF[k];S.base??=structuredClone(S.db);for(const k in DEF)S.base[k]??=DEF[k]}else{S.base=structuredClone(S.db);S.db.news.push(blank('news',{id:'n-20261224-1',date:'2026-12-24',category:'News',title_zh:'研究室寒假開放時間（示範）'}));Object.assign(S.db.member[3],{name_en:'Tzu-Hsuan Huang'});S.db.proj[0]={...S.db.proj[0],end:'2029-07'};const p=location.hash.slice(1);if(PAGES[p])S.page=p;if(S.page=='home'&&innerWidth>1100)S.edit={t:'prof',d:structuredClone(S.db.prof[0])}}draw();imp()};
+h?.ready?h.ready(start):start(h?.data);
+}
+</script></body></html>
