@@ -23,6 +23,16 @@ export function getSetting(key, lang) {
   return pick(row, 'value', lang)
 }
 
+// 和 getSetting 一樣，但只有空白字元時也當成沒填、改用另一語言
+// 用在多行說明（例如 undergrad_text）：決定整個區塊顯示與否，不能被一格空白騙過
+export function getSettingText(key, lang) {
+  const row = settings.find((item) => item.key === key)
+  const other = lang === 'zh' ? 'en' : 'zh'
+  return [row?.[`value_${lang}`], row?.[`value_${other}`]]
+    .map((value) => String(value ?? '').trim())
+    .find(Boolean) ?? ''
+}
+
 // 取出教授基本資料某一列，不做語言後備
 export function getProfessorRow(key) {
   return professor.find((item) => item.section === '基本資料' && item.key === key)

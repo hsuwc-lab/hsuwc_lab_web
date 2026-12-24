@@ -90,7 +90,7 @@
   "types": { "journal": "期刊論文", "conference": "研討會論文", "book": "專書", "chapter": "專書章節" },
   "roles": { "first": "第一作者", "corresponding": "通訊作者", "first_corresponding": "第一暨通訊作者", "co_author": "共同作者" }
 },
-"undergrad": { "title": "大學部專題研究", "awards": "專題獲獎", "projects": "歷屆專題", "none": "尚無專題資料" },
+"undergrad": { "title": "大學部專題研究", "awards": "專題獲獎", "projects": "歷屆專題", "none": "尚無專題資料", "join": "加入專題" },
 "people": {
   "current": "現任成員", "alumni": "歷屆畢業生",
   "groups": { "phd": "博士生", "ms": "碩士生", "exchange": "交換生", "undergrad": "專題生" },

@@ -88,7 +88,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 
 ```
 src/
-├── components/   可重複使用的 UI 元件（LogoMark、NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、QrDialog、CopyButton、MapButton、ThemeToggle…）
+├── components/   可重複使用的 UI 元件（LogoMark、NavBar、SiteFooter、PageHeader、ScrollRow、MemberCard、NewsRow、AcademicLinks、ShareBar、QrDialog、CopyButton、MapButton、ThemeToggle、RichText…）
 │   ├── home/     首頁各區塊（HomeHero、HeroTeam、HomeProfile、HomeHonors、HomeGuide、ScrollHint、ProfessorName）
 │   └── research/ 研究成果頁：兩個分頁的清單（ProjectList、PublicationList）、代表著作（FeaturedPublications）、篩選列（ResearchFilters）、左欄篩選（CollabFilter）、研究領域介紹橫幅（ResearchAreaBanner）、合作主題標籤（CollabTags）
 ├── layouts/      MainLayout（導覽列＋Footer）
@@ -98,7 +98,7 @@ src/
 ├── locales/      zh.json、en.json 介面文字
 ├── assets/       預設頭像等程式附帶的靜態資源
 ├── styles/       tokens.css（設計變數，含深色模式）、base.css、transitions.css
-└── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js）
+└── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js、多行說明解析 richText.js）
 public/images/    同步下載的照片（members/、professor/、columns/）
 public/            網站圖示 favicon.svg、favicon-48.png、apple-touch-icon.png（180×180）與分享預覽圖 og-image.png（1200×630），都由 Logo 製作
 scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、sitemap.xml
@@ -503,6 +503,10 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 大學部專題的介紹、獲獎與歷屆題目，路由 `/:lang/undergrad`（`UndergradView.vue`）。
 
 - 標題帶：小標籤 Undergraduate、標題「大學部專題研究」／「Undergraduate Research」（瀏覽器分頁標題同）；說明取自 settings `undergrad_intro`，保留儲存格內的換行，空白時不顯示
+- 區塊順序：加入專題 → 專題獲獎 → 歷屆專題
+- **加入專題**（section id 為 `join`）：標題「加入專題」／「Join a Project」（介面文字 `undergrad.join`，樣式同本頁其他區塊標題）；內容**全部來自 settings `undergrad_text`**，程式裡不寫任何內容、不放預設或示範文字；用共用元件 `RichText.vue` 顯示（格式見「全站功能：多行說明文字」）
+  - 目前語言空白時顯示另一語言；兩個都空白或只有空白字元時，整個區塊（含標題）不顯示（`content.js` 的 `getSettingText`）
+  - 區塊內不放 Email（標題帶右下角已經有）；不用卡片、圖示、底色
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
 - **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
@@ -557,6 +561,18 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 文字取自 settings `join_text`（中英文），下方顯示聯絡 Email（settings `email`）
 - 首頁「Join us? View Our Team!」連到 `/:lang/people#join`，進頁後自動捲到該區塊
 - `join_text` 空白時不顯示這個區塊
+
+### 多行說明文字（RichText）
+
+試算表的長說明用 `src/utils/richText.js` 的 `parseRichText` 逐行轉成結構，再由共用元件 `RichText.vue` 顯示。**目前只用在專題研究頁的「加入專題」**（settings `undergrad_text`）；其他說明欄位仍用 `white-space: pre-line`，要改用 RichText 先問維護者。
+
+- 格式（看每一行的行首）：`# ` 小標題，開始新的小節；`- ` 條列項目，連續的合成同一個清單；其他非空白行為段落；空白行略過。全形「＃」「－」後面有空白（半形或全形）也接受
+- 第一個小標題之前的段落與條列是引言
+- 不符合格式的寫法（例如 `#標題` 沒空白）一律當段落，不報錯、不漏字
+- **不用 v-html、不用 Markdown 套件**：文字一律以純文字顯示，內容裡的 `<b>`、`<script>` 原樣顯示為文字
+- 版面：引言、沒有小標題時的段落與條列最寬約 40em；有小標題時小節並排，961px 以上最多三欄、721～960px 兩欄、720px 以下單欄，欄數不超過小節數（只有一個小節時最寬 40em）；每個小節上緣一條細線（`--color-rule`），小標題 `--font-sans`、字重 600；不用卡片、圖示、底色
+- 用法：`<RichText :text="..." :heading-level="3" />`；整個區塊要不要顯示由頁面以 `isRichTextEmpty(parseRichText(text))` 判斷
+- 同步只去掉整格前後的空白，儲存格內的換行與行首的 `- `、`# ` 都會保留。儲存格第一個字是 `-` 時試算表可能當成公式，README 請填寫者在前面加 `'`
 
 ### 子選單與麵包屑
 
@@ -761,6 +777,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | `join_text` | 研究團隊頁「想加入實驗室？」的說明 |
 | `guide_collab_text`、`guide_admissions_text`、`guide_undergrad_text` | 首頁訪客導覽三個連結下方的一句說明（學術合作、研究生招募、大學部專題；選填，空白時不顯示） |
 | `undergrad_intro` | 專題研究頁標題帶的說明（保留儲存格內換行，最多顯示 2 行）；空白時不顯示 |
+| `undergrad_text` | 專題研究頁「加入專題」區塊的內容（選填，可寫小標題 `# `、條列 `- `、段落，見「多行說明文字」）；中英文都空白時不顯示這個區塊 |
 | `home_stats` | 首頁「成就與榮譽」要顯示哪些統計數字、什麼順序；**只填 `value_zh`**，半形逗號分隔，例如 `pubs,projects,student_awards,student_journals`（代碼見「首頁規格 ③」） |
 | `column_intro` | 教授專欄列表頁標題帶的說明（選填，保留儲存格內換行，最多顯示 2 行）；空白時不顯示 |
 | `people_intro` | 研究團隊（成員、學位論文兩頁共用）標題帶的說明（選填，保留儲存格內換行，最多顯示 2 行）；空白時不顯示 |

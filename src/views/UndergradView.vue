@@ -3,11 +3,18 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import NewsRow from '../components/NewsRow.vue'
-import { getSetting, getUndergradAwards, getUndergradProjectGroups, pick } from '../utils/content.js'
+import RichText from '../components/RichText.vue'
+import { getSetting, getSettingText, getUndergradAwards, getUndergradProjectGroups, pick } from '../utils/content.js'
+import { parseRichText, isRichTextEmpty } from '../utils/richText.js'
 
 const { t, locale } = useI18n()
 
 const intro = computed(() => getSetting('undergrad_intro', locale.value))
+
+// 加入專題：內容全部來自 settings 的 undergrad_text（目前語言空白時用另一語言），程式裡不放任何文字
+// 解析後沒有內容（兩個語言都空白）時整個區塊不顯示，連標題都不出現
+const joinText = computed(() => getSettingText('undergrad_text', locale.value))
+const hasJoin = computed(() => !isRichTextEmpty(parseRichText(joinText.value)))
 
 // 資料只在建置時決定，讀一次就好；文字語言在畫面上用 pick 切換
 const awards = getUndergradAwards()
@@ -29,6 +36,11 @@ const memberNames = (project) => String(project.members ?? '')
   <PageHeader :title="t('undergrad.title')" eyebrow="Undergraduate" :lead="intro" pre-line share />
 
   <div class="container content">
+    <section v-if="hasJoin" id="join" class="undergrad-section">
+      <h2 class="undergrad-heading">{{ t('undergrad.join') }}</h2>
+      <RichText :text="joinText" :heading-level="3" />
+    </section>
+
     <section v-if="awards.length" class="undergrad-section">
       <h2 class="undergrad-heading">{{ t('undergrad.awards') }}</h2>
       <ul class="news-list">

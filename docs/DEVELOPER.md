@@ -24,10 +24,10 @@ Vite build → scripts/static-pages.js（每個網址一份 HTML、sitemap）→
 ## 目錄
 
 ```
-src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow、AcademicLinks、ShareBar…；home/ 放首頁各區塊，research/ 放研究成果頁的清單、篩選與標籤）
+src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow、AcademicLinks、ShareBar、RichText…；home/ 放首頁各區塊，research/ 放研究成果頁的清單、篩選與標籤）
 src/layouts/     MainLayout（導覽列＋Footer；Intro 是全螢幕，不用 layout）
 src/views/       各頁面（UndergradView 是專題研究頁，ResearchView 是研究成果頁）
-src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計、研究領域與合作主題的篩選；homeCollapse.js：首頁 Hero 收合的共用設定；homeSnap.js：首頁一區塊一頁的依方向對齊）
+src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計、研究領域與合作主題的篩選；homeCollapse.js：首頁 Hero 收合的共用設定；homeSnap.js：首頁一區塊一頁的依方向對齊；richText.js：多行說明文字的解析）
 src/router/      路由（語言前綴、Intro 規則、改版前舊網址的轉址）
 src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
@@ -121,6 +121,17 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 收合時，Hero 的職稱＋姓名（`.hero-head`）由完整介紹標題那一份（`.profile-name`）接手、移到標題位置，計算在 `HomeView.vue` 的 `measureName`／`updateName`；兩份都用 `ProfessorName.vue`、只差 `--pname-k`，改姓名樣式時改這個元件
 - Hero 加減元素時，要確認 `.hero-head` 以外的東西都有 `hero-fade`（收合時淡出）；改 Hero 或完整介紹的版面後，在 1280×720、1440×900 確認收合開始時兩份姓名重疊、收合完成時標題那一份 transform 為 none
 - 修改後在 1280×800、1440×900、1920×1080 看收合前、中、完成，並開啟「減少動態效果」確認內容都還在
+
+### 多行說明文字（RichText）
+
+試算表的長說明（目前只有 settings `undergrad_text`，專題研究頁的「加入專題」）用 `src/utils/richText.js` 的 `parseRichText` 逐行解析，再由 `src/components/RichText.vue` 顯示：
+
+- 格式：行首 `# ` 小標題（開新小節）、`- ` 條列（連續的合成一個清單）、其他非空白行是段落、空白行略過；全形「＃」「－」後面有空白也接受；第一個小標題前的內容是引言。寫錯的一律當段落，不報錯、不漏字
+- 回傳 `{ intro: [區塊], sections: [{ heading, blocks }] }`，區塊是 `{ type: 'p', text }` 或 `{ type: 'list', items }`
+- **不用 v-html、不用 Markdown 套件**：文字一律用 `{{ }}` 顯示，內容裡的 `<script>` 只會原樣顯示成文字
+- 版面：引言與沒有小標題的內容最寬 40em；小節並排，961px 以上最多三欄、721～960px 兩欄、720px 以下單欄，欄數不超過小節數（一個小節時最寬 40em）；小節上緣細線、小標題 `--font-sans` 600
+- 用法：`<RichText :text="..." :heading-level="3" />`（`heading-level` 是小標題的 h 級數，放在 h2 區塊標題下就是 3）。整個區塊（含區塊標題）要不要顯示由頁面判斷：`isRichTextEmpty(parseRichText(text))`；讀 settings 用 `content.js` 的 `getSettingText`（只有空白字元也當成沒填、改用另一語言）
+- 其他說明欄位要改用 RichText 時，先和維護者確認（目前其他頁仍用 `white-space: pre-line` 保留換行）
 
 ### 每個網址的靜態 HTML（static-pages.js）
 
