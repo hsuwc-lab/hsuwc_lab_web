@@ -19,7 +19,8 @@ export function missingFields(rows, fields) {
 }
 
 // 整列都沒有內容：空字串、沒有值，或未勾的核取方塊（false）
-function isBlankRow(row) {
+// 後台找列時也用這個判斷，和同步的算法一致
+export function isBlankRow(row) {
   return row.every((cell) => cell === '' || cell == null || cell === false)
 }
 
