@@ -1,4 +1,5 @@
 // 每個雲端試算表分頁要輸出哪些欄位、是什麼型別
+// shared/ 由同步腳本（Node）、前台與後台（瀏覽器）共用，所以不可 import Node 專用模組，也不可 import JSON
 // 只有這裡列出的欄位會寫進 JSON；試算表多出來的欄（備註、edit_url、誤放的個資）一律不輸出
 //
 // 型別：
@@ -7,7 +8,7 @@
 //   bool   核取方塊（→ true／false）
 //   date   日期（→ 'YYYY-MM-DD'）
 //
-// from：在哪一份試算表（對應 config.js 的 SHEETS）
+// from：在哪一份試算表（對應 scripts/sync/config.js 的 SHEETS）
 // hasId：這個分頁每一列都要有不重複的 id
 // keep：哪些列要公開（沒寫就是全部）
 
