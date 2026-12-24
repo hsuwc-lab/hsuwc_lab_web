@@ -9,7 +9,8 @@
     "summary_en": "Explore our latest research projects, featured articles, publications, and team members in the field of Human-AI Symbiosis & Smart Services. \nProspective students and collaborators are warmly invited to browse around and get in touch!",
     "link": "",
     "award_to": "",
-    "honor": false
+    "honor": false,
+    "related_id": ""
   },
   {
     "id": "n-20261201-2",
@@ -21,6 +22,7 @@
     "summary_en": "",
     "link": "",
     "award_to": "",
-    "honor": false
+    "honor": false,
+    "related_id": ""
   }
 ]
