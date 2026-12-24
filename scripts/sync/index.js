@@ -1,10 +1,10 @@
 // 同步主程式：npm run sync
 import { mkdir, writeFile } from 'node:fs/promises'
 import { SHEETS, FOLDERS, PHOTO_SIZES, DATA_DIR, IMAGES_DIR } from './config.js'
-import { TABS } from './schema.js'
+import { TABS } from '../../shared/schema.js'
 import { readSheets } from './google.js'
-import { toRecords, missingFields } from './convert.js'
-import { validate } from './validate.js'
+import { toRecords, missingFields } from '../../shared/convert.js'
+import { validate } from '../../shared/validate.js'
 import { syncPhotos } from './photos.js'
 import { buildColumns } from './columns.js'
 

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
-import { classYear, getSetting, getThesisGroups } from '../utils/content.js'
+import { classYear, getSetting, getThesisGroups, getThesisLinks, isAwardedItem } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -90,7 +90,11 @@ function setFilter(key, value) {
         <h2 :id="`class-${group.key}`" class="group-title">{{ groupTitle(group.key) }}</h2>
         <ul class="thesis-list">
           <li v-for="member in group.items" :key="member.id" class="thesis-row">
-            <span class="label label-blue thesis-degree">{{ t(`people.graduated.${member.degree}`) }}</span>
+            <!-- 學位標籤；論文獲獎時旁邊加獲獎標籤（獲獎消息的 related_id 連到這位成員），放不下就排到下一行 -->
+            <div class="thesis-labels">
+              <span class="label label-blue">{{ t(`people.graduated.${member.degree}`) }}</span>
+              <span v-if="isAwardedItem(member.id)" class="tag tag-award">{{ t('categories.Award') }}</span>
+            </div>
             <div class="thesis-body">
               <p
                 v-for="(title, index) in titles(member)"
@@ -101,9 +105,17 @@ function setFilter(key, value) {
                 {{ member.name_zh }}<template v-if="member.name_en">　{{ member.name_en }}</template>
               </p>
             </div>
-            <a v-if="member.thesis_url" :href="member.thesis_url" target="_blank" rel="noopener" class="thesis-link">
-              {{ t('theses.link') }} ↗
-            </a>
+            <!-- 一格可以放多個論文網址（換行分隔），每個各一個連結：臺灣博碩士論文顯示名稱，其他網站顯示網域 -->
+            <div v-if="getThesisLinks(member).length" class="thesis-links">
+              <a
+                v-for="link in getThesisLinks(member)"
+                :key="link.url"
+                :href="link.url"
+                target="_blank"
+                rel="noopener"
+                class="thesis-link"
+              >{{ link.isNdltd ? t('theses.link') : link.host }} ↗</a>
+            </div>
           </li>
         </ul>
       </section>
@@ -141,10 +153,11 @@ function setFilter(key, value) {
   padding: 20px 4px;
   border-bottom: 1px solid var(--color-rule);
 }
-.thesis-degree { justify-self: start; }
+.thesis-labels { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 .thesis-title { font-size: 1.05rem; line-height: 1.5; color: var(--color-text); }
 .thesis-title-sub { margin-top: 2px; font-size: 0.95rem; line-height: 1.5; color: var(--color-text-muted); }
 .thesis-author { margin-top: 6px; font-size: 0.9rem; color: var(--color-text-muted); }
+.thesis-links { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .thesis-link { font-size: 0.9rem; white-space: nowrap; }
 
 /* 720px 以下：上下堆疊 */

@@ -8,6 +8,7 @@ import projects from '../data/projects.json'
 import research from '../data/research.json'
 import undergradProjects from '../data/undergrad_projects.json'
 import collabFields from '../data/collab_fields.json'
+import { memberNames, isAwarded, thesisLinks } from '../../shared/related.js'
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
 // 例：pick(row, 'title', 'en') 會先找 title_en，沒有就找 title_zh
@@ -350,6 +351,22 @@ export function getUndergradProjectGroups() {
   const orderOf = (item) => item.order ?? Number.MAX_SAFE_INTEGER
   const list = [...undergradProjects].sort((a, b) => b.year - a.year || orderOf(a) - orderOf(b))
   return groupBy(list, (item) => item.year)
+}
+
+// 專題成員的顯示姓名：成員 id 依語言換成姓名，純姓名照原樣；未公開或找不到的人略過
+// members.json 只有勾了 show 的人，所以未公開的成員自然找不到
+export function getUndergradMembers(project, lang) {
+  return memberNames(project.members, members, lang)
+}
+
+// 專題或學位論文（成員 id）有沒有獲獎：只看獲獎消息的 related_id，舊 news.json 沒有這欄時都是 false
+export function isAwardedItem(id) {
+  return isAwarded(id, news)
+}
+
+// 學位論文的連結：一格可以放多個網址（換行分隔），每個有效網址一個連結
+export function getThesisLinks(member) {
+  return thesisLinks(member.thesis_url)
 }
 
 // 首頁「成就與榮譽」的數字：每個代碼怎麼從現有 JSON 算出來

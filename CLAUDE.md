@@ -60,7 +60,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 
 - **網站執行期不即時讀 Google**；Google 出問題時網站仍顯示最後一次同步的內容
 - **`src/data/` 由同步腳本產生，不要手動編輯**，下次同步就會被覆蓋
-- 同步腳本只輸出 `scripts/sync/schema.js` 列出的欄位（白名單），避免誤放的個資被公開；試算表多出來的欄（備註、`edit_url`）一律不輸出
+- 同步腳本只輸出 `shared/schema.js` 列出的欄位（白名單），避免誤放的個資被公開；試算表多出來的欄（備註、`edit_url`）一律不輸出
 - 同步腳本只新增照片，不因雲端少了檔案就刪除 repo 內的照片（讓管理者能把舊原圖移出雲端）
 - **程式碼裡不寫死任何內容**（包含實驗室名稱、教授介紹）；只有介面文字（選單、按鈕、區塊標題）放在 `src/locales/`
 
@@ -95,7 +95,9 @@ src/
 public/images/    同步下載的照片（members/、professor/、columns/）
 public/            網站圖示 favicon.svg、favicon-48.png、apple-touch-icon.png（180×180）與分享預覽圖 og-image.png（1200×630），都由 Logo 製作
 scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml
-scripts/sync/     同步腳本（config.js 放試算表與資料夾 id，schema.js 放欄位白名單）
+scripts/sync/     同步腳本（config.js 放試算表與資料夾 id；讀試算表、照片、專欄文件）
+shared/           同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（試算表的列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）；不可 import Node 專用模組或 JSON
+tests/            共用規則的測試（Node 內建的 node:test，`npm test`）
 .github/workflows/deploy.yml  同步＋建置＋部署
 docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference/（視覺參考稿）
 ```
@@ -110,6 +112,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `npm run sync` | 本機同步，讀 `.env` 的 `GOOGLE_APPLICATION_CREDENTIALS`（範例見 `.env.example`） |
 | `npm run sync:ci` | Actions 用，不讀 `.env`，金鑰由 workflow 從 Secret 寫入 |
 | `npm run build` | 建置：`vite build && node scripts/static-pages.js`（後者產生各網址的靜態 HTML，見「分頁標題與分享預覽」） |
+| `npm test` | 測試 `shared/` 的共用規則（`tests/**/*.test.js`，Node 內建的 node:test，不需要網路或金鑰）；改 `shared/` 後要跑 |
 
 ### deploy.yml 的行為
 
@@ -122,9 +125,9 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 同步腳本的規則
 
-- 檢查寫在 `scripts/sync/validate.js`
+- 檢查寫在 `shared/validate.js`（欄位白名單 `shared/schema.js`、轉換 `shared/convert.js`），同步腳本與之後的後台共用同一份
 - **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白、collab_fields 的 id 為 `other` 或 `none`（網址保留字）
-- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 有填但不是大學學群（前端歸到「其他」）
+- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 有填但不是大學學群（前端歸到「其他」）、news 的 `related_id` 找不到對應的專題或成員（不顯示獲獎標籤）、undergrad_projects 的 `video_url` 不是 https 的 YouTube 網址（不顯示影片連結）、members 的 `thesis_url` 有一行不是 `http://` 或 `https://` 開頭（略過那一行）、undergrad_projects 的 `members` 裡有成員 id 找不到或對到沒勾 `show` 的成員（前端略過這個人）
 - professor「基本資料」的 `tagline`、`roles` 與四個 `*_url` 都是選填，**不是**必要列
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
 - 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾 → 文件有 h1 時整篇標題各降一級（h1→h2、h2→h3、h3→h4，h4 維持；文章頁的 h1 是專欄標題，避免一頁多個 h1；`columns.js` 的 `demoteHeadings`，下次同步才反映在資料上）；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
@@ -479,7 +482,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 分「執行中」與「已結案」兩組（依 `status`）
 - 每個計畫：名稱、執行期間、主持人、補助單位、計畫編號（有填才顯示）、摘要、合作主題標籤
-- 詳情頁（`/:lang/research/projects/:id`）：另顯示詳細介紹、研究成果、參與成員（連到研究團隊）。研究著作與研究計畫完全分開，詳情頁不列相關論文；麵包屑與返回連結回到研究成果頁，研究領域連結到 `/:lang/research?area=…`
+- 詳情頁（`/:lang/research/projects/:id`）：另顯示詳細介紹、研究成果、參與成員（連到研究團隊；校友的身分同研究團隊頁「115 級校友」／「Alumni, Class of 2026」，用 `content.js` 的 `classYear` 換算）。研究著作與研究計畫完全分開，詳情頁不列相關論文；麵包屑與返回連結回到研究成果頁，研究領域連結到 `/:lang/research?area=…`
 - 結束年月 `end` 空白時顯示「迄今」
 - **不使用計畫圖片**
 
@@ -507,9 +510,14 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 區塊內不放 Email（標題帶右下角已經有）；不用圖示
   - 外觀：為了和上下兩個白底清單（獲獎、歷屆專題）區隔，整個區塊包成面板：淺藍灰底（`--color-bg-soft`）、上緣 3px 深藍粗線（`--color-navy`）、下方兩角小圓角，只在內容寬度內、不做滿版；內距 36px 40px（720px 以下 28px 20px）。`RichText` 本身不帶底色，面板樣式寫在 `UndergradView.vue`
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
-- **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
+- **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示）、影片連結（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
+  - **獲獎標籤**：有獲獎消息（news `category = Award` 且 `related_id` 為這個專題的 id）時，題目後面同一行加標籤，樣式與文字同消息頁的分類標籤（`.tag .tag-award`、`categories.Award`）。只看獲獎消息，不另外勾選（`content.js` 的 `isAwardedItem`）；舊 JSON 沒有 `related_id` 時都不顯示
+  - **影片**：`video_url` 是 https 的 YouTube 網址（`youtu.be`、`youtube.com`、`www.youtube.com`、`m.youtube.com`）時，成員姓名下方顯示「觀看影片 ↗」／「Watch video ↗」（`undergrad.video`），新分頁開啟、`rel="noopener"`；**不內嵌播放器**；其他網址不顯示
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
-- `members` 為成員姓名的純文字（不是 members 的 id），半形逗號、全形逗號、頓號都可以分隔（填的是中文姓名，打頓號最自然；只有這一欄這麼寬鬆，寫在 `UndergradView.vue` 的 `memberNames`，不改共用的 `splitList`），中文頁以頓號、英文頁以逗號接起來顯示，不隨語言切換、不連回成員頁
+- `members` 可以填**成員 id 或姓名，兩種可以混用**（舊資料只有姓名，不用改），半形逗號、全形逗號、頓號都可以分隔（填中文姓名時打頓號最自然；只有這一欄這麼寬鬆，拆法寫在 `shared/related.js` 的 `splitNames`，不改共用的 `splitList`）
+  - 成員 id 依語言換成姓名：中文頁顯示 `name_zh`，英文頁顯示 `name_en`（空白時用 `name_zh`）；純姓名照原樣、不隨語言切換
+  - 找不到或未公開（沒勾 `show`）的成員 id 整個略過，**畫面上不能出現 id**，也不會多出空的頓號（`shared/related.js` 的 `memberNames`，由 `content.js` 的 `getUndergradMembers` 傳入公開的成員）
+  - 中文頁以頓號、英文頁以逗號接起來顯示，不連回成員頁
 
 ### 研究團隊：成員
 
@@ -527,10 +535,10 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 依 `class_of` 由新到舊分組，分組標題同成員頁（「115 級校友」／「Alumni, Class of 2026」），標題元素 id 為 `class-{class_of}`（例如 `class-115`）
 - 同一屆內：博士在前、碩士在後；同學位依 `name_en`（沒有就用 `name_zh`）排序
 - 每篇論文一列（純文字橫向資訊列，列與列之間細分隔線，不用圖片，風格同消息與獲獎）：
-  - 學位標籤（博士／碩士、Ph.D.／M.S.）
+  - 學位標籤（博士／碩士、Ph.D.／M.S.）；論文獲獎（news `category = Award` 且 `related_id` 為這位成員的 id）時，旁邊加獲獎標籤（同消息頁的 `.tag .tag-award`，放不下時排到下一行）
   - 論文題目：中英文都有就兩行都顯示（中文在上），保留原文、不隨語言切換；只有一種就只顯示那一種
   - 作者：中文姓名＋英文姓名（純文字，不連回成員頁）
-  - 有 `thesis_url` 時，右側顯示「臺灣博碩士論文 ↗」連結（新分頁開啟）
+  - 論文連結在右側：`thesis_url` 可以放多個網址（換行分隔），每個完整網址各一個連結（新分頁開啟），上下排列；臺灣博碩士論文（主機 `ndltd.ncl.edu.tw`，或 `hdl.handle.net/11296/` 開頭）顯示「臺灣博碩士論文 ↗」，其他網站顯示網域（例如「ir.lib.ncu.edu.tw ↗」）；不是 `http://`／`https://` 開頭的那一行略過（`shared/related.js` 的 `thesisLinks`）
   - 720px 以下改為上下堆疊
 - 篩選列上方一行統計，例如「已畢業博士 2 位、碩士 18 位」，依上述條件自動計算
 - 篩選：學位（全部／博士／碩士）與級別；網址帶著 hash（例如 `#class-115`）進入時，篩選一律回到「全部」並捲到該分組（`router/index.js` 的 `beforeEnter`）
@@ -741,7 +749,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | 「成員照片」「教授照片」資料夾 | 照片，檔名對應試算表 `photo` 欄 | 學生 |
 | Google 文件 | 專欄內文，每篇每個語言一份，連結填在表單中 | 教授 |
 
-- 資料欄位以試算表的「欄位規格」分頁與 `scripts/sync/schema.js` 為準；兩者有變動時本文件、README、`docs/templates/` 要同步更新
+- 資料欄位以試算表的「欄位規格」分頁與 `shared/schema.js` 為準；兩者有變動時本文件、README、`docs/templates/` 要同步更新
 - 下拉選單的選項都放在「選項」分頁，欄位以資料驗證（範圍）引用
 - 匯入 `docs/templates/` 的 CSV 重建試算表後，要重新設定下拉選單、id 驗證公式與核取方塊
 
@@ -764,8 +772,8 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | members | `id`、`name_zh`、`name_en`、`status`、`degree`、`entry_year`、`class_of`、`photo`、`thesis_title_zh`、`thesis_title_en`、`thesis_url`、`show` |
 | projects | `id`、`status`、`title_zh`、`title_en`、`start`、`end`、`pi_zh`、`pi_en`、`funder_zh`、`funder_en`、`project_no`、`area`、`summary_zh`、`summary_en`、`description_zh`、`description_en`、`outcomes_zh`、`outcomes_en`、`member_ids`、`collab_fields` |
 | publications | `id`、`year`、`type`、`title`、`authors`、`venue`、`details`、`doi`、`url`、`author_role`、`index`、`area`、`tags`、`with_students`、`collab_fields`、`featured` |
-| news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link`、`award_to`、`honor` |
-| undergrad_projects | `id`、`year`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`members`、`order`、`show` |
+| news | `id`、`date`、`category`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`link`、`award_to`、`honor`、`related_id` |
+| undergrad_projects | `id`、`year`、`title_zh`、`title_en`、`desc_zh`、`desc_en`、`members`、`order`、`show`、`video_url` |
 | collab_fields | `id`、`name_zh`、`name_en`、`group`、`order`（研究成果頁左欄「跨領域合作」的合作主題；`group` 填大學學群，可空白） |
 | columns | `id`、`date`、`series_zh`、`series_en`、`title_zh`、`title_en`、`summary_zh`、`summary_en`、`doc_zh`、`doc_en`、`author_ids`、`tags`、`original_url`、`publish` |
 | columns（JSON 輸出） | 同上，但 `doc_zh`、`doc_en` 不輸出，改為由 Google 文件轉出並過濾過的 HTML：`content_zh`、`content_en` |
@@ -808,19 +816,20 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | news `category` | `News`、`Event`、`Award`、`Publication` |
 | news `award_to` | `professor`（教授）、`phd`（博士生）、`ms`（碩士生）、`undergrad`（專題生）；只有 `category` 為 `Award` 時填 |
 | settings `home_stats` | `pubs`、`projects`、`student_awards`、`student_journals` |
-| collab_fields `group` | 大學學群（中文）：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動；空白時歸到「其他」。增減學群時要同時改 `content.js` 與 `validate.js` 的 `COLLAB_CLUSTERS`、`locales` 的 `collab.clusters`、「選項」分頁 |
+| collab_fields `group` | 大學學群（中文）：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動；空白時歸到「其他」。增減學群時要同時改 `content.js` 與 `shared/validate.js` 的 `COLLAB_CLUSTERS`、`locales` 的 `collab.clusters`、「選項」分頁 |
 
 新增圖示代碼時，要同時在 `ResearchIcon.vue` 加上圖示、在「選項」分頁加上選項。
 
 ### 填寫格式
 
 - 日期：`2025-04-15`；年月：`2025-08`
-- 多個值：半形逗號分隔、不加空格（例如 `hci,healthcare`、projects／publications 的 `collab_fields`）；唯一例外是 undergrad_projects 的 `members`（成員姓名），半形逗號、全形逗號、頓號都可以
+- 多個值：半形逗號分隔、不加空格（例如 `hci,healthcare`、projects／publications 的 `collab_fields`）；例外：undergrad_projects 的 `members`（成員 id 或姓名）半形逗號、全形逗號、頓號都可以；members 的 `thesis_url`（論文網址）一行一個，以換行分隔（網址裡可能有逗號）
 - 勾選欄位：試算表中為核取方塊（TRUE／FALSE），JSON 中為布林值
-- 網址欄位（professor 的 `*_url`）要填完整網址，以 `http://` 或 `https://` 開頭
+- 網址欄位（professor 的 `*_url`、members 的 `thesis_url`）要填完整網址，以 `http://` 或 `https://` 開頭
+- undergrad_projects `video_url`：YouTube 影片連結（`https://youtu.be/…` 或 `https://www.youtube.com/watch?v=…`），選填
 - publications `with_students`：有研究生共同作者時勾選（首頁「指導研究生期刊論文」靠它計算）
 - publications `featured`：代表著作，勾選的列在研究著作分頁最上方的「代表著作」（舊 JSON 沒有這欄時當成沒勾）
-- 資料關聯：`projects.member_ids → members.id`、`projects.area`／`publications.area → research.id`、`projects.collab_fields`／`publications.collab_fields → collab_fields.id`、`columns.author_ids → members.id`
+- 資料關聯：`projects.member_ids → members.id`、`projects.area`／`publications.area → research.id`、`projects.collab_fields`／`publications.collab_fields → collab_fields.id`、`columns.author_ids → members.id`、`news.related_id → undergrad_projects.id` 或 `members.id`、undergrad_projects `members` 裡的成員 id → `members.id`
 - id 上架後不可修改（網址與資料關聯都靠它）
 
 ### id 格式
@@ -846,6 +855,8 @@ news 的 `category` 為 `Award` 時要填 `award_to`（獲獎者身分），專�
 3. 指導教授獎不另發一則
 4. 隊伍裡有專題生就填 `undergrad`，否則填隊伍中學位最高者
 5. 交換生依原本的學位填 `ms` 或 `phd`
+
+`related_id`（選填）：這個獎是頒給哪個專題或哪篇學位論文，填專題的 id（undergrad_projects 的 `id`）或畢業生的成員 id（members 的 `id`）；空白代表沒有連結。填了之後，專題研究頁的那個專題、學位論文頁的那篇論文會顯示「獲獎」標籤。只有 `category` 為 `Award` 的消息才算
 
 `honor`（核取方塊，標記重要獎項）：勾選的獎會列在首頁「成就與榮譽」的精選獎項（日期新到舊，最多 5 則，所以請只勾真正重要的）；一則都沒勾時，首頁改列最新 3 則頒給教授的獎。
 

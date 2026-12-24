@@ -1,4 +1,5 @@
 import { TABS } from './schema.js'
+import { splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId } from './related.js'
 
 const DEGREES = ['phd', 'ms', 'exchange', 'undergrad']
 const ICONS = ['users', 'chip', 'heart', 'chart', 'book', 'cart']
@@ -134,6 +135,41 @@ export function validate(data) {
       splitList(row.collab_fields)
         .filter((id) => !collabIds.has(id))
         .forEach((id) => warnings.push(`${tab}：${row.id} 的 collab_fields「${id}」不在 collab_fields 分頁裡，會被略過`))
+    }
+  }
+
+  // 14～17：資料關聯與網址格式只警告，不停止同步：一個連結斷掉不該讓整個網站停在舊內容
+
+  // 14. news：related_id 要找得到專題或成員（前台的「獲獎」標籤靠它）
+  const relatedIds = new Set([...memberIds, ...data.undergrad_projects.map((u) => u.id)])
+  for (const n of data.news) {
+    if (n.related_id && !relatedIds.has(n.related_id)) {
+      warnings.push(`news：${n.id} 的 related_id「${n.related_id}」找不到對應的專題或成員，不會顯示獲獎標籤`)
+    }
+  }
+
+  // 15. undergrad_projects：影片只接受 https 的 YouTube 網址，其他的前台不顯示
+  for (const u of data.undergrad_projects) {
+    if (u.video_url && !isYoutubeUrl(u.video_url)) {
+      warnings.push(`undergrad_projects：${u.id} 的 video_url「${u.video_url}」不是 YouTube 網址（https://youtu.be/… 或 https://www.youtube.com/…），不會顯示`)
+    }
+  }
+
+  // 16. members：論文網址每一行都要是完整網址，不完整的那一行前台略過
+  for (const m of data.members) {
+    splitUrls(m.thesis_url)
+      .filter((url) => !isHttpUrl(url))
+      .forEach((url) => warnings.push(`members：${m.id} 的 thesis_url「${url}」不是 http:// 或 https:// 開頭，不會顯示`))
+  }
+
+  // 17. undergrad_projects：members 裡的成員 id 要找得到、而且勾了 show；否則前台略過這個人
+  //     （這時 members 還包含未公開的人，所以分得出「找不到」和「未公開」）
+  const membersById = new Map(data.members.map((m) => [m.id, m]))
+  for (const u of data.undergrad_projects) {
+    for (const token of splitNames(u.members).filter(isMemberId)) {
+      const member = membersById.get(token)
+      if (!member) warnings.push(`undergrad_projects：${u.id} 的成員 ${token} 不在 members 裡，前台會略過`)
+      else if (!member.show) warnings.push(`undergrad_projects：${u.id} 的成員 ${token} 沒有勾 show（未公開），前台會略過`)
     }
   }
 

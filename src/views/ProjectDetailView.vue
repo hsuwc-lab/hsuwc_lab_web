@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import MemberCard from '../components/MemberCard.vue'
 import {
-  formatMonth, getMember, getProject, getResearchArea, pick, splitList,
+  classYear, formatMonth, getMember, getProject, getResearchArea, pick, splitList,
 } from '../utils/content.js'
 
 const { t, locale } = useI18n()
@@ -36,11 +36,10 @@ const members = computed(() =>
     .filter((member) => member && member.show),
 )
 
-// 成員卡片上的身分文字
+// 成員卡片上的身分文字；校友的英文級別用 content.js 的 classYear 換算西元，和研究團隊頁一致
 function memberLabel(member) {
   if (member.status === 'alumni') {
-    const year = locale.value === 'zh' ? member.class_of : member.class_of + 1912
-    return t('degrees.alumni', { year })
+    return t('degrees.alumni', { year: classYear(member.class_of, locale.value) })
   }
   return t(`degrees.${member.degree}`)
 }

@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import NewsRow from '../components/NewsRow.vue'
 import RichText from '../components/RichText.vue'
-import { getSetting, getSettingText, getUndergradAwards, getUndergradProjectGroups, pick } from '../utils/content.js'
+import {
+  getSetting, getSettingText, getUndergradAwards, getUndergradMembers, getUndergradProjectGroups, isAwardedItem, pick,
+} from '../utils/content.js'
+import { isYoutubeUrl } from '../../shared/related.js'
 import { parseRichText, isRichTextEmpty } from '../utils/richText.js'
 
 const { t, locale } = useI18n()
@@ -20,15 +23,13 @@ const hasJoin = computed(() => !isRichTextEmpty(parseRichText(joinText.value)))
 const awards = getUndergradAwards()
 const groups = getUndergradProjectGroups()
 
-// 成員姓名是純文字，半形逗號、全形逗號、頓號都可以當分隔符號。
-// 這一欄刻意比 area、member_ids 等代碼欄位（共用的 splitList，只認半形逗號）寬鬆：
-// 填的是中文姓名，打頓號最自然，不該因為分隔符號不同就整串黏在一起。
-// 拆開後去掉前後空白與空項目，再依語言接起來：中文頁用頓號、英文頁用逗號
-const memberNames = (project) => String(project.members ?? '')
-  .split(/[,，、]/)
-  .map((name) => name.trim())
-  .filter(Boolean)
-  .join(locale.value === 'zh' ? '、' : ', ')
+// 成員可以填成員 id 或姓名，半形逗號、全形逗號、頓號都可以當分隔符號
+// （比 area、member_ids 等代碼欄位寬鬆：填中文姓名時打頓號最自然）。
+// 拆法與 id 換姓名的規則在 shared/related.js；這裡只依語言接起來：中文頁用頓號、英文頁用逗號
+const memberNames = (project) => getUndergradMembers(project, locale.value).join(locale.value === 'zh' ? '、' : ', ')
+
+// 影片只放文字連結、不內嵌播放器；不是 YouTube 網址的不顯示（同步時已經警告過）
+const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_url.trim() : '')
 </script>
 
 <template>
@@ -58,9 +59,16 @@ const memberNames = (project) => String(project.members ?? '')
         <h3 class="group-title">{{ group.key }}</h3>
         <ul class="project-list">
           <li v-for="project in group.items" :key="project.id" class="project-row">
-            <p class="project-title">{{ pick(project, 'title', locale) }}</p>
+            <p class="project-title">
+              {{ pick(project, 'title', locale) }}
+              <!-- 獲獎標籤：只看獲獎消息有沒有連到這個專題（related_id），樣式與文字同消息頁的分類標籤 -->
+              <span v-if="isAwardedItem(project.id)" class="tag tag-award project-award">{{ t('categories.Award') }}</span>
+            </p>
             <p v-if="pick(project, 'desc', locale)" class="project-desc">{{ pick(project, 'desc', locale) }}</p>
             <p v-if="memberNames(project)" class="project-members">{{ memberNames(project) }}</p>
+            <p v-if="videoUrl(project)" class="project-video">
+              <a :href="videoUrl(project)" target="_blank" rel="noopener">{{ t('undergrad.video') }} ↗</a>
+            </p>
           </li>
         </ul>
       </div>
@@ -104,6 +112,9 @@ const memberNames = (project) => String(project.members ?? '')
 .project-title { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.5; color: var(--color-navy); }
 .project-desc { margin-top: 4px; font-size: 0.95rem; color: var(--color-text); }
 .project-members { margin-top: 6px; font-size: 0.9rem; color: var(--color-text-muted); }
+/* 標籤跟在題目後面同一行；題目是 --font-display，標籤改回內文字體，和消息頁的分類標籤一樣 */
+.project-award { margin-left: 8px; font-family: var(--font-sans); vertical-align: 0.15em; }
+.project-video { margin-top: 6px; font-size: 0.9rem; }
 
 @media (max-width: 720px) {
   .join-panel { padding: 28px 20px 32px; }
