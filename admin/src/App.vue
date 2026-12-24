@@ -11,6 +11,7 @@ import { createDrafts } from './lib/drafts.js'
 import { normalize } from './lib/save.js'
 import { rowKey } from './lib/rows.js'
 import { loginMessageOf } from './lib/errors.js'
+import { pendingChanges } from './lib/pending.js'
 import LoginView from './components/LoginView.vue'
 import TopBar from './components/TopBar.vue'
 import SideMenu from './components/SideMenu.vue'
@@ -18,6 +19,7 @@ import SitePreview from './components/SitePreview.vue'
 import EditPanel from './components/EditPanel.vue'
 import ConflictDialog from './components/ConflictDialog.vue'
 import ToastMessage from './components/ToastMessage.vue'
+import PendingView from './components/PendingView.vue'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
 
@@ -198,6 +200,9 @@ function useTheirs() {
 const placeholders = Object.fromEntries(PAGE_TEXTS.map((text) => [text.target, text.placeholder]))
 const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders }))
 
+// 等待上線：試算表現在的內容和上次同步的內容比對（上方列的筆數與等待上線頁）
+const pending = computed(() => (store.status === 'ready' ? pendingChanges(store.records, siteData) : []))
+
 // ===== 登入 =====
 watch(() => auth.status, (status) => {
   if (status === 'in' && store.status !== 'ready') loadAll()
@@ -221,7 +226,7 @@ function onLogout() {
     <p v-if="isTest" class="test-note">測試資料：存檔不會影響正式網站</p>
     <LoginView v-if="auth.status === 'out'" />
     <template v-else>
-      <TopBar :lang="lang" @lang="setLang" @logout="onLogout" />
+      <TopBar :lang="lang" :pending-count="pending.length" @lang="setLang" @logout="onLogout" />
 
       <main v-if="store.status !== 'ready'" class="state">
         <p v-if="store.status === 'failed'" role="alert">{{ store.error }}</p>
@@ -234,9 +239,7 @@ function onLogout() {
 
       <div v-else class="body">
         <SideMenu :page="page" :editing="editing" :unsaved="unsaved" @open="openText" />
-        <main v-if="route === 'pending'" class="pending-page">
-          <h1>等待上線</h1>
-        </main>
+        <PendingView v-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openText" @toast="toast = $event" />
         <SitePreview
           v-else
           :data="preview"
@@ -287,7 +290,6 @@ function onLogout() {
 .state { padding: 48px 20px; text-align: center; color: var(--mute); }
 .state [role='alert'] { color: var(--bad); }
 .state-actions { margin-top: 20px; }
-.pending-page { flex: 1; overflow-y: auto; padding: 32px clamp(16px, 4vw, 48px); }
 .expired { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: #0006; }
 .expired-box { width: min(100%, 380px); padding: 28px 24px; border-top: 3px solid var(--navy); border-radius: 4px; background: var(--bg); text-align: center; }
 .expired-box #expired-title { font: 21px var(--disp); color: var(--navy); }

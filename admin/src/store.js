@@ -38,8 +38,10 @@ function checkAll(rowsByTab, data) {
 }
 
 // 讀兩份試算表的全部分頁；每份只發一次請求
-export async function loadAll() {
-  store.status = 'loading'
+// quiet：已經有資料時在背景重新讀（等待上線頁），畫面不切到「正在讀取」；失敗時保留舊資料，回傳錯誤說明
+export async function loadAll({ quiet = false } = {}) {
+  const keep = quiet && store.status === 'ready'
+  if (!keep) store.status = 'loading'
   try {
     const rowsByTab = {}
     for (const source of ['student', 'professor']) {
@@ -52,10 +54,14 @@ export async function loadAll() {
     store.status = 'ready'
     store.error = ''
     store.errorKind = ''
+    return ''
   } catch (error) {
+    const message = error instanceof GoogleError ? error.message : new GoogleError('other').message
+    if (keep) return message
     store.status = 'failed'
     store.errorKind = error instanceof GoogleError ? error.kind : 'other'
-    store.error = error instanceof GoogleError ? error.message : new GoogleError('other').message
+    store.error = message
+    return message
   }
 }
 
