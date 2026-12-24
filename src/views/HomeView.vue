@@ -143,6 +143,18 @@ function onFooterScroll() {
   if (!footerFrame) footerFrame = requestAnimationFrame(updateFooter)
 }
 
+// 字體載入後重算完整介紹標題那一份姓名的寬度
+// Safari：宋體換上來之後，不會重算這一份（width: fit-content）的寬度，沿用系統字體時量到的較窄寬度，
+// 姓名與職稱就被擠成兩行（ResizeObserver 也不會觸發，因為寬度根本沒變）。暫時拿掉再放回來，逼它重新排版
+function onFontsLoaded() {
+  const copy = document.querySelector('#profile .profile-name')
+  if (!copy) return
+  copy.style.display = 'none'
+  void copy.offsetWidth   // 讀一次版面，讓「拿掉」生效
+  copy.style.removeProperty('display')
+  measure()
+}
+
 onMounted(() => {
   document.documentElement.classList.add('home-page')
 
@@ -163,6 +175,10 @@ onMounted(() => {
   updateFooter()   // 直接開啟停在頁面底部的網址（例如上一頁回來）時，Footer 要立刻顯示
   // 依捲動方向對齊停靠點；啟用條件（COLLAPSE_QUERY）由 homeSnap 自己在每次處理時檢查，視窗縮放後會自動停用或恢復
   stopHomeSnap = startHomeSnap()
+
+  // 宋體依用到的字分批下載，每批載入完都會觸發；已經載入完的（從別頁回到首頁）由 ready 補一次
+  document.fonts?.addEventListener('loadingdone', onFontsLoaded)
+  document.fonts?.ready.then(onFontsLoaded)
 })
 
 onBeforeUnmount(() => {
@@ -179,6 +195,7 @@ onBeforeUnmount(() => {
   observer?.disconnect()
   cancelAnimationFrame(frame)
   stopHomeSnap?.()
+  document.fonts?.removeEventListener('loadingdone', onFontsLoaded)
 })
 </script>
 

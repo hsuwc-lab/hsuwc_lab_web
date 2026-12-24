@@ -33,13 +33,15 @@ const avatar = (member) => (member.photo ?
   `${base}images/members/${member.photo}` : defaultAvatar
 )
 
+// 標題帶的說明（settings people_intro，成員與學位論文兩頁共用；保留換行，最多顯示 2 行，空白時不顯示）
+const intro = computed(() => getSetting('people_intro', locale.value))
 const joinText = computed(() => getSetting('join_text', locale.value))
 const email = computed(() => getSetting('email', locale.value))
 
 </script>
 
 <template>
-  <PageHeader :title="t('nav.members')" eyebrow="Our People" :tabs="tabs" share />
+  <PageHeader :title="t('nav.members')" eyebrow="Our People" :lead="intro" pre-line :tabs="tabs" share />
 
   <div class="container content">
     <!-- 現任成員：格子排列 -->

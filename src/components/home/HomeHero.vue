@@ -132,9 +132,9 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
    每項的直線畫在左邊，再把整串往左移「直線＋左內距」並由外層裁掉，
    所以每一行最前面的直線都看不到，行尾也不會多一條 */
 .hero-roles { margin-top: calc(20px * var(--home-scale)); overflow: hidden; }
-/* 左欄寬度依內容（auto）：職稱不參與計算（width: 0），改在照片／姓名決定的寬度內換行（min-width: 100%）
-   否則英文職稱很長時整串算進左欄寬度，右欄被擠出畫面，出現橫向捲動 */
-.hero-roles { width: 0; min-width: 100%; }
+/* 左欄寬度依內容（auto）：職稱可以把左欄撐得比照片寬一點，中文職稱才排得成一行；
+   但最多 360px，英文職稱很長時才不會把右欄擠出畫面（放不下時在職稱之間換行） */
+.hero-roles { width: max-content; max-width: calc(360px * var(--home-scale)); }
 .roles-list {
   --role-pad: calc(14px * var(--home-scale));
   display: flex;
@@ -196,5 +196,6 @@ const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
   .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 40px; padding-bottom: 48px; }
   .hero-photo-col { width: min(200px, 50vw); margin-bottom: 20px; }
   .hero-intro { padding-left: 0; border-left: 0; }
+  .hero-roles { max-width: 100%; }   /* 單欄時最寬到畫面寬，不撐出橫向捲動 */
 }
 </style>

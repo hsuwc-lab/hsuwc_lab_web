@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
-import { classYear, getThesisGroups } from '../utils/content.js'
+import { classYear, getSetting, getThesisGroups } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -13,6 +13,9 @@ const tabs = computed(() => [
   { label: t('nav.members'), to: { name: 'people' } },
   { label: t('nav.theses'), to: { name: 'theses' } },
 ])
+
+// 標題帶的說明：和成員頁共用 settings people_intro（同一組子頁面，標題帶一致）
+const intro = computed(() => getSetting('people_intro', locale.value))
 
 // 論文題目與姓名不分語言，讀一次就好；只有標籤文字會隨語言變
 const allGroups = getThesisGroups()
@@ -55,7 +58,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.theses')" eyebrow="Our People" :tabs="tabs" share />
+  <PageHeader :title="t('nav.theses')" eyebrow="Our People" :lead="intro" pre-line :tabs="tabs" share />
 
   <div class="container content">
     <p v-if="!all.length" class="empty">{{ t('theses.none') }}</p>
