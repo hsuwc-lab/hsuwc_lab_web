@@ -77,7 +77,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 - 網址結尾的 `/`：GitHub Pages 對資料夾網址會補上 `/`（`/zh/news` → `/zh/news/`）；網站內的連結都不加 `/`，`router/index.js` 一進站就把結尾的 `/` 拿掉（replace，保留 query 與 hash），「只改篩選停在原位」等判斷才不會失準
 - 套件版本鎖定（`package-lock.json`，安裝用 `npm ci`）、Actions 內固定 Node 22、依賴越少越好
 - 字體：`@fontsource/noto-serif-tc`（思源宋體，版本固定 5.3.2，只用 500、700 字重），由 Vite 打包隨網站部署，只用在首頁的教授姓名（Hero 與完整介紹的標題）與標語（見「字體」）
-- QR code：`qrcode-generator`（版本固定 2.0.4，維護者已同意），只在分享列按下「QR code」時動態 import，不影響第一次載入
+- QR code：`qrcode-generator`（版本固定 2.0.4，維護者已同意），只在分享列（內頁標題帶右下角）按下「QR code」時動態 import，不影響第一次載入
 
 ## 專案目錄
 
@@ -372,7 +372,12 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 參考 `light-inner-pages.html` 的標題帶與內容區。
 
-- **淺藍標題帶**（`--color-bg-soft`，底部細分隔線）：麵包屑（計畫詳情、專欄文章才有）、小標籤、頁面標題、可選的一行說明
+- **淺藍標題帶**（`--color-bg-soft`，底部細分隔線，`PageHeader.vue`）：麵包屑（計畫詳情、專欄文章才有）、小標籤、頁面標題、可選的一行說明
+- **Email 與分享列在標題帶右下角**（`PageHeader` 的 `share`）：除了首頁與消息與獲獎，所有內頁都有——研究成果、教授專欄、專欄文章、專題研究、成員、學位論文、研究計畫詳情
+  - 右下角兩行，整塊靠右、兩行左邊切齊：上一行分享列「分享｜複製連結、LINE、Facebook、QR code」（`ShareBar.vue`，白底細框的圓角小按鈕）；下一行「Email：{settings email}」＋複製圖示（email 空白時不顯示）。有子選單的頁面（研究成果、成員／學位論文）放在子選單右上方，子選單在左
+  - **分享的一律是目前的網址**：網站完整路徑＋目前路徑＋結尾 `/`＋查詢參數（含語言與篩選條件，不含 hash），例如 `https://hsuwc-lab.github.io/hsuwc_lab_web/zh/research/?tab=pubs&area=hci`。結尾加 `/` 是因為 GitHub Pages 實際提供的就是這個網址（見「分頁標題與分享預覽」），對方打開不用再轉一次。每頁規則相同，不要在個別頁面另外放分享列
+  - **721px 以上標題帶固定高度**（`--page-header-height: 366px`，以內容最多的研究成果頁為準，實測需要 362px），每頁一樣高；內容在上、子選單貼底；**分享列每頁都在同一個高度**（底部距標題帶下緣 40px，有子選單的頁面也一樣，不和子選單貼齊底部）。說明最多顯示 2 行、標題最多 2 行，超過的截掉，所以**試算表的頁面說明（`collab_intro`、`undergrad_intro`）請保持在 2 行內**。內頁內容增加時要重新量高度
+  - 720px 以下高度依內容：分享列與 Email 接在內容下方、子選單上方，靠左
 - **白色內容區**：深色文字、淺灰分隔線
 - 導覽列與 Footer 同首頁
 
@@ -384,7 +389,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 路由 `/:lang/column`、`/:lang/column/:id`；標題「教授專欄」／「Perspectives」（和選單同一個介面文字 `nav.column`），小標籤 Essays，不顯示分頁列
 - 列表：發布日期、標題、摘要，可依系列與標籤篩選；只顯示 `publish` 勾選的文章
-- 單篇文章頁：麵包屑只有「教授專欄」；標題、作者（`author_ids` 空白代表教授）、日期、系列、內文（中英文版）、原文連結、分享按鈕（共用元件 `ShareBar`，圓角小按鈕：複製連結、LINE、Facebook、QR code，分享的是該篇文章的網址）、同系列其他文章
+- 單篇文章頁：麵包屑只有「教授專欄」；標題、作者（`author_ids` 空白代表教授）、日期、系列、內文（中英文版）、原文連結、同系列其他文章；分享列在標題帶右下角（見「共用版型」）
 - 某語言沒有版本時顯示另一語言的版本
 - 文章標題由頁面顯示，**Google 文件內不要再打一次標題**，否則會重複
 
@@ -392,8 +397,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 研究計畫與研究著作合併為一頁，路由 `/:lang/research`（`ResearchView.vue`）。
 
-- 標題帶由上而下：小標籤 Research Outputs、標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）、說明（settings `collab_intro`，保留儲存格內的換行，空白時不顯示）、教授的學術連結、合作洽詢列、分頁列
-- **合作洽詢列**（學術連結下方，兩個分頁都有）：左邊「合作洽詢：{settings email}」＋複製圖示（email 空白時不顯示這段文字），同一行右側「QR code」文字按鈕（開啟和分享列同一個網址的 QR code，共用 `QrDialog.vue`）；手機可換行，字級 0.9rem。最下方的分享列與洽詢文字仍保留
+- 標題帶由上而下：小標籤 Research Outputs、標題「研究成果」／「Publications & Projects」（瀏覽器分頁標題同）、說明（settings `collab_intro`，保留儲存格內的換行，空白時不顯示）、教授的學術連結、分頁列；Email 與分享列在右下角（見「共用版型」），清單最下方不再放分享列
 - 學術連結（`AcademicLinks.vue`）：一排文字連結 ORCID、Google Scholar、Scopus、下載 CV／Download CV，對應 professor 基本資料的 `orcid_url`、`scholar_url`、`scopus_url`、`cv_url`；新分頁開啟、`rel="noopener"`；只顯示有填的，都沒填就整行不顯示；中英文可以填不同網址（例如中英文 CV），某語言空白時用另一語言的。兩個分頁都看得到；首頁完整介紹的聯絡資訊下方也用同一個元件
 - 兩個分頁：研究計畫（預設）、研究著作。目前分頁寫在網址 `?tab=pubs`；沒有 `tab` 或值不認得時顯示研究計畫
 - 篩選都在 `ResearchView` 做，`components/research/` 的 `ProjectList.vue`、`PublicationList.vue` 只顯示傳進來的清單；篩選條件都寫在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）
@@ -404,7 +408,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 #### 版面
 
 - 電腦版左欄篩選（`CollabFilter.vue`，220px，捲動時黏在導覽列下方）、右欄清單，兩個分頁共用；左欄沒有任何選項時整個不顯示，清單維持單欄寬度
-- 右欄由上而下：研究領域介紹橫幅（`ResearchAreaBanner.vue`；**860px 以下沒勾研究領域時不顯示**，元件不掛上去、輪播不計時，手機先看到成果；勾了領域才顯示）、篩選列（`ResearchFilters.vue`：研究著作的年份與類型、「共 N 筆」）、「符合任一項／同時符合所有勾選」切換、清單、分享列
+- 右欄由上而下：研究領域介紹橫幅（`ResearchAreaBanner.vue`；**860px 以下沒勾研究領域時不顯示**，元件不掛上去、輪播不計時，手機先看到成果；勾了領域才顯示）、篩選列（`ResearchFilters.vue`：研究著作的年份與類型、「共 N 筆」）、「符合任一項／同時符合所有勾選」切換、清單
 - **860px 以下**（只有這一頁用這個斷點）：左欄改為清單上方的按鈕「篩選（已選 N）」／「Filter (N selected)」（N 為研究領域＋合作主題的勾選數），預設收起、有 `aria-expanded`；展開後每組排兩欄，名稱過長時換行、不截斷；底部有「清除選擇」與「完成」，按「完成」收起並把焦點還給按鈕
 
 #### 左欄篩選
@@ -450,16 +454,14 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 每筆計畫與著作最下方顯示它的合作主題，沒有就不顯示；依 `order` 排序
 - 透明底、`--color-rule` 框線、`--color-navy` 字（和左欄「跨領域合作」小標題同樣式）
 
-#### 分享列
+#### `/collaborate` 短網址
 
-- 清單最下方，標題「分享這一頁」／「Share this page」，共用元件 `ShareBar.vue`（深藍外框按鈕）：複製連結、LINE、Facebook、QR code
-- 下方一行「合作洽詢：{settings email}」，Email 旁邊有複製圖示按鈕（同研究團隊頁「想加入實驗室？」），按下複製到剪貼簿，圖示換成打勾 2 秒；選了「我的領域不在這裡」時不顯示這一行（上方說明已經有 Email，不重複）
-- 分享的網址：網站完整路徑（含 `BASE_URL`）＋ `collaborate` ＋目前的查詢參數，不含語言，例如 `https://hsuwc-lab.github.io/hsuwc_lab_web/collaborate?fields=health&match=all`
-- **`/collaborate` 已印成 QR code，不可移除或改名**；部署時另外複製 `index.html` 為 `collaborate.html`，讓 GitHub Pages 對這個網址回 200
+- **`/collaborate` 已印成 QR code，不可移除或改名**；建置時另外產生 `collaborate.html`（noindex），讓 GitHub Pages 對這個網址回 200
+- 改版後分享列一律分享目前的網址（見「共用版型」），新分享出去的連結不再用 `/collaborate`；它只保留給已經印出去的 QR code 與舊連結，照樣依瀏覽器語言轉到研究成果頁、保留 query 與 hash
 
-#### QR code（`QrDialog.vue`，分享列與研究成果頁標題帶共用）
+#### QR code（`QrDialog.vue`）
 
-- 對話框只寫一份：`ShareBar.vue`（專欄、研究成果頁最下方）與研究成果頁標題帶的「QR code」按鈕都用 `QrDialog.vue`，呼叫 `open(按鈕元素)`
+- 對話框只寫一份：`ShareBar.vue` 的「QR code」按鈕呼叫 `QrDialog.vue` 的 `open(按鈕元素)`；需要 QR code 的地方都用它，不要各寫一份
 
 - `qrcode-generator` 按下按鈕才動態 import；以原生 `<dialog>` 顯示 SVG、網址與關閉按鈕
 - 深色模式也維持白底黑碼並留白邊（`--color-qr-bg`）
@@ -492,7 +494,6 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 大學部專題的介紹、獲獎與歷屆題目，路由 `/:lang/undergrad`（`UndergradView.vue`）。
 
 - 標題帶：小標籤 Undergraduate、標題「大學部專題研究」／「Undergraduate Research」（瀏覽器分頁標題同）；說明取自 settings `undergrad_intro`，保留儲存格內的換行，空白時不顯示
-- `undergrad_intro` 有內容時，說明下方顯示 settings `email`（文字＋複製圖示）
 - **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
 - **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
 - 篩選與排序寫在 `src/utils/content.js` 的 `getUndergradAwards`／`getUndergradProjectGroups`
@@ -500,7 +501,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 研究團隊：成員
 
-- 標題帶右側有文字連結「想加入實驗室？↓」／「Join us ↓」，捲到頁面最下方的 `#join`（`join_text` 空白時不顯示）；721px 以上和標題同一行（不增加標題帶高度，成員與學位論文兩頁一樣高），720px 以下放在標題下方（`PageHeader.vue` 的 `aside` 插槽）
+- 標題帶和學位論文頁相同（小標籤、標題、子選單，右下角分享列與 Email），不另外放連結；「想加入實驗室？」只在頁面最下方（首頁研究團隊的「Join us」那一格連到 `#join`）
 - **現任成員**：依學籍身分分組（博士生、碩士生、交換生、專題生），每人顯示照片、中英文姓名、學籍身分
 - **歷屆畢業生**：只列 `degree` 為 `phd` 或 `ms` 的校友；依 `class_of` 由新到舊分組，身分顯示為「115 級校友」／「Alumni, Class of 2026」；**每屆一列**，每位校友一張直式小卡片：圓形頭像、中英文姓名、學位（**不顯示論文題目**，題目統一放在學位論文頁）；一屆人數放不下時可左右拖拉（共用元件 `ScrollRow`）
 - 每屆標題右側有「學位論文 →」文字連結（輔助藍，同 View All），連到 `/:lang/people/theses#class-{class_of}`；只有該屆至少有一篇學位論文（條件見下一節）時才顯示
@@ -582,7 +583,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### Email 與地圖（全站一致）
 
-- **顯示 Email 的地方，Email 旁邊一律放複製圖示**（共用元件 `CopyButton.vue`）：按下複製到剪貼簿，圖示換成打勾 2 秒；Email 文字本身不是連結，點一下可全選。用在 Footer、首頁完整介紹的聯絡資訊、研究成果頁（合作洽詢、「我的領域不在這裡」的說明）、專題研究頁、研究團隊頁「想加入實驗室？」
+- **顯示 Email 的地方，Email 旁邊一律放複製圖示**（共用元件 `CopyButton.vue`）：按下複製到剪貼簿，圖示換成打勾 2 秒；Email 文字本身不是連結，點一下可全選。用在 Footer、首頁完整介紹的聯絡資訊、內頁標題帶右下角（見「共用版型」）、研究成果頁「我的領域不在這裡」的說明、研究團隊頁「想加入實驗室？」
 - **出現地址的地方，有 `map_url` 時旁邊一律放地圖圖示**（共用元件 `MapButton.vue`，細線定位圖示，`aria-label`／`title` 為「在 Google 地圖開啟」），不放文字連結
 - 兩個圖示同樣大小（18px 圖示、6px 內距）、預設輔助藍；深色底（Footer）用 CSS 變數 `--icon-btn-color`、`--icon-btn-hover` 改成淺色
 - 新增顯示 Email 或地址的地方，也要用這兩個元件
@@ -743,9 +744,9 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | `map_url` | Google 地圖連結 |
 | `join_text` | 研究團隊頁「想加入實驗室？」的說明 |
 | `guide_collab_text`、`guide_admissions_text`、`guide_undergrad_text` | 首頁訪客導覽三個連結下方的一句說明（學術合作、研究生招募、大學部專題；選填，空白時不顯示） |
-| `undergrad_intro` | 專題研究頁標題帶的說明（保留儲存格內換行）；空白時不顯示，也不顯示下方的 Email |
+| `undergrad_intro` | 專題研究頁標題帶的說明（保留儲存格內換行，最多顯示 2 行）；空白時不顯示 |
 | `home_stats` | 首頁「成就與榮譽」要顯示哪些統計數字、什麼順序；**只填 `value_zh`**，半形逗號分隔，例如 `pubs,projects,student_awards,student_journals`（代碼見「首頁規格 ③」） |
-| `collab_intro` | 研究成果頁標題帶的說明（選填，保留儲存格內換行）；空白時不顯示 |
+| `collab_intro` | 研究成果頁標題帶的說明（選填，保留儲存格內換行，最多顯示 2 行）；空白時不顯示 |
 | `collab_open_text` | 研究成果頁「我的領域不在這裡」選取後顯示的說明（選填，保留儲存格內換行）；空白時不顯示這個選項 |
 | `copyright` | Footer 版權文字（年份自動產生） |
 

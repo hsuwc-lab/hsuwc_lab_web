@@ -45,10 +45,10 @@
 | 計畫、論文屬於哪些研究領域 | projects／publications 的 `area`（填 research 的 id，半形逗號分隔）；研究成果頁的領域篩選與橫幅的筆數都靠它，論文沒填就不會出現在領域裡 | 學生／教授 |
 | 計畫屬於哪些合作主題 | 「網站資料－學生維護」→ projects 的 `collab_fields`（填 collab_fields 的 id，半形逗號分隔） | 學生 |
 | 論文屬於哪些合作主題 | 「網站資料－教授維護」→ publications 的 `collab_fields`（同上） | 教授 |
-| 研究成果頁標題下方的說明、「我的領域不在這裡」的說明 | 「網站資料－學生維護」→ settings 的 `collab_intro`、`collab_open_text`（選填，可換行；`collab_open_text` 空白時不顯示「我的領域不在這裡」） | 學生 |
+| 研究成果頁標題下方的說明、「我的領域不在這裡」的說明 | 「網站資料－學生維護」→ settings 的 `collab_intro`、`collab_open_text`（選填，可換行；`collab_intro` 在標題帶最多顯示 2 行，超過的會被截掉；`collab_open_text` 空白時不顯示「我的領域不在這裡」） | 學生 |
 | 消息與獲獎 | 「網站資料－學生維護」→ news | 學生 |
 | 首頁「訪客導覽」三個連結下方的說明 | 「網站資料－學生維護」→ settings 的 `guide_collab_text`（學術合作）、`guide_admissions_text`（研究生招募）、`guide_undergrad_text`（大學部專題）；選填，空白時只顯示連結 | 學生 |
-| 專題研究頁的介紹文字 | 「網站資料－學生維護」→ settings 的 `undergrad_intro` | 學生 |
+| 專題研究頁的介紹文字 | 「網站資料－學生維護」→ settings 的 `undergrad_intro`（標題帶最多顯示 2 行，超過的會被截掉） | 學生 |
 | 歷屆專題題目 | 「網站資料－學生維護」→ undergrad_projects | 學生 |
 | 專題獲獎 | 「網站資料－學生維護」→ news（`category` 選 Award、`award_to` 選 undergrad） | 學生 |
 | 成員照片 | 「成員照片」資料夾 | 學生 |

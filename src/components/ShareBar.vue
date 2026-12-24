@@ -1,14 +1,12 @@
 <script setup>
-// 分享列：複製連結、LINE、Facebook、QR code
-// 專欄文章（variant="pill"，分享文章網址）與研究成果頁（variant="outline"，分享 /collaborate 短網址）共用
+// 分享列：複製連結、LINE、Facebook、QR code（圓角小按鈕）
+// 只放在內頁標題帶的右下角（PageHeader.vue 的 share），每頁分享的都是目前的網址
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QrDialog from './QrDialog.vue'
 
 const props = defineProps({
   url: { type: String, required: true },         // 要分享的完整網址
-  heading: { type: String, default: '' },        // 研究成果頁的「分享這一頁」；沒給時用行內的「分享」小字
-  variant: { type: String, default: 'pill' },    // pill：圓角小按鈕（專欄）；outline：深藍外框按鈕（研究成果頁）
 })
 
 const { t } = useI18n()
@@ -32,9 +30,8 @@ const qrDialog = ref(null)
 </script>
 
 <template>
-  <div class="share" :class="`share-${variant}`">
-    <h2 v-if="heading" class="share-heading">{{ heading }}</h2>
-    <span v-else class="share-label">{{ t('share.label') }}</span>
+  <div class="share">
+    <span class="share-label">{{ t('share.label') }}</span>
 
     <div class="share-buttons">
       <button type="button" class="share-btn" @click="copyLink">{{ copied ? t('share.copied') : t('share.copyLink') }}</button>
@@ -49,24 +46,20 @@ const qrDialog = ref(null)
 
 <style scoped>
 .share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.share-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .share-label { font-size: 0.85rem; color: var(--color-text-muted); }
 .share-btn {
-  padding: 4px 12px;
+  padding: 3px 11px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--color-navy);
   text-decoration: none;
-  background: none;
+  background: var(--color-bg);   /* 放在淺藍標題帶上，白底才看得出按鈕 */
   border: 1px solid var(--color-rule);
   border-radius: 999px;
   cursor: pointer;
 }
 .share-btn:hover { color: var(--color-navy); background: var(--color-blue-soft); }
 
-/* 研究成果頁：標題在上、深藍外框的方角按鈕（同次要按鈕） */
-.share-outline { flex-direction: column; align-items: flex-start; gap: 12px; }
-.share-heading { font-size: 1.3rem; font-weight: 400; }
-.share-outline .share-btn { padding: 6px 16px; font-size: 0.9rem; border-color: var(--color-navy); border-radius: var(--radius); }
 
 </style>

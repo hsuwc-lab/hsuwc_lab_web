@@ -54,7 +54,7 @@ function memberLink(member) {
 
 <template>
   <template v-if="project">
-    <PageHeader :title="text('title')" :eyebrow="t(`projects.status.${project.status}`)" :crumbs="crumbs" />
+    <PageHeader :title="text('title')" :eyebrow="t(`projects.status.${project.status}`)" :crumbs="crumbs" share />
 
     <div class="container content detail">
       <aside class="detail-side">

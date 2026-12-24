@@ -92,7 +92,8 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 - 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`parseAreaQuery`、`getAreaSummary`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesSide`…），兩個分頁共用，不要在元件裡各寫一份
 - 所有篩選條件都在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）；網址有不認得的領域或主題 id 時，`ResearchView` 會自動整理掉
 - 左欄在 860px 以下收成按鈕（只有這一頁用 860px 斷點）
-- 分享列是共用元件 `ShareBar.vue`（專欄文章也用）；QR code 對話框是 `QrDialog.vue`（分享列與標題帶的「QR code」按鈕共用，不要再各寫一份）；QR code 套件 `qrcode-generator`（版本固定）只在按下按鈕時動態 `import()`，不要改成靜態 import
+- Email 與分享列放在內頁標題帶右下角：在頁面的 `<PageHeader … share>` 打開即可，分享網址由 `PageHeader` 依目前網址算（結尾加 /），不要在個別頁面另外放 `ShareBar`。打開 `share` 的標題帶在 721px 以上固定高度（`--page-header-height`），內容增加時要重新量（各頁、各寬度不能被截掉）
+- 分享列是 `ShareBar.vue`；QR code 對話框是 `QrDialog.vue`（不要再各寫一份）；QR code 套件 `qrcode-generator`（版本固定）只在按下按鈕時動態 `import()`，不要改成靜態 import
 - **`/collaborate` 短網址不可移除或改名**：已經印成 QR code。路由在 `src/router/index.js`，建置時 `scripts/static-pages.js` 另外產生 `dist/collaborate.html`（加 noindex），讓 GitHub Pages 回 200 而不是 404
 - 測試時用暫時資料改 `src/data/`，測完 `git restore src/data` 還原，不要 commit
 

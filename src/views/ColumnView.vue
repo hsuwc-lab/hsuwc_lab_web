@@ -50,7 +50,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.column')" eyebrow="Essays" />
+  <PageHeader :title="t('nav.column')" eyebrow="Essays" share />
 
   <div class="container content">
     <div class="filters">

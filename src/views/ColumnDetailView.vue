@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
-import ShareBar from '../components/ShareBar.vue'
 import { getColumn, getColumns, getMember, getProfessorRow, pick, splitList } from '../utils/content.js'
 
 const { t, locale } = useI18n()
@@ -46,16 +45,11 @@ const related = computed(() => {
     .slice(0, 3)
     .map((item) => ({ id: item.id, title: pick(item, 'title', locale.value), date: item.date.replaceAll('-', '.') }))
 })
-
-// 分享：目前頁面的完整網址
-// route.fullPath 不含網站的子路徑（GitHub Pages 的 /hsuwc_lab_web），要自己補上
-const siteBase = import.meta.env.BASE_URL.replace(/\/$/, '')
-const pageUrl = computed(() => window.location.origin + siteBase + route.fullPath)
 </script>
 
 <template>
   <template v-if="column">
-    <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" />
+    <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" share />
 
     <div class="container content article">
       <p class="article-meta">
@@ -72,11 +66,11 @@ const pageUrl = computed(() => window.location.origin + siteBase + route.fullPat
         <RouterLink v-for="tag in tags" :key="tag" :to="{ name: 'column', query: { tag } }" class="label">{{ tag }}</RouterLink>
       </p>
 
-      <div class="article-actions">
-        <a v-if="column.original_url" :href="column.original_url" target="_blank" rel="noopener" class="btn btn-ghost">
+      <!-- 分享列在標題帶右下角（PageHeader 的 share），這裡只留原文連結 -->
+      <div v-if="column.original_url" class="article-actions">
+        <a :href="column.original_url" target="_blank" rel="noopener" class="btn btn-ghost">
           {{ t('column.original') }} ↗
         </a>
-        <ShareBar :url="pageUrl" />
       </div>
 
       <section v-if="related.length" class="related">

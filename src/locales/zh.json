@@ -68,7 +68,7 @@
 "share": {
   "label": "分享", "copyLink": "複製連結", "copied": "已複製", "qr": "QR code",
   "qrTitle": "QR code", "qrAlt": "QR code：{url}", "qrError": "無法產生 QR code，請直接使用下方網址。", "close": "關閉",
-  "copyEmail": "複製 Email", "pageTitle": "分享這一頁", "contact": "合作洽詢：{email}"
+  "copyEmail": "複製 Email"
 },
 "collab": {
   "label": "依研究領域與合作主題篩選", "own": "本室研究領域", "cross": "跨領域合作", "notListed": "我的領域不在這裡",
@@ -95,7 +95,7 @@
   "current": "現任成員", "alumni": "歷屆畢業生",
   "groups": { "phd": "博士生", "ms": "碩士生", "exchange": "交換生", "undergrad": "專題生" },
   "graduated": { "phd": "博士", "ms": "碩士" },
-  "joinTitle": "想加入實驗室？", "joinJump": "想加入實驗室？↓",
+  "joinTitle": "想加入實驗室？",
   "thesesLink": "學位論文"
 },
 "theses": {

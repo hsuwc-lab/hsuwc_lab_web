@@ -3,13 +3,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import NewsRow from '../components/NewsRow.vue'
-import CopyButton from '../components/CopyButton.vue'
 import { getSetting, getUndergradAwards, getUndergradProjectGroups, pick } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 
 const intro = computed(() => getSetting('undergrad_intro', locale.value))
-const email = computed(() => getSetting('email', locale.value))
 
 // 資料只在建置時決定，讀一次就好；文字語言在畫面上用 pick 切換
 const awards = getUndergradAwards()
@@ -27,12 +25,8 @@ const memberNames = (project) => String(project.members ?? '')
 </script>
 
 <template>
-  <PageHeader :title="t('undergrad.title')" eyebrow="Undergraduate" :lead="intro" pre-line>
-    <p v-if="intro && email" class="intro-email">
-      {{ t('common.email') }}：<span class="selectable">{{ email }}</span>
-      <CopyButton :text="email" class="intro-copy" />
-    </p>
-  </PageHeader>
+  <!-- Email＋複製在標題帶右下角（PageHeader 的 share），和其他內頁一致 -->
+  <PageHeader :title="t('undergrad.title')" eyebrow="Undergraduate" :lead="intro" pre-line share />
 
   <div class="container content">
     <section v-if="awards.length" class="undergrad-section">
@@ -62,9 +56,6 @@ const memberNames = (project) => String(project.members ?? '')
 </template>
 
 <style scoped>
-.intro-email { margin-top: 8px; font-size: 0.9rem; color: var(--color-text-muted); }
-.intro-copy { margin: -6px 0; }   /* 複製按鈕的點擊範圍不撐高這一行 */
-.selectable { user-select: all; }   /* 點一下就能全選，方便複製 Email */
 
 .undergrad-section + .undergrad-section { margin-top: 64px; }
 .undergrad-heading { margin-bottom: 16px; font-size: 1.6rem; font-weight: 400; }   /* 同研究團隊頁的區塊標題 */

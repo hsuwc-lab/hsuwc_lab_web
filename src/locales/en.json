@@ -68,7 +68,7 @@
 "share": {
   "label": "Share", "copyLink": "Copy link", "copied": "Copied", "qr": "QR code",
   "qrTitle": "QR code", "qrAlt": "QR code: {url}", "qrError": "Unable to generate a QR code. Please use the link below.", "close": "Close",
-  "copyEmail": "Copy email", "pageTitle": "Share this page", "contact": "Collaboration inquiries: {email}"
+  "copyEmail": "Copy email"
 },
 "collab": {
   "label": "Filter by research area and collaboration topic", "own": "Our Research Areas", "cross": "Cross-field", "notListed": "My field isn't listed",
@@ -95,7 +95,7 @@
   "current": "Current Members", "alumni": "Alumni",
   "groups": { "phd": "Ph.D. Students", "ms": "M.S. Students", "exchange": "Exchange Students", "undergrad": "Undergraduate Researchers" },
   "graduated": { "phd": "Ph.D.", "ms": "M.S." },
-  "joinTitle": "Join Our Lab", "joinJump": "Join us ↓",
+  "joinTitle": "Join Our Lab",
   "thesesLink": "Theses"
 },
 "theses": {

@@ -55,7 +55,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.theses')" eyebrow="Our People" :tabs="tabs" />
+  <PageHeader :title="t('nav.theses')" eyebrow="Our People" :tabs="tabs" share />
 
   <div class="container content">
     <p v-if="!all.length" class="empty">{{ t('theses.none') }}</p>

@@ -25,7 +25,7 @@ const routes = [
   },
   { path: '/intro', name: 'intro', component: IntroView },
 
-  // 合作洽詢短網址：研究成果頁的分享列與 QR code 用的就是這個網址（不含語言）
+  // 合作洽詢短網址（不含語言）：已經印在 QR code 上；現在的分享列改成分享目前網址，這條只保留給印出去的 QR code 與舊連結
   // ⚠️ 已經印成 QR code 發出去，不可移除或改名；部署時另外複製一份 collaborate.html（見 deploy.yml）
   // 依瀏覽器語言轉到研究成果頁，查詢參數（?fields=、?tab= 等篩選條件）與 hash 原樣帶過去
   // 不經過 Intro、也不記錄「已看過 Intro」：掃 QR code 的人要直接看到成果

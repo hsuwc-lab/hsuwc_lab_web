@@ -39,12 +39,7 @@ const email = computed(() => getSetting('email', locale.value))
 </script>
 
 <template>
-  <PageHeader :title="t('nav.members')" eyebrow="Our People" :tabs="tabs">
-    <!-- 找得到加入方式：捲到最下方的「想加入實驗室？」（join_text 空白時那一區不顯示，這裡也不顯示） -->
-    <template v-if="joinText" #aside>
-      <RouterLink :to="{ hash: '#join' }" class="join-jump">{{ t('people.joinJump') }}</RouterLink>
-    </template>
-  </PageHeader>
+  <PageHeader :title="t('nav.members')" eyebrow="Our People" :tabs="tabs" share />
 
   <div class="container content">
     <!-- 現任成員：格子排列 -->
@@ -103,9 +98,6 @@ const email = computed(() => getSetting('email', locale.value))
 </template>
 
 <style scoped>
-/* 標題帶右側的「想加入實驗室？↓」：文字連結（輔助藍＋底線） */
-.join-jump { font-size: 0.95rem; color: var(--color-blue); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.join-jump:hover { color: var(--color-navy); }
 .people-section + .people-section { margin-top: 64px; }
 .people-heading { margin-bottom: 8px; font-size: 1.6rem; font-weight: 400; }
 .group-title {
