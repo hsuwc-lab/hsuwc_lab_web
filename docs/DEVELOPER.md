@@ -18,7 +18,7 @@ Vite build → scripts/static-pages.js（每個網址一份 HTML、sitemap）→
 
 - **網站執行時不能叫 Google**。前端只讀 repo 裡的 JSON 與圖片
 - **`src/data/` 不要手改**，下次同步就會被蓋掉
-- 同步只輸出 `scripts/sync/schema.js` 列出的欄位（避免個資外洩）
+- 同步只輸出 `shared/schema.js` 列出的欄位（避免個資外洩）
 - 同步不刪照片；介面文字放 `src/locales/`，內容不寫死在程式裡
 
 ## 目錄
@@ -33,7 +33,9 @@ src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
 src/styles/      tokens.css（顏色、字體）、base.css
 public/images/   同步下載的照片
-scripts/sync/    同步腳本（config.js 放試算表與資料夾 id）
+scripts/sync/    同步腳本（config.js 放試算表與資料夾 id；讀試算表、照片、專欄文件）
+shared/          同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）
+tests/           shared/ 的測試（npm test）
 scripts/static-pages.js  建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml（npm run build 會跑）
 .github/workflows/deploy.yml  同步＋部署
 docs/templates/  試算表範本 CSV
@@ -52,6 +54,16 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 
 只改版面不需要同步，repo 裡已經有最新的 JSON。
 
+### 測試
+
+```bash
+npm test          # 跑 tests/ 裡的測試，不需要網路或金鑰
+```
+
+測的是 `shared/` 的共用規則：同步會擋下哪些錯誤、印出哪些警告，以及專題成員姓名、獲獎標籤、論文連結怎麼判斷。用的是 Node 內建的 `node:test`，沒有另外裝測試套件。改了 `shared/` 的任何檔案都要跑一次；新增規則時先在 `tests/shared/` 寫測試。
+
+`shared/` 同時給 Node（同步腳本）和瀏覽器（前台、之後的後台）用，所以裡面不能 import `node:fs` 之類的 Node 專用模組，也不能 import JSON；需要資料時由呼叫的人傳進去（前台由 `src/utils/content.js` 傳入 JSON）。
+
 **每次開始改之前先 `git pull`**：機器人每天會 commit 新資料。
 
 ### 本機跑同步（選用）
@@ -65,7 +77,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 ### 加一個資料欄位
 
 1. 試算表加欄（第一列寫欄位名稱）
-2. `scripts/sync/schema.js` 對應分頁的 `fields` 加上名稱與型別（text／number／bool／date）
+2. `shared/schema.js` 對應分頁的 `fields` 加上名稱與型別（text／number／bool／date）；要檢查格式就在 `shared/validate.js` 加警告或錯誤，並在 `tests/shared/validate.test.js` 加測試
 3. 頁面元件顯示它；有中英文就加 `_zh`、`_en`
 4. 更新 `docs/templates/` 的 CSV 與試算表「說明」分頁
 
@@ -210,7 +222,7 @@ project_status：ongoing、completed
 news_category：News、Event、Award、Publication
 icon：users、chip、heart、chart、book、cart
 award_to：professor、phd、ms、undergrad
-collab_cluster：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動（大學學群；和 content.js、validate.js 的 COLLAB_CLUSTERS 一致）
+collab_cluster：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動（大學學群；和 content.js、shared/validate.js 的 COLLAB_CLUSTERS 一致）
 
 同步程式靠第一列的欄名找資料，不看欄位位置，所以各分頁（包括「選項」）的欄位順序都可以依直覺調整。
 只有下面的資料驗證是試算表自己的功能，要用欄位字母設定：設定時先找到該欄名目前在哪一欄，再把範圍或公式裡的字母換成那一欄。設定好之後如果調整欄位順序，請打開資料驗證確認範圍仍指向正確的欄。
