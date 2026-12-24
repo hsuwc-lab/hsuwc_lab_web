@@ -47,3 +47,35 @@ export function splitNames(text) {
 export function isMemberId(token) {
   return MEMBER_ID.test(String(token ?? ''))
 }
+
+// 專題的成員依語言換成顯示的姓名：成員 id 換成中文或英文姓名（英文空白時用中文），純姓名照原樣。
+// members 傳進來的是「公開的成員」：找不到的 id（打錯、已刪除、沒勾 show）整個略過，
+// 畫面上不能出現 id，也不能多出空的頓號
+export function memberNames(text, members, lang) {
+  const byId = new Map((members ?? []).map((m) => [m.id, m]))
+  return splitNames(text).flatMap((token) => {
+    if (!isMemberId(token)) return [token]
+    const member = byId.get(token)
+    if (!member) return []
+    return [(lang === 'en' && member.name_en) || member.name_zh]
+  })
+}
+
+// 獲獎與否只看獲獎消息（category 為 Award 且 related_id 指到它），不另外勾選，兩邊才不會不一致。
+// 舊的 news.json 沒有 related_id 時當成沒有連結
+export function isAwarded(id, news) {
+  if (!id) return false
+  return (news ?? []).some((n) => n.category === 'Award' && n.related_id === id)
+}
+
+// 論文網址 → 每個有效網址一個連結；臺灣博碩士論文（主機 ndltd.ncl.edu.tw，或 hdl.handle.net/11296/ 的永久網址）
+// 顯示固定名稱，其他網站顯示網域。不完整的網址略過（同步時已經警告過）
+export function thesisLinks(text) {
+  return splitUrls(text)
+    .filter(isHttpUrl)
+    .map((url) => {
+      const { hostname, pathname } = new URL(url)
+      const isNdltd = hostname === 'ndltd.ncl.edu.tw' || (hostname === 'hdl.handle.net' && pathname.startsWith('/11296/'))
+      return { url, host: hostname, isNdltd }
+    })
+}
