@@ -5,6 +5,7 @@
 //   沒勾：全部領域輪播；勾一個：固定在那個領域；勾多個：只在勾選的領域之間輪播
 // 輪播每 INTERVAL 毫秒換一則；滑鼠移上去、鍵盤焦點在橫幅裡、按了「暫停」時停住，
 // 開啟「減少動態效果」時不自動輪播（用圓點手動切換）
+// 觸控裝置：點圓點只切換並重新計時，之後繼續輪播；只有按「暫停」才會一直停住
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ResearchIcon from '../ResearchIcon.vue'
@@ -24,13 +25,14 @@ const AREAS = getResearchAreas().map((area) => ({ area, summary: getAreaSummary(
 const slides = computed(() => (props.selected.length ? AREAS.filter((item) => props.selected.includes(item.area.id)) : AREAS))
 
 const index = ref(0)
-const paused = ref(false)     // 使用者按了「暫停」
-const holding = ref(false)    // 滑鼠或鍵盤焦點在橫幅上
+const paused = ref(false)     // 使用者按了「暫停」，直到再按「播放」
+const hovering = ref(false)   // 滑鼠在橫幅上（只算能 hover 的裝置）
+const focused = ref(false)    // 鍵盤焦點在橫幅裡
 const reduceMotion = ref(false)
 const elapsed = ref(0)        // 目前這一則已經顯示多久（毫秒），進度條用
 
 const rotating = computed(() => slides.value.length > 1)
-const running = computed(() => rotating.value && !paused.value && !holding.value && !reduceMotion.value)
+const running = computed(() => rotating.value && !paused.value && !hovering.value && !focused.value && !reduceMotion.value)
 
 // 勾選改變時從第一則重新開始
 watch(() => props.selected.join(','), () => {
@@ -56,9 +58,11 @@ function tick(now) {
 }
 
 let media = null
+let hoverMedia = null
 function onMotionChange() { reduceMotion.value = media.matches }
 onMounted(() => {
   media = window.matchMedia('(prefers-reduced-motion: reduce)')
+  hoverMedia = window.matchMedia('(hover: hover)')
   onMotionChange()
   media.addEventListener('change', onMotionChange)
   frame = requestAnimationFrame(tick)
@@ -68,9 +72,23 @@ onBeforeUnmount(() => {
   media?.removeEventListener('change', onMotionChange)
 })
 
+// 滑鼠移入暫停：只在 (hover: hover) 的裝置、而且真的是滑鼠時才算。
+// 手機點一下也會觸發 mouseenter，卻不會有 mouseleave，用 mouseenter 的話輪播會一直停住
+function onPointerEnter(event) {
+  if (hoverMedia?.matches && event.pointerType === 'mouse') hovering.value = true
+}
+
+// 鍵盤焦點暫停：只算 :focus-visible（鍵盤移進來的焦點）。
+// 手指或滑鼠點圓點時按鈕也會拿到焦點，但不是 focus-visible，所以不會停住輪播
+function onFocusIn(event) {
+  let visible = true
+  try { visible = event.target.matches(':focus-visible') } catch { /* 舊瀏覽器不認得 :focus-visible，當成鍵盤焦點 */ }
+  focused.value = visible
+}
+
 // 焦點離開整個橫幅（不是在橫幅裡的按鈕之間移動）才恢復輪播
 function onFocusOut(event) {
-  if (!event.currentTarget.contains(event.relatedTarget)) holding.value = false
+  if (!event.currentTarget.contains(event.relatedTarget)) focused.value = false
 }
 
 // 目前分頁的近期成果：計畫連到詳情頁，著作有 doi／url 才連外
@@ -88,9 +106,9 @@ const modeLabel = computed(() => {
     v-if="slides.length"
     class="area-banner"
     :aria-label="t('areas.label')"
-    @mouseenter="holding = true"
-    @mouseleave="holding = false"
-    @focusin="holding = true"
+    @pointerenter="onPointerEnter"
+    @pointerleave="hovering = false"
+    @focusin="onFocusIn"
     @focusout="onFocusOut"
   >
     <div class="banner-top">
@@ -246,10 +264,19 @@ const modeLabel = computed(() => {
 @media (prefers-reduced-motion: reduce) {
   .slide { transition: none; }
 }
+/* 720px 以下：圖示和領域名稱排在同一行，介紹、筆數、近期成果在下方用整個寬度。
+   .slide-body 設成 display: contents，裡面的元素直接排進 .slide 的格線，電腦版的 HTML 結構不用改 */
 @media (max-width: 720px) {
-  .slide { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 8px 16px 16px; }
-  .slide .slide-icon { width: 30px; height: 30px; }
-  .banner-top { padding: 12px 16px 0; }
-  .banner-controls { padding: 0 16px 12px; }
+  .area-banner { margin-bottom: 20px; }
+  .banner-top { padding: 10px 16px 0; }
+  .slide { grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; row-gap: 0; padding: 6px 16px 12px; }
+  .slide-body { display: contents; }
+  .slide .slide-icon { grid-column: 1; grid-row: 1; align-self: center; width: 28px; height: 28px; }
+  /* 英文名稱過長時換行，不截斷 */
+  .slide-title { grid-column: 2; grid-row: 1; align-self: center; font-size: 1.2rem; overflow-wrap: break-word; }
+  .slide-desc, .slide-stats, .recent { grid-column: 1 / -1; }
+  .slide-desc { margin-top: 8px; }
+  .recent { margin-top: 10px; }
+  .banner-controls { padding: 0 16px 10px; }
 }
 </style>

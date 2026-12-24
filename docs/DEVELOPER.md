@@ -87,7 +87,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
   - 跨領域合作依總標記數排序（`getCollabOptions`）、只列前 `CROSS_LIMIT`（8）個；其餘在「依學群查看全部」浮動框，分組用 `groupCollabOptions`。浮動框的 Esc／點框外關閉在 `CollabFilter.vue`，只在打開時監聽 document 事件
   - 篩選列（`ResearchFilters.vue`）：研究著作的年份與類型
   - 左欄全部的勾選一起比對（`matchesSide`）：符合任一項＝聯集、同時符合＝交集；選項旁的筆數由 `ResearchView` 的 `optionCount` 計算
-  - 清單上方的研究領域介紹橫幅是 `ResearchAreaBanner.vue`（輪播、暫停、減少動態效果時不自動播放）；860px 以下沒勾領域時 `ResearchView` 不掛上它（`showBanner`）
+  - 清單上方的研究領域介紹橫幅是 `ResearchAreaBanner.vue`（輪播、暫停、減少動態效果時不自動播放），手機也顯示；720px 以下圖示和名稱排同一行（`.slide-body` 用 `display: contents`）。滑鼠移入暫停只在 `(hover: hover)` 且 `pointerType` 為 mouse 時算，焦點暫停只算 `:focus-visible`，所以觸控點圓點不會讓輪播停住；按「暫停」才會一直停
   - 研究著作分頁的代表著作是 `FeaturedPublications.vue`，沒有任何篩選時才顯示（`showFeatured`）
 - 領域、合作主題的判斷都寫在 `src/utils/content.js`（`areaKeys`、`parseAreaQuery`、`getAreaSummary`、`collabKeys`、`parseCollabQuery`、`collabQuery`、`matchesSide`…），兩個分頁共用，不要在元件裡各寫一份
 - 所有篩選條件都在網址上，改條件一律用 `router.replace`（不增加上一頁紀錄）；網址有不認得的領域或主題 id 時，`ResearchView` 會自動整理掉

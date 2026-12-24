@@ -1,7 +1,7 @@
 <!-- 研究成果頁：研究計畫與研究著作兩個分頁；左欄依本室研究領域與合作主題篩選，清單上方是研究領域介紹橫幅；Email 與分享列在標題帶右下角（PageHeader 的 share） -->
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
@@ -163,19 +163,6 @@ const showFeatured = computed(() =>
   && !route.query.year && !route.query.type,
 )
 
-// 860px 以下：手機先看到成果。沒勾研究領域時不顯示研究領域介紹橫幅（元件不掛上去，輪播計時也不會跑）；
-// 勾了領域才顯示，讓訪客知道勾的是什麼。電腦版不變（一律顯示）
-const narrow = ref(false)
-let narrowMedia = null
-function onNarrowChange() { narrow.value = narrowMedia.matches }
-onMounted(() => {
-  narrowMedia = window.matchMedia('(max-width: 860px)')
-  onNarrowChange()
-  narrowMedia.addEventListener('change', onNarrowChange)
-})
-onBeforeUnmount(() => narrowMedia?.removeEventListener('change', onNarrowChange))
-const showBanner = computed(() => !narrow.value || areaIds.value.length > 0)
-
 // 最後顯示的清單
 const rows = computed(() => byYearType.value.filter((row) => matchesSide(row, areaIds.value, collab.value.ids, collab.value.match)))
 // 「同時符合」零筆時，提示改看「符合任一」的筆數
@@ -212,8 +199,8 @@ const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.
 
     <div class="research-main">
       <!-- 研究領域介紹：沒勾領域時輪播全部，勾一個固定在那個領域，勾多個在勾選的領域之間輪播 -->
-      <!-- 860px 以下沒勾領域時不顯示（見 showBanner） -->
-      <ResearchAreaBanner v-if="showBanner" :selected="areaIds" :tab="currentTab" />
+      <!-- 手機也顯示（720px 以下排版較緊，見 ResearchAreaBanner.vue） -->
+      <ResearchAreaBanner :selected="areaIds" :tab="currentTab" />
 
       <ResearchFilters :tab="currentTab" :rows="allRows" :count="collab.none ? null : rows.length" />
 
