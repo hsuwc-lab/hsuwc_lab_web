@@ -56,13 +56,13 @@
   },
   {
     "key": "collab_intro",
-    "value_zh": "",
-    "value_en": ""
+    "value_zh": "研究人們如何信任、採用並與 AI 互動。歡迎一起合作。",
+    "value_en": "How people trust, adopt, and work with AI. Collaborations welcome."
   },
   {
     "key": "collab_open_text",
-    "value_zh": "",
-    "value_en": ""
+    "value_zh": "我們的方法專長是 PLS-SEM 與實驗設計，並發展以「關係（Guanxi）」為核心的本土理論。\n目前開放合作的方向：生成式 AI 的價值實現與風險、AI 語音助理的擬人化設計、關係取向的 AI 信任理論、智慧照護中的人機協同。\n您的領域不在清單上也沒關係，歡迎來信聊聊。",
+    "value_en": "Our methods include PLS-SEM and experimental design, and we develop indigenous theory centered on guanxi.\nOpen directions: the value and risks of generative AI, anthropomorphic design of AI voice assistants, a guanxi-oriented theory of trust in AI, and human-AI collaboration in smart care.\nDon't see your field on the list? Please write to us."
   },
   {
     "key": "guide_collab_text",
@@ -78,5 +78,20 @@
     "key": "guide_undergrad_text",
     "value_zh": "歷屆專題題目、獲獎紀錄與報名方式。",
     "value_en": "Past projects, awards, and how to get involved."
+  },
+  {
+    "key": "column_intro",
+    "value_zh": "研究心得，以及對科技與社會的觀察。",
+    "value_en": "Notes on research, technology, and society."
+  },
+  {
+    "key": "people_intro",
+    "value_zh": "認識現在的團隊，以及歷屆畢業生和他們的論文。",
+    "value_en": "Meet our current team, alumni, and their theses."
+  },
+  {
+    "key": "undergrad_text",
+    "value_zh": "",
+    "value_en": ""
   }
 ]

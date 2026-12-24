@@ -12,7 +12,10 @@
     "author_role": "first",
     "index": "SCI,Q1",
     "area": "ecommerce",
-    "tags": "Augmented reality; Stimuli-organism-response; Impulse buying"
+    "tags": "Augmented reality; Stimuli-organism-response; Impulse buying",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1801",
@@ -27,7 +30,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1802",
@@ -42,7 +48,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1803",
@@ -57,7 +66,10 @@
     "author_role": "first_corresponding",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1804",
@@ -72,7 +84,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1805",
@@ -87,7 +102,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1807",
@@ -102,7 +120,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1808",
@@ -117,7 +138,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1809",
@@ -132,7 +156,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1810",
@@ -147,7 +174,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1811",
@@ -162,7 +192,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1812",
@@ -177,7 +210,10 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   },
   {
     "id": "pub-20261129-1813",
@@ -192,6 +228,9 @@
     "author_role": "",
     "index": "",
     "area": "",
-    "tags": ""
+    "tags": "",
+    "with_students": false,
+    "collab_fields": "",
+    "featured": false
   }
 ]

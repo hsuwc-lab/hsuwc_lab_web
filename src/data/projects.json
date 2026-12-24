@@ -18,7 +18,8 @@
     "description_en": "",
     "outcomes_zh": "",
     "outcomes_en": "",
-    "member_ids": "m-2022-li-muheng-phd,m-2025-wu-hsinping-ms"
+    "member_ids": "m-2022-li-muheng-phd,m-2025-wu-hsinping-ms",
+    "collab_fields": ""
   },
   {
     "id": "p-202308-ep",
@@ -39,6 +40,7 @@
     "description_en": "",
     "outcomes_zh": "",
     "outcomes_en": "",
-    "member_ids": ""
+    "member_ids": "",
+    "collab_fields": ""
   }
 ]
