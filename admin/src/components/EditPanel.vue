@@ -7,6 +7,7 @@ import TextField from './fields/TextField.vue'
 import RichTextField from './fields/RichTextField.vue'
 import ListField from './fields/ListField.vue'
 import StatsField from './fields/StatsField.vue'
+import PhotoField from './fields/PhotoField.vue'
 
 const props = defineProps({
   form: { type: Object, required: true },        // forms.js 的一個表單
@@ -21,10 +22,11 @@ const props = defineProps({
   missing: { type: Object, default: () => ({}) },       // 試算表少了的列：{ target: 說明 }
   focus: { type: Object, default: null },        // { at: 'target.欄位', n } 要把游標放進哪一格（n 變了就再放一次）
   locked: { type: Object, default: () => ({}) },  // 清單裡不能刪的項目：{ 項目的 key: 原因 }
+  waiting: { type: Boolean, default: false },     // 照片：試算表已經是新照片、網站還沒更新
 })
-const emit = defineEmits(['input', 'update-list', 'focus-item', 'lang', 'discard', 'drop-draft', 'save', 'close'])
+const emit = defineEmits(['input', 'update-list', 'focus-item', 'photo', 'lang', 'discard', 'drop-draft', 'save', 'close'])
 
-const bilingual = computed(() => props.form.fields.some((field) => field.languages === 2))
+const bilingual = computed(() => (props.form.fields ?? []).some((field) => field.languages === 2))
 const blank = (value) => !String(value ?? '').trim()
 
 // 這一格現在顯示哪一欄：雙語的跟著分頁，只有一種語言的固定是中文那一欄
@@ -74,8 +76,9 @@ watch(() => props.focus, async (focus) => {
         <button type="button" role="tab" :aria-selected="lang === 'en'" :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
       </div>
 
+      <PhotoField v-if="form.kind === 'photo'" :form="form" :waiting="waiting" :chosen="dirty" @photo="emit('photo', $event)" />
       <ListField
-        v-if="form.kind === 'list'"
+        v-else-if="form.kind === 'list'"
         :form="form"
         :lang="lang"
         :items="values"
@@ -84,7 +87,7 @@ watch(() => props.focus, async (focus) => {
         @update="emit('update-list', $event)"
         @focus-item="emit('focus-item', $event)"
       />
-      <template v-for="field in form.kind === 'list' ? [] : form.fields" :key="field.target">
+      <template v-for="field in form.kind === 'fields' ? form.fields : []" :key="field.target">
         <component
           :is="{ rich: RichTextField, stats: StatsField }[field.input] ?? TextField"
           :field="field"

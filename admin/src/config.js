@@ -1,6 +1,6 @@
 // 後台的設定：登入用的用戶端 ID、要求的權限、連哪兩份試算表
 // 用戶端 ID 是公開資訊（每個訪客的瀏覽器都看得到），可以 commit；後台不使用用戶端密鑰，這裡也不可以放
-import { SHEETS } from '../../scripts/sync/config.js'
+import { SHEETS, FOLDERS } from '../../scripts/sync/config.js'
 
 // Google Cloud「用戶端 ID」（個人模式，只有研究室帳號能登入；換帳號或換專案時改這裡，見 docs/DEVELOPER.md）
 export const CLIENT_ID = '155477195490-9o9kfeua5rlb9bg2qsepb67oe66j7ght.apps.googleusercontent.com'
@@ -25,4 +25,13 @@ export const TEST_SHEETS = {
 export function sheetsFor(hostname) {
   if (hostname === LIVE_HOST) return { student: SHEETS.student, professor: SHEETS.professor, isTest: false }
   return { ...TEST_SHEETS, isTest: true }
+}
+
+// 照片資料夾的測試複本：本機與其他網址上傳的照片一律放這裡（成員、教授共用一個）
+export const TEST_FOLDER = '1qHqm9vSJ1dqtEvFtSh48EyzwiOQMerus' // 測試照片
+
+// 依目前的主機名決定照片上傳到哪個資料夾；規則和 sheetsFor 相同
+export function foldersFor(hostname) {
+  if (hostname === LIVE_HOST) return { memberPhotos: FOLDERS.memberPhotos, professorPhotos: FOLDERS.professorPhotos, isTest: false }
+  return { memberPhotos: TEST_FOLDER, professorPhotos: TEST_FOLDER, isTest: true }
 }

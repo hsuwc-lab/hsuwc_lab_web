@@ -14,3 +14,17 @@ test('只有正式網址連正式試算表', () => {
     assert.notEqual(sheetsFor(host).professor, SHEETS.professor)
   }
 })
+
+test('照片資料夾：只有正式網址連正式資料夾，其他兩個都是測試資料夾', async () => {
+  const { foldersFor } = await import('../../admin/src/config.js')
+  const { FOLDERS } = await import('../../scripts/sync/config.js')
+  assert.deepEqual(foldersFor('hsuwc-lab.github.io'), { ...FOLDERS, isTest: false })
+  for (const host of ['localhost', '', 'hsuwc-lab.github.io.evil.tw']) {
+    const folders = foldersFor(host)
+    assert.equal(folders.isTest, true)
+    assert.notEqual(folders.memberPhotos, FOLDERS.memberPhotos)
+    assert.notEqual(folders.professorPhotos, FOLDERS.professorPhotos)
+    assert.notEqual(folders.memberPhotos, FOLDERS.professorPhotos)
+    assert.notEqual(folders.professorPhotos, FOLDERS.memberPhotos)
+  }
+})

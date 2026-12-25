@@ -3,6 +3,7 @@
 // 清單表單（kind: 'list'）：教授完整介紹的一個區塊、研究領域，可以新增、刪除、排序，整份一次存（lib/list.js）
 // 每一格的 target 是「分頁:列的 key」，和前台元件的 data-edit 屬性相同：點到哪一格就打開它所屬的表單
 // 清單表單只有一個 target（'professor:經歷'、'research'），點到那一區就打開整份清單
+// 照片表單（kind: 'photo'）：在瀏覽器裁切後上傳到雲端硬碟，再把新檔名寫進試算表
 // 介面上的名稱一律用中文，不出現試算表的欄位名稱或 key（tests/admin/forms.test.js）
 import zh from '../../src/locales/zh.json' with { type: 'json' }
 import { parseStats } from '../../shared/stats.js'
@@ -55,6 +56,12 @@ export const FORMS = [
       { target: P('roles'), label: '其他職稱', input: 'lines', languages: 2, hint: '一行一個，例如「教授」「研究中心主任」；空白時不顯示', placeholder: '＋ 填寫其他職稱' },
       { target: P('tagline'), label: '標語', input: 'long', languages: 2, hint: '一句話；放不下時只在逗號後面換行。空白時不顯示', placeholder: '＋ 填寫標語' },
     ],
+  },
+  {
+    id: 'home-photo', page: 'home', label: '教授照片', kind: 'photo', target: P('photo'),
+    folder: 'professorPhotos', prefix: 'professor', ratio: 4 / 5,
+    min: { width: 800, height: 1000 },   // 比這個小時提醒可能模糊（同步會轉成 800×1000）
+    max: { width: 1600, height: 2000 },  // 上傳的檔案最大這麼大
   },
   section('簡介', 'home-bio', '簡介', { note: '首頁標語下方的介紹，可以分好幾段。首頁要放進一個畫面，請保持簡短（中文約 70 字）' }),
   section('學歷', 'home-education', '學歷', { fields: [ITEM_PERIOD, ITEM_TEXT] }),
@@ -168,10 +175,10 @@ export function formOf(id) {
 }
 
 // 前台點到的 data-edit → { form, field }；不認得的回傳 null
-// 清單表單的 field 是 null（打開整份清單）
+// 清單、照片表單的 field 是 null（打開整個表單）
 export function formOfTarget(target) {
   for (const form of FORMS) {
-    if (form.kind === 'list') {
+    if (form.kind !== 'fields') {
       if (form.target === target) return { form, field: null }
       continue
     }

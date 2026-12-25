@@ -28,7 +28,7 @@ onMounted(() => dialog.value?.showModal())
       </div>
     </div>
     <div v-for="item in conflicts" :key="`${item.tab}:${item.key}.${item.field}`" class="pair">
-      <p class="lang">{{ multi ? `${item.label}・` : '' }}{{ LANG[item.field] ?? '' }}</p>
+      <p class="lang">{{ [multi && item.label, LANG[item.field]].filter(Boolean).join('・') }}</p>
       <div class="cols">
         <div><p class="who">你的內容</p><p class="text">{{ item.mine || '（空白）' }}</p></div>
         <div><p class="who">對方的內容</p><p class="text">{{ item.theirs || '（空白）' }}</p></div>

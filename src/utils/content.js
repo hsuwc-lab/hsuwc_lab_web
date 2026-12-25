@@ -11,6 +11,13 @@ export function pick(row, field, lang) {
   return row[`${field}_${lang}`] || row[`${field}_${other}`] || ''
 }
 
+// 照片網址：同步後的照片在 public/images/<folder>/ 底下
+// 後台中間的畫面會傳入還沒上傳的新照片（blob: 網址），直接用它；正式網站不會遇到
+export function photoUrl(folder, name) {
+  if (String(name).startsWith('blob:')) return name
+  return `${import.meta.env.BASE_URL}images/${folder}/${name}`
+}
+
 // 取出 settings 中某個 key 的值
 export function getSetting(key, lang) {
   const row = siteData.settings.find((item) => item.key === key)

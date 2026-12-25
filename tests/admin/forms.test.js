@@ -7,7 +7,7 @@ const fieldForms = FORMS.filter((form) => form.kind === 'fields')
 
 test('每個 target 只屬於一個表單（欄位表單的每一格、清單表單本身）', () => {
   const seen = new Map()
-  const targets = (form) => (form.kind === 'list' ? [form.target] : form.fields.map((field) => field.target))
+  const targets = (form) => (form.kind === 'fields' ? form.fields.map((field) => field.target) : [form.target])
   for (const form of FORMS) {
     for (const target of targets(form)) {
       assert.ok(!seen.has(target), `${target} 同時在 ${seen.get(target)} 與 ${form.id}`)
@@ -22,6 +22,12 @@ test('清單表單：前台點到區塊打開整個清單', () => {
   assert.equal(found.form.section, '經歷')
   assert.equal(found.field, null)
   assert.equal(formOfTarget('research').form.tab, 'research')
+})
+
+test('教授照片：點照片打開照片表單', () => {
+  const found = formOfTarget('professor:基本資料|photo')
+  assert.equal(found.form.kind, 'photo')
+  assert.equal(found.field, null)
 })
 
 test('清單每一項的欄位：雙語寫 _zh／_en，期間只有一欄', () => {

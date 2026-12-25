@@ -109,3 +109,11 @@ test('空的清單在中間畫面放一項提示', () => {
   assert.equal(data.professor[0].text_zh, '＋ 新增學歷')
   assert.equal(data.research[0].title_zh, '＋ 新增研究領域')
 })
+
+test('還沒上傳的新照片（blob: 網址）直接放進教授照片；沒有時用上次同步的照片', () => {
+  const records = { settings: [], professor: [{ section: '基本資料', key: 'photo', order: null, period: '', text_zh: 'professor-20261225-220509.jpg', text_en: '' }] }
+  const baseline = { professor: [{ section: '基本資料', key: 'photo', text_zh: 'old.jpg', text_en: '' }] }
+  const photoOf = (photo) => toPreviewData({ records, baseline, edits: {}, placeholders: {}, photo }).data.professor[0].text_zh
+  assert.equal(photoOf(undefined), 'old.jpg')
+  assert.equal(photoOf('blob:http://localhost/abc'), 'blob:http://localhost/abc')
+})

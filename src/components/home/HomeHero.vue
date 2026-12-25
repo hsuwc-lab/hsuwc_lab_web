@@ -1,13 +1,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getProfessor, getProfessorRow, getProfessorSection, pick } from '../../utils/content.js'
+import { getProfessor, getProfessorRow, getProfessorSection, photoUrl, pick } from '../../utils/content.js'
 import ScrollHint from './ScrollHint.vue'
 import ProfessorName from './ProfessorName.vue'
 import HeroTeam from './HeroTeam.vue'
 
 const { locale } = useI18n()
-const base = import.meta.env.BASE_URL
 
 // 照片的 alt：中英文姓名（姓名本身由 ProfessorName.vue 顯示）
 const fullName = computed(() => {
@@ -42,8 +41,8 @@ const photo = computed(() => getProfessor('photo', 'zh'))   // 照片檔名只�
       <!-- 左欄：照片在上、職稱＋姓名在下 -->
       <div class="hero-main">
         <div class="hero-photo-col hero-fade">
-          <img v-if="photo" :src="`${base}images/professor/${photo}`" :alt="fullName" class="hero-photo" />
-          <div v-else class="hero-photo hero-photo-empty" aria-hidden="true"></div>
+          <img v-if="photo" :src="photoUrl('professor', photo)" :alt="fullName" class="hero-photo" data-edit="professor:基本資料|photo" />
+          <div v-else class="hero-photo hero-photo-empty" aria-hidden="true" data-edit="professor:基本資料|photo"></div>
         </div>
         <!-- 電腦版收合時，這裡的姓名由完整介紹標題那一份接手（見 HomeView.vue 的 updateName），本身改為透明 -->
         <div class="hero-head" data-edit="professor:基本資料|name">

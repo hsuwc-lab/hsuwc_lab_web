@@ -3,6 +3,10 @@
 // 後台自己的網址用 hash（#/undergrad、#/pending），重新整理後留在同一頁
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { auth, login, logout } from './google/auth.js'
+import { uploadPhoto } from './google/drive.js'
+import { foldersFor } from './config.js'
+import { photoName } from './lib/photo.js'
+import { GoogleError } from './lib/errors.js'
 import { SHEET_IDS, loadAll, missingRowMessage, saveList, saveRecords, store, usedMessage } from './store.js'
 import { siteData } from '../../src/utils/siteData.js'
 import { FORMS, PAGES, fieldColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
@@ -108,11 +112,17 @@ const plainItems = (items) => items.map(({ origin, values }) => ({ origin, value
 
 // ===== 表單 =====
 const editing = ref('')   // 打開的表單 id
-const form = reactive({ opened: {}, values: {}, restored: false, errors: [], message: '', fieldErrors: {}, missing: {} })
+const form = reactive({ opened: {}, values: {}, restored: false, errors: [], message: '', fieldErrors: {}, missing: {}, photo: null, uploaded: '' })
+// 照片：photo 是選好、裁好的新照片 { blob, url, low }；uploaded 是已經上傳、但還沒寫進試算表的檔名（再存一次只補寫試算表）
+// photoPreview 是中間畫面顯示的照片（存好之後也繼續顯示，直到重新整理）
+const photoPreview = ref('')
+const savedPhoto = ref('')
+const uploading = ref(false)
 const editingForm = computed(() => formOf(editing.value))
 const dirty = computed(() => {
   const current = editingForm.value
   if (!current) return false
+  if (current.kind === 'photo') return Boolean(form.photo)
   if (current.kind === 'list') return !sameList(form.values, form.opened)
   return current.fields.some((field) => changedColumns(field, form.values, form.opened).length)
 })
@@ -166,6 +176,17 @@ function showForm(next, at) {
   // 草稿連同當時看到的內容（opened）一起還原：存檔時才偵測得到別人在這之後的修改
   const draft = upgradeDraft(next, drafts.get(next.id))
   editing.value = next.id
+  // 照片不存草稿（照片檔案太大，放不進瀏覽器的儲存空間）
+  if (next.kind === 'photo') {
+    form.opened = rowOf(next.target)?.text_zh ?? ''
+    form.photo = null
+    form.uploaded = ''
+    form.restored = false
+    const { tab, key } = splitTarget(next.target)
+    form.missing = rowOf(next.target) ? {} : { [next.target]: missingRowMessage({ tab, key, label: next.label }) }
+    clearMessages()
+    return
+  }
   if (next.kind === 'list') {
     form.opened = draft?.opened ?? listOf(next)
     form.values = withKeys(draft?.values ?? form.opened)
@@ -229,8 +250,17 @@ function onFocusItem(key) {
   if (sitePath.value !== path) sitePath.value = path
 }
 
+// 照片：選好或換一張時，中間畫面立刻顯示
+function onPhoto(photo) {
+  form.photo = photo
+  form.uploaded = ''   // 換了照片就要重新上傳
+  form.message = ''
+  photoPreview.value = photo?.url ?? savedPhoto.value
+}
+
 function remember() {
   const current = editingForm.value
+  if (current.kind === 'photo') return
   if (current.kind === 'list') {
     if (dirty.value) {
       listEdits[current.target] = { tab: current.tab, section: current.section, items: form.values }
@@ -257,6 +287,10 @@ function remember() {
 function discard() {
   clearMessages()
   const current = editingForm.value
+  if (current.kind === 'photo') {
+    onPhoto(null)
+    return
+  }
   form.values = current.kind === 'list' ? withKeys(form.opened) : toFormValues(current, form.opened)
   form.restored = false
   remember()
@@ -293,6 +327,7 @@ async function save() {
   const current = editingForm.value
   clearMessages()
   if (current.kind === 'list') return saveListForm(current)
+  if (current.kind === 'photo') return savePhoto(current)
   // 1. 必填、網址、Email：有問題的格子變紅框，游標放進第一格；是另一種語言時自動切過去
   const fieldErrors = checkFields(current.fields, form.values)
   const first = Object.keys(fieldErrors)[0]
@@ -371,6 +406,48 @@ async function saveListForm(current) {
   return false
 }
 
+// 存照片：先上傳到雲端硬碟，再把新檔名寫進試算表
+// 上傳成功、寫試算表失敗時記住檔名（form.uploaded），再存一次只補寫試算表，不重複上傳
+async function savePhoto(current) {
+  if (Object.keys(form.missing).length) return false
+  if (!form.uploaded) {
+    const name = photoName(current.prefix, new Date())
+    uploading.value = true
+    try {
+      await uploadPhoto({ blob: form.photo.blob, name, folderId: foldersFor(location.hostname)[current.folder] })
+      form.uploaded = name
+    } catch (error) {
+      form.message = error instanceof GoogleError ? error.message : '上傳照片失敗，請再試一次'
+      return false
+    } finally {
+      uploading.value = false
+    }
+  }
+  const { tab, key } = splitTarget(current.target)
+  const result = await saveRecords({ items: [{ tab, key, label: current.label, opened: { text_zh: form.opened }, values: { text_zh: form.uploaded } }] })
+  if (result.status === 'saved') {
+    savedPhoto.value = form.photo?.url ?? savedPhoto.value
+    form.opened = form.uploaded
+    form.photo = null
+    form.uploaded = ''
+    toast.value = { text: '已存進試算表，新照片明天凌晨 3 點更新後才會出現在網站上' }
+    return true
+  }
+  if (result.status === 'conflict') conflict.value = { photo: true, conflicts: result.conflicts.map((c) => ({ ...c, field: '', mine: '你選的新照片' })), current: result.current }
+  else if (result.status === 'invalid') form.errors = result.errors
+  else form.message = result.message
+  return false
+}
+
+// 試算表已經是新照片、網站還沒更新（重新整理後中間畫面仍是舊照片，表單上說明）
+const stem = (name) => String(name ?? '').replace(/\.[^.]+$/, '')
+const photoWaiting = computed(() => {
+  const current = editingForm.value
+  if (current?.kind !== 'photo' || !form.opened) return false
+  const base = siteData.professor.find((row) => row.section === '基本資料' && row.key === 'photo')?.text_zh
+  return stem(form.opened) !== stem(base)
+})
+
 // 清單裡不能刪的項目：還有計畫或著作使用的研究領域（剛新增、還沒存的不算）
 const locked = computed(() => {
   const current = editingForm.value
@@ -396,8 +473,14 @@ function mergeTheirs(current) {
 }
 // 用我的：以剛才看到的對方內容當作新的「打開時的內容」再存一次；對方又改了，會再問一次
 function useMine() {
-  const { current, list } = conflict.value
+  const { current, list, photo } = conflict.value
   conflict.value = null
+  // 照片：以對方換的照片為新的「打開時的內容」，用我的照片再存一次（已上傳的不重傳）
+  if (photo) {
+    form.opened = Object.values(current)[0]?.text_zh ?? ''
+    save()
+    return
+  }
   // 清單：以對方現在的清單為新的 opened，把我的整份寫進去
   if (list) {
     form.values = rebase(form.values, current, editingForm.value.tab)
@@ -411,8 +494,13 @@ function useMine() {
   save()
 }
 function useTheirs() {
-  const { current, conflicts, list } = conflict.value
+  const { current, conflicts, list, photo } = conflict.value
   conflict.value = null
+  if (photo) {
+    form.opened = Object.values(current)[0]?.text_zh ?? ''
+    onPhoto(null)
+    return
+  }
   if (list) {
     form.opened = current
     form.values = withKeys(current)
@@ -432,18 +520,19 @@ function useTheirs() {
 // 中間畫面：空白時前台不顯示的格子，用提示文字當作入口
 const placeholders = Object.fromEntries(FORMS.flatMap((item) => item.fields ?? []).filter((field) => field.placeholder).map((field) => [field.target, field.placeholder]))
 const listPlaceholders = Object.fromEntries(FORMS.filter((item) => item.kind === 'list').map((item) => [item.target, item.placeholder]))
-const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders, lists: Object.values(listEdits), listPlaceholders }))
+const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders, lists: Object.values(listEdits), listPlaceholders, photo: photoPreview.value }))
 // 中間畫面標出正在編輯的地方，並捲到那裡（被點到的那一格，或表單的第一格）
 const previewFocus = computed(() => {
   const current = editingForm.value
   if (!current) return { targets: [], scrollTo: '' }
-  if (current.kind === 'list') return { targets: [current.target], scrollTo: current.target, n: focusAt.value?.n ?? 0 }
+  if (current.kind !== 'fields') return { targets: [current.target], scrollTo: current.target, n: focusAt.value?.n ?? 0 }
   return { targets: current.fields.map((field) => field.target), scrollTo: focusAt.value?.at?.split('.')[0] ?? current.fields[0].target, n: focusAt.value?.n ?? 0 }
 })
 
 // 左邊選單標「還沒填」：表單裡每一格都空白
 const emptyForms = computed(() => FORMS.filter((item) => {
   if (item.kind === 'list') return !listOf(item).length
+  if (item.kind === 'photo') return !String(rowOf(item.target)?.text_zh ?? '').trim()
   return item.fields.every((field) => fieldColumns(field).every((column) => !String(rowOf(field.target)?.[column] ?? '').trim()))
 }).map((item) => item.id))
 
@@ -515,7 +604,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           :values="form.values"
           :dirty="dirty"
           :restored="form.restored"
-          :saving="store.saving"
+          :saving="store.saving || uploading"
           :errors="form.errors"
           :message="form.message"
           :field-errors="form.fieldErrors"
@@ -523,6 +612,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           :focus="focusAt"
           :locked="locked"
           @input="onInput"
+          :waiting="photoWaiting"
+          @photo="onPhoto"
           @update-list="onUpdateList"
           @focus-item="onFocusItem"
           @lang="setLang"
@@ -541,7 +632,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         @discard="leaveDiscard"
         @save="leaveSave"
       />
-      <ConflictDialog v-if="conflict" :conflicts="conflict.conflicts ?? []" :multi="editingForm?.fields.length > 1" :list="conflict.list ? { form: editingForm, mine: form.values, theirs: conflict.current } : null" @mine="useMine" @theirs="useTheirs" />
+      <ConflictDialog v-if="conflict" :conflicts="conflict.conflicts ?? []" :multi="editingForm?.kind === 'photo' || editingForm?.fields?.length > 1" :list="conflict.list ? { form: editingForm, mine: form.values, theirs: conflict.current } : null" @mine="useMine" @theirs="useTheirs" />
 
       <div v-if="auth.status === 'expired'" class="expired">
         <div class="expired-box" role="alertdialog" aria-labelledby="expired-title">

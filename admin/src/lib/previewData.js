@@ -22,7 +22,8 @@ function emptyRow(tab, key) {
 
 // lists：還沒存的清單 [{ tab, section?, items: [{ key, values }] }]，整份取代那個區塊
 // listPlaceholders：{ 'professor:學歷': 提示文字 }，清單是空的時放一項提示，否則前台整塊不顯示、找不到入口
-export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {} }) {
+// photo：還沒上傳（或剛上傳、還沒同步）的教授照片，blob: 網址
+export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {}, photo = '' }) {
   const data = {}
   for (const [tab, { keep }] of Object.entries(TABS)) {
     let list = (records[tab] ?? baseline[tab] ?? []).map((record) => {
@@ -58,7 +59,9 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
   data.members = data.members.map((member) => ({ ...member, photo: basePhotos.get(member.id) ?? '' }))
   const baseProfessorPhoto = (baseline.professor ?? []).find((row) => row.section === '基本資料' && row.key === 'photo')
   data.professor = data.professor.map((row) =>
-    row.section === '基本資料' && row.key === 'photo' ? { ...row, text_zh: baseProfessorPhoto?.text_zh ?? '', text_en: baseProfessorPhoto?.text_en ?? '' } : row,
+    row.section === '基本資料' && row.key === 'photo'
+      ? { ...row, text_zh: photo || (baseProfessorPhoto?.text_zh ?? ''), text_en: photo ? '' : baseProfessorPhoto?.text_en ?? '' }
+      : row,
   )
 
   // 中英文都空白的格子：中文填提示文字（settings 是 value_*、教授基本資料是 text_*；前台空白時用另一語言，所以兩格都要空白）
