@@ -8,15 +8,15 @@ import ScrollHint from './ScrollHint.vue'
 
 const { t, locale } = useI18n()
 
-// 資料只在建置時決定，不會變，所以不用 computed
-const stats = getHomeStats()
-const awards = getFeaturedAwards()
-const visible = hasHomeHonors()
+// 用 computed：後台預覽會換掉資料（src/utils/siteData.js），正式網站上資料不會變
+const stats = computed(() => getHomeStats())
+const awards = computed(() => getFeaturedAwards())
+const visible = computed(() => hasHomeHonors())
 
 // 學生的獎在標題前加小標籤；教授的獎不加
 const STUDENT_TAGS = ['undergrad', 'ms', 'phd']
 const awardRows = computed(() =>
-  awards.map((item) => ({
+  awards.value.map((item) => ({
     id: item.id,
     year: item.date.slice(0, 4),
     title: pick(item, 'title', locale.value),

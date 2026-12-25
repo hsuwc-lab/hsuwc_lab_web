@@ -1,0 +1,351 @@
+<script setup>
+// 後台的最外層：未登入顯示登入頁，登入後顯示後台版面（上方列、左邊選單、中間的前台畫面、右側表單）
+// 後台自己的網址用 hash（#/undergrad、#/pending），重新整理後留在同一頁
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { auth, login, logout } from './google/auth.js'
+import { SHEET_IDS, loadAll, saveRecord, store } from './store.js'
+import { siteData } from '../../src/utils/siteData.js'
+import { PAGES, PAGE_TEXTS, pageOfPath, textOf } from './pageTexts.js'
+import { toPreviewData } from './lib/previewData.js'
+import { createDrafts } from './lib/drafts.js'
+import { normalize } from './lib/save.js'
+import { rowKey } from './lib/rows.js'
+import { loginMessageOf } from './lib/errors.js'
+import { pendingChanges } from './lib/pending.js'
+import LoginView from './components/LoginView.vue'
+import TopBar from './components/TopBar.vue'
+import SideMenu from './components/SideMenu.vue'
+import SitePreview from './components/SitePreview.vue'
+import EditPanel from './components/EditPanel.vue'
+import ConflictDialog from './components/ConflictDialog.vue'
+import ToastMessage from './components/ToastMessage.vue'
+import LeaveDialog from './components/LeaveDialog.vue'
+import PendingView from './components/PendingView.vue'
+
+const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
+
+// ===== 後台的網址（hash）=====
+const route = ref(readHash())
+function readHash() {
+  const id = location.hash.replace(/^#\/?/, '')
+  if (id === 'pending') return 'pending'
+  return PAGES.some((page) => page.id === id) ? id : 'home'
+}
+const onHash = () => { route.value = readHash() }
+onMounted(() => window.addEventListener('hashchange', onHash))
+onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
+const page = computed(() => (route.value === 'pending' ? '' : route.value))
+const goPage = (id) => { location.hash = id === 'home' ? '#/' : `#/${id}` }
+
+// ===== 中間的前台畫面 =====
+const lang = ref('zh')
+// 前台目前的網址；子頁面（學位論文、計畫詳情）也記下來，切換語言時停在同一頁
+const sitePath = ref('/zh/')
+const pathOf = (id) => `/${lang.value}${PAGES.find((p) => p.id === id).path}`   // 首頁是 /zh/
+
+// 選單換頁 → 前台跟著換；同一頁的子頁面（例如學位論文）不要被拉回上層
+watch(page, (id) => {
+  if (id && pageOfPath(sitePath.value) !== id) sitePath.value = pathOf(id)
+}, { immediate: true })
+
+// 前台裡點連結換頁 → 選單跟著換，語言也跟著前台的語言切換
+function onMoved(path) {
+  sitePath.value = path
+  const pathLang = path.split('/')[1]
+  if (pathLang === 'zh' || pathLang === 'en') lang.value = pathLang
+  const id = pageOfPath(path)
+  if (route.value !== 'pending' && id !== route.value) goPage(id)
+}
+
+function setLang(next) {
+  lang.value = next
+  sitePath.value = sitePath.value.replace(/^\/(zh|en)(?=\/|$)/, `/${next}`)
+}
+
+// ===== 草稿與還沒存的內容 =====
+// localStorage 在某些瀏覽器設定下一讀就丟錯，拿不到就當成沒有（drafts.js 會處理）
+let storage
+try { storage = window.localStorage } catch { storage = undefined }
+const drafts = createDrafts(storage, isTest ? 'test' : 'live')
+const unsaved = ref(drafts.keys())        // 左邊選單標示「未儲存」
+const edits = reactive({})                // 中間畫面要顯示的、還沒存的內容：{ target: { value_zh, value_en } }
+
+const FIELDS = ['value_zh', 'value_en']   // 這個階段能改的都是 settings 的中英文說明
+const pickFields = (row) => Object.fromEntries(FIELDS.map((field) => [field, row?.[field] ?? '']))
+const differs = (a, b) => FIELDS.some((field) => normalize(a[field]) !== normalize(b[field]))
+
+// 試算表現在的內容
+function currentValues(target) {
+  const text = textOf(target)
+  return pickFields(store.records[text.tab]?.find((row) => rowKey(text.tab, row) === text.key))
+}
+
+// ===== 表單 =====
+const editing = ref('')
+const form = reactive({ opened: {}, values: {}, restored: false, errors: [], message: '' })
+const dirty = computed(() => Boolean(editing.value) && differs(form.values, form.opened))
+const conflict = ref(null)   // { target, conflicts, current }
+const toast = ref(null)
+
+// 表單有還沒儲存的變更時，關閉、改開別的項目、登出前先問一次（LeaveDialog）
+const leaving = ref(null)   // { then: 使用者決定後要做的事 }
+function guard(then) {
+  if (dirty.value) leaving.value = { then }
+  else then()
+}
+function keepEditing() { leaving.value = null }
+function leaveDiscard() {
+  const { then } = leaving.value
+  leaving.value = null
+  discard()
+  then()
+}
+async function leaveSave() {
+  const { then } = leaving.value
+  // 存檔失敗（衝突、檢查不通過、斷線）時留在表單，讓使用者看到原因
+  const saved = await save()
+  leaving.value = null
+  if (saved) then()
+}
+
+function openText(target) {
+  if (target === editing.value) return
+  guard(() => showText(target))
+}
+function showText(target) {
+  const text = textOf(target)
+  if (!text) return
+  if (route.value !== text.page) goPage(text.page)
+  // 草稿連同當時看到的內容（opened）一起還原：存檔時才偵測得到別人在這之後的修改
+  const draft = drafts.get(target)
+  editing.value = target
+  form.opened = draft ? pickFields(draft.opened) : currentValues(target)
+  form.values = draft ? pickFields(draft.values) : { ...form.opened }
+  form.restored = Boolean(draft)
+  form.errors = []
+  form.message = ''
+  remember()
+}
+
+// 打字：立刻更新中間畫面並存草稿；改回原本的內容就刪掉草稿
+function onInput(values) {
+  form.values = values
+  form.errors = []
+  form.message = ''
+  remember()
+}
+function remember() {
+  const target = editing.value
+  if (differs(form.values, form.opened)) {
+    edits[target] = { ...form.values }
+    drafts.set(target, { opened: form.opened, values: form.values })
+  } else {
+    delete edits[target]
+    drafts.remove(target)
+  }
+  unsaved.value = drafts.keys()
+}
+
+function discard() {
+  form.errors = []
+  form.message = ''
+  form.values = { ...form.opened }
+  form.restored = false
+  remember()
+}
+function dropDraft() {
+  form.errors = []
+  form.message = ''
+  form.opened = currentValues(editing.value)
+  form.values = { ...form.opened }
+  form.restored = false
+  remember()
+}
+// 有還沒儲存的變更時先問一次；沒有變更就直接關閉
+function closeForm() {
+  guard(() => { editing.value = '' })
+}
+
+// 回傳是否存好（LeaveDialog 存好才離開）
+async function save() {
+  const target = editing.value
+  const text = textOf(target)
+  form.errors = []
+  form.message = ''
+  const values = { ...form.values }
+  const result = await saveRecord({ tab: text.tab, key: text.key, opened: { ...form.opened }, values })
+  // 存檔途中切到別的項目：表單已經是別項的內容，只處理存好的情況（刪掉這一項的草稿）
+  if (editing.value !== target) {
+    if (result.status === 'saved') {
+      delete edits[target]
+      drafts.remove(target)
+      unsaved.value = drafts.keys()
+      toast.value = { text: '已存進試算表，明天凌晨 3 點更新後會出現在網站上' }
+    } else {
+      toast.value = { text: `${text.label}沒有存進去，請打開再存一次` }
+    }
+    return result.status === 'saved'
+  }
+  if (result.status === 'saved') {
+    form.opened = values
+    form.restored = false
+    remember()
+    toast.value = { text: '已存進試算表，明天凌晨 3 點更新後會出現在網站上' }
+    return true
+  }
+  if (result.status === 'conflict') {
+    conflict.value = { target, conflicts: result.conflicts, current: pickFields(result.current) }
+  } else if (result.status === 'invalid') {
+    form.errors = result.errors
+  } else {
+    form.message = result.message   // 登入過期時另外會出現重新登入的視窗
+  }
+  return false
+}
+
+// 對方改的是別格、我沒動的：直接用對方的內容（只有同一格兩邊都改了才需要選）
+function mergeTheirs(current) {
+  for (const field of FIELDS) {
+    if (normalize(form.values[field]) === normalize(form.opened[field])) form.values[field] = current[field]
+  }
+}
+// 用我的：以剛才看到的對方內容當作新的「打開時的內容」再存一次；對方又改了，會再問一次
+function useMine() {
+  const { current } = conflict.value
+  conflict.value = null
+  mergeTheirs(current)
+  form.opened = { ...current }
+  remember()
+  save()
+}
+function useTheirs() {
+  const { current, conflicts } = conflict.value
+  conflict.value = null
+  mergeTheirs(current)
+  for (const { field } of conflicts) form.values[field] = current[field]
+  form.opened = { ...current }
+  remember()
+}
+
+const placeholders = Object.fromEntries(PAGE_TEXTS.map((text) => [text.target, text.placeholder]))
+const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders }))
+
+// 等待上線：試算表現在的內容和上次同步的內容比對（上方列的筆數與等待上線頁）
+const pending = computed(() => (store.status === 'ready' ? pendingChanges(store.records, siteData) : []))
+
+// ===== 登入 =====
+watch(() => auth.status, (status) => {
+  if (status === 'in' && store.status !== 'ready') loadAll()
+}, { immediate: true })
+
+// 登入過期：表單與畫面都留著，重新登入後按「儲存」就能接著存
+const reloginMessage = ref('')
+function relogin() {
+  reloginMessage.value = ''
+  // login() 必須在點擊裡同步呼叫，前面不能有 await（否則登入視窗會被擋下）
+  login().catch((error) => { reloginMessage.value = loginMessageOf(error.kind) })
+}
+function onLogout() {
+  guard(() => {
+    editing.value = ''
+    logout()   // 草稿不刪：下次登入還找得回來
+  })
+}
+
+// 重新整理、關閉分頁或離開後台時，還有沒存的內容就讓瀏覽器先問一次
+// （瀏覽器只顯示它自己的提醒文字，不能自訂）
+function onBeforeUnload(event) {
+  if (!dirty.value && !unsaved.value.length) return
+  event.preventDefault()
+  event.returnValue = ''   // 舊版 Chrome、Safari 要設定這個才會詢問
+}
+onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+</script>
+
+<template>
+  <div class="app">
+    <p v-if="isTest" class="test-note">測試資料：存檔不會影響正式網站</p>
+    <LoginView v-if="auth.status === 'out'" />
+    <template v-else>
+      <TopBar :lang="lang" :pending-count="pending.length" @lang="setLang" @logout="onLogout" />
+
+      <main v-if="store.status !== 'ready'" class="state">
+        <p v-if="store.status === 'failed'" role="alert">{{ store.error }}</p>
+        <p v-else>正在讀取試算表…</p>
+        <div v-if="store.status === 'failed'" class="state-actions">
+          <button v-if="store.errorKind !== 'forbidden'" type="button" class="btn main" @click="loadAll">再試一次</button>
+          <button v-else type="button" class="btn" @click="onLogout">登出，改用研究室帳號</button>
+        </div>
+      </main>
+
+      <div v-else class="body">
+        <SideMenu :page="page" :editing="editing" :unsaved="unsaved" @open="openText" />
+        <PendingView v-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openText" @toast="toast = $event" />
+        <SitePreview
+          v-else
+          :data="preview"
+          :path="sitePath"
+          :focus="editing"
+          :sheet-errors="store.sheetErrors"
+          @edit="openText"
+          @moved="onMoved"
+        />
+        <EditPanel
+          v-if="editing"
+          :text="textOf(editing)"
+          :lang="lang"
+          :values="form.values"
+          :dirty="dirty"
+          :restored="form.restored"
+          :saving="store.saving"
+          :errors="form.errors"
+          :message="form.message"
+          @input="onInput"
+          @lang="setLang"
+          @discard="discard"
+          @drop-draft="dropDraft"
+          @save="save"
+          @close="closeForm"
+        />
+      </div>
+
+      <LeaveDialog
+        v-if="leaving && !conflict"
+        :label="textOf(editing).label"
+        :saving="store.saving"
+        @keep="keepEditing"
+        @discard="leaveDiscard"
+        @save="leaveSave"
+      />
+      <ConflictDialog v-if="conflict" :conflicts="conflict.conflicts" @mine="useMine" @theirs="useTheirs" />
+
+      <div v-if="auth.status === 'expired'" class="expired">
+        <div class="expired-box" role="alertdialog" aria-labelledby="expired-title">
+          <p id="expired-title">登入已過期，請重新登入</p>
+          <p class="expired-sub">你填的內容還在，登入後再按一次儲存</p>
+          <button type="button" class="btn main" @click="relogin">使用 Google 帳號登入</button>
+          <p v-if="reloginMessage" class="expired-err" role="alert">{{ reloginMessage }}</p>
+        </div>
+      </div>
+    </template>
+    <ToastMessage :toast="toast" @close="toast = null" />
+  </div>
+</template>
+
+<style scoped>
+.app { height: 100%; display: flex; flex-direction: column; }
+.app > main, .app > .body { flex: 1; min-height: 0; }
+.body { display: flex; }
+.state { padding: 48px 20px; text-align: center; color: var(--mute); }
+.state [role='alert'] { color: var(--bad); }
+.state-actions { margin-top: 20px; }
+.expired { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: #0006; }
+.expired-box { width: min(100%, 380px); padding: 28px 24px; border-top: 3px solid var(--navy); border-radius: 4px; background: var(--bg); text-align: center; }
+.expired-box #expired-title { font: 21px var(--disp); color: var(--navy); }
+.expired-sub { margin: 8px 0 20px; font-size: 14px; color: var(--mute); }
+.expired-err { margin-top: 12px; color: var(--bad); font-size: 14px; }
+@media (max-width: 1100px) {
+  .body { flex-direction: column; }
+}
+</style>

@@ -3,19 +3,20 @@
 // 首頁 Hero（h1）與完整介紹的標題（收合後名字移過去的那一份）共用，兩邊的字型與比例才會完全一致：
 // 收合動畫靠「把完整介紹那一份放大到和 Hero 一樣大」來接手，比例不同就會對不齊
 // 姓名與職稱都是中英文各一行、不隨語言切換；沒有英文名就只顯示中文那行
+import { computed } from 'vue'
 import { getProfessorRow } from '../../utils/content.js'
 
 defineProps({
   tag: { type: String, default: 'div' },   // Hero 用 h1；完整介紹那一份只是視覺，用 div
 })
 
-const nameRow = getProfessorRow('name')
-const titleRow = getProfessorRow('title')
-const nameZh = nameRow?.text_zh || ''
-const nameEn = nameRow?.text_en || ''
-const titleZh = titleRow?.text_zh || ''
-const titleEn = titleRow?.text_en || ''
-const hasTitle = Boolean(titleZh || titleEn)
+const nameRow = computed(() => getProfessorRow('name'))
+const titleRow = computed(() => getProfessorRow('title'))
+const nameZh = computed(() => nameRow.value?.text_zh || '')
+const nameEn = computed(() => nameRow.value?.text_en || '')
+const titleZh = computed(() => titleRow.value?.text_zh || '')
+const titleEn = computed(() => titleRow.value?.text_en || '')
+const hasTitle = computed(() => Boolean(titleZh.value || titleEn.value))
 </script>
 
 <template>

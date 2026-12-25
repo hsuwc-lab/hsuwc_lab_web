@@ -21,8 +21,8 @@ const { t, locale } = useI18n()
 const INTERVAL = 6000
 
 // 資料只在建置時決定：每個領域的筆數與近期成果先算好
-const AREAS = getResearchAreas().map((area) => ({ area, summary: getAreaSummary(area.id) }))
-const slides = computed(() => (props.selected.length ? AREAS.filter((item) => props.selected.includes(item.area.id)) : AREAS))
+const AREAS = computed(() => getResearchAreas().map((area) => ({ area, summary: getAreaSummary(area.id) })))
+const slides = computed(() => (props.selected.length ? AREAS.value.filter((item) => props.selected.includes(item.area.id)) : AREAS.value))
 
 const index = ref(0)
 const paused = ref(false)     // 使用者按了「暫停」，直到再按「播放」

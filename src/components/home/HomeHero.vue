@@ -10,16 +10,18 @@ const { locale } = useI18n()
 const base = import.meta.env.BASE_URL
 
 // 照片的 alt：中英文姓名（姓名本身由 ProfessorName.vue 顯示）
-const nameRow = getProfessorRow('name')
-const fullName = [nameRow?.text_zh, nameRow?.text_en].filter(Boolean).join(' ')
+const fullName = computed(() => {
+  const nameRow = getProfessorRow('name')
+  return [nameRow?.text_zh, nameRow?.text_en].filter(Boolean).join(' ')
+})
 
 // 標語：professor 基本資料的 tagline（選填，沒有這一列或空白時不顯示）
-const taglineRow = getProfessorRow('tagline')
+const taglineRow = computed(() => getProfessorRow('tagline'))
 
 // 標語在「，」或「, 」之後切成幾段，每段不換行：放不下時只會在逗號後面換行
 // 半形逗號切開的地方，畫面上要補回原本的空格
 const taglineParts = computed(() => {
-  const text = pick(taglineRow, 'text', locale.value)
+  const text = pick(taglineRow.value, 'text', locale.value)
   if (!text) return []
   return text.split(/(?<=，)|(?<=,)\s+/).filter(Boolean)
     .map((part, index, parts) => ({ text: part, space: index > 0 && parts[index - 1].endsWith(',') }))
@@ -31,7 +33,7 @@ const roles = computed(() =>
 
 // 簡介：放在標語下方（較小的字）；試算表 professor「簡介」可以有好幾段
 const bio = computed(() => getProfessorSection('簡介', locale.value))
-const photo = getProfessor('photo', 'zh')   // 照片檔名只填在 text_zh
+const photo = computed(() => getProfessor('photo', 'zh'))   // 照片檔名只填在 text_zh
 </script>
 
 <template>

@@ -16,7 +16,7 @@ import ProfessorName from './ProfessorName.vue'
 const { t, locale } = useI18n()
 
 // 往下箭頭：③ 成就與榮譽沒有資料、整個不顯示時，直接到 ④ 訪客導覽
-const nextSection = hasHomeHonors() ? '#honors' : '#guide'
+const nextSection = computed(() => (hasHomeHonors() ? '#honors' : '#guide'))
 
 // 取某個 section 的項目（依目前語言、依 order 排序，空白的不要）
 const section = (id) => computed(() => getProfessorSection(id, locale.value))

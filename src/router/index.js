@@ -93,68 +93,74 @@ const routes = [
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { titleKey: 'common.notFound' } },
 ]
 
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes,
-  // 換頁時的捲動位置
-  async scrollBehavior(to, from, savedPosition) {
-    if (to.name === from.name && to.params.lang !== from.params.lang) return false
-    // 同一頁只改篩選條件（query）：停在原位
-    if (to.path === from.path && to.hash === from.hash) return false
-    if (savedPosition) return savedPosition          // 按上一頁：回到原本位置
-    if (to.hash) {
-      // 直接開啟帶 hash 的網址（書籤、分享連結、/professor#profile 轉址）時，瀏覽器會在頁面 load 時
-      // 自己捲到 hash 指的元素，把元素貼在畫面最上緣（被固定導覽列遮住），蓋掉這裡算好的位置；
-      // 所以等 load 之後再捲，讓這裡的結果最後生效
-      if (document.readyState !== 'complete') {
-        await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
+// 正式網站用網址列（createWebHistory）；後台預覽的 iframe 用 createMemoryHistory，換頁不改後台自己的網址
+// 每次呼叫都建立新的 router，換頁時的捲動、語言、分頁標題規則兩邊相同
+export function createSiteRouter(history) {
+  const router = createRouter({
+    history,
+    routes,
+    // 換頁時的捲動位置
+    async scrollBehavior(to, from, savedPosition) {
+      if (to.name === from.name && to.params.lang !== from.params.lang) return false
+      // 同一頁只改篩選條件（query）：停在原位
+      if (to.path === from.path && to.hash === from.hash) return false
+      if (savedPosition) return savedPosition          // 按上一頁：回到原本位置
+      if (to.hash) {
+        // 直接開啟帶 hash 的網址（書籤、分享連結、/professor#profile 轉址）時，瀏覽器會在頁面 load 時
+        // 自己捲到 hash 指的元素，把元素貼在畫面最上緣（被固定導覽列遮住），蓋掉這裡算好的位置；
+        // 所以等 load 之後再捲，讓這裡的結果最後生效
+        if (document.readyState !== 'complete') {
+          await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
+        }
+        // 同一頁內跳到區塊（例如首頁 Hero 的往下箭頭）：平滑捲動；使用者偏好減少動態效果時直接跳轉
+        const samePage = to.path === from.path
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const behavior = samePage && !reduceMotion ? 'smooth' : 'auto'
+        const el = document.querySelector(to.hash)
+        // 找不到區塊（例如那一屆已經沒有論文）：回到頁面頂端
+        if (!el) return { top: 0 }
+        // 首頁的完整介紹（#profile）：收合效果啟用時，捲到「收合完成」的位置（完整介紹頂端對齊導覽列下緣、佔滿畫面），
+        // 和往下箭頭、捲動停靠點同一個位置（utils/homeCollapse.js 的 collapsedTop）
+        // 收合效果沒啟用時（手機、減少動態效果）就照一般區塊處理，捲到區塊頂端
+        if (to.hash === '#profile' && window.matchMedia(COLLAPSE_QUERY).matches) {
+          return { top: collapsedTop(), behavior }
+        }
+        return { el: to.hash, top: 80, behavior }       // 網址有 #join、#class-115：捲到該區塊（top 讓出固定導覽列的高度）
       }
-      // 同一頁內跳到區塊（例如首頁 Hero 的往下箭頭）：平滑捲動；使用者偏好減少動態效果時直接跳轉
-      const samePage = to.path === from.path
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const behavior = samePage && !reduceMotion ? 'smooth' : 'auto'
-      const el = document.querySelector(to.hash)
-      // 找不到區塊（例如那一屆已經沒有論文）：回到頁面頂端
-      if (!el) return { top: 0 }
-      // 首頁的完整介紹（#profile）：收合效果啟用時，捲到「收合完成」的位置（完整介紹頂端對齊導覽列下緣、佔滿畫面），
-      // 和往下箭頭、捲動停靠點同一個位置（utils/homeCollapse.js 的 collapsedTop）
-      // 收合效果沒啟用時（手機、減少動態效果）就照一般區塊處理，捲到區塊頂端
-      if (to.hash === '#profile' && window.matchMedia(COLLAPSE_QUERY).matches) {
-        return { top: collapsedTop(), behavior }
-      }
-      return { el: to.hash, top: 80, behavior }       // 網址有 #join、#class-115：捲到該區塊（top 讓出固定導覽列的高度）
+      return { top: 0 }                                 // 其他：回到頁面頂端
+    },
+  })
+
+  // 網址結尾的 /：GitHub Pages 對資料夾網址會加上結尾的 /（/zh/news → /zh/news/，見 scripts/static-pages.js），
+  // 但網站內的連結都沒有 /。兩種寫法混用時，「同一頁只改篩選、停在原位」等判斷（比對 to.path === from.path）會失準，
+  // 所以一進站就把結尾的 / 拿掉（replace，不增加上一頁紀錄；query 與 hash 原樣保留）。重新整理時 GitHub Pages 會再補上 /，不影響
+  router.beforeEach((to) => {
+    if (to.path.length > 1 && to.path.endsWith('/')) {
+      return { path: to.path.replace(/\/+$/, ''), query: to.query, hash: to.hash, replace: true }
     }
-    return { top: 0 }                                 // 其他：回到頁面頂端
-  },
-})
+  })
 
-// 網址結尾的 /：GitHub Pages 對資料夾網址會加上結尾的 /（/zh/news → /zh/news/，見 scripts/static-pages.js），
-// 但網站內的連結都沒有 /。兩種寫法混用時，「同一頁只改篩選、停在原位」等判斷（比對 to.path === from.path）會失準，
-// 所以一進站就把結尾的 / 拿掉（replace，不增加上一頁紀錄；query 與 hash 原樣保留）。重新整理時 GitHub Pages 會再補上 /，不影響
-router.beforeEach((to) => {
-  if (to.path.length > 1 && to.path.endsWith('/')) {
-    return { path: to.path.replace(/\/+$/, ''), query: to.query, hash: to.hash, replace: true }
-  }
-})
+  // 每次換頁前，依網址的語言切換介面文字與 <html lang>
+  // 網址沒有語言時（Intro、找不到頁面），改用瀏覽器語言
+  router.beforeEach((to) => {
+    const lang = to.params.lang || preferredLanguage()
+    i18n.global.locale.value = lang
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en'
+  })
 
-// 每次換頁前，依網址的語言切換介面文字與 <html lang>
-// 網址沒有語言時（Intro、找不到頁面），改用瀏覽器語言
-router.beforeEach((to) => {
-  const lang = to.params.lang || preferredLanguage()
-  i18n.global.locale.value = lang
-  document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en'
-})
+  // 換頁後，更新瀏覽器分頁標題：「頁面名稱｜實驗室簡稱」，首頁只有實驗室全名
+  // 詳情頁的頁面名稱是計畫名稱或文章標題；規則和 scripts/static-pages.js 的 pageTitle 相同，改一邊要改另一邊
+  router.afterEach((to) => {
+    const lang = i18n.global.locale.value
+    const fullName = getSetting('lab_name', lang)
+    const shortName = getSetting('lab_short_name', lang) || fullName
+    const titleKey = to.meta.titleKey
+    const name = to.meta.itemTitle?.(to, lang) || (titleKey ? i18n.global.t(titleKey) : '')
 
-// 換頁後，更新瀏覽器分頁標題：「頁面名稱｜實驗室簡稱」，首頁只有實驗室全名
-// 詳情頁的頁面名稱是計畫名稱或文章標題；規則和 scripts/static-pages.js 的 pageTitle 相同，改一邊要改另一邊
-router.afterEach((to) => {
-  const lang = i18n.global.locale.value
-  const fullName = getSetting('lab_name', lang)
-  const shortName = getSetting('lab_short_name', lang) || fullName
-  const titleKey = to.meta.titleKey
-  const name = to.meta.itemTitle?.(to, lang) || (titleKey ? i18n.global.t(titleKey) : '')
+    document.title = name ? `${name}｜${shortName}` : fullName
+  })
 
-  document.title = name ? `${name}｜${shortName}` : fullName
-})
+  return router
+}
 
-export default router
+export default createSiteRouter(createWebHistory(import.meta.env.BASE_URL))

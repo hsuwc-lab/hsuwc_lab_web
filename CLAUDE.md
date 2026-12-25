@@ -38,7 +38,7 @@
 為實驗室建立一個**可維護 5～10 年**的官網：
 
 1. **內容更新零程式**：教授介紹、論文、成員、消息、計畫、專欄都由 Google 試算表、Google 表單、Google 文件與雲端硬碟維護，管理者不需要會 Git 或 Node
-2. **沒有後端、沒有資料庫服務**：不依賴可能取消的免費額度
+2. **沒有後端、沒有資料庫服務**：不依賴可能取消的免費額度（後台 `/admin` 也是純前端，直接用登入者的權限讀寫試算表，見「後台」）
 3. **好交接**：repo 屬於實驗室的 GitHub Organization（`hsuwc-lab`），不屬於個人
 4. **中英文雙語**
 
@@ -53,12 +53,14 @@ scripts/sync：試算表 → src/data/*.json；照片 → 壓縮後存 public/im
         ▼
 Vite build → GitHub Pages
         ▼
-Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 Google API）
+Vue 前端只讀 repo 內已存好的 JSON 與圖片（公開頁面執行期不呼叫任何 Google API）
+
+後台 /admin（同一個 repo、一起建置部署）：研究室帳號登入 → 直接讀寫上面那兩份試算表
 ```
 
 不能打破的規則：
 
-- **網站執行期不即時讀 Google**；Google 出問題時網站仍顯示最後一次同步的內容
+- **公開頁面執行期不讀 Google；`admin/` 除外**。公開頁面的程式不可包含 `admin/` 的程式，也不可載入任何 Google 網址；Google 出問題時網站仍顯示最後一次同步的內容
 - **`src/data/` 由同步腳本產生，不要手動編輯**，下次同步就會被覆蓋
 - 同步腳本只輸出 `shared/schema.js` 列出的欄位（白名單），避免誤放的個資被公開；試算表多出來的欄（備註、`edit_url`）一律不輸出
 - 同步腳本只新增照片，不因雲端少了檔案就刪除 repo 內的照片（讓管理者能把舊原圖移出雲端）
@@ -71,6 +73,7 @@ Vue 前端只讀 repo 內已存好的 JSON 與圖片（執行期不呼叫任何 
 - CSS 自行撰寫，以 CSS 變數管理設計 token；**不使用 Bootstrap 或其他 UI 框架**
 - 同步腳本：Node 22、google-auth-library（Service Account）、sharp（照片）、marked＋sanitize-html（專欄文件）
 - 部署：**GitHub Pages**，由 GitHub Actions 建置部署（`.github/workflows/deploy.yml`，不用手動部署）
+- Vite 有三個入口（`vite.config.js`）：前台 `index.html`、後台 `admin/index.html`、後台中間的前台畫面 `admin/preview.html`；各自打包，前台不會載入後台的程式
 - Router 使用 history 模式。建置後 `scripts/static-pages.js` 替每個正式網址產生一份 `<路徑>/index.html`（GitHub Pages 回 200，搜尋引擎與分享預覽讀得到各頁標題與描述，見「分頁標題與分享預覽」），並複製 `index.html` 為 `404.html` 當其他網址的 SPA fallback
 - 網址結尾的 `/`：GitHub Pages 對資料夾網址會補上 `/`（`/zh/news` → `/zh/news/`）；網站內的連結都不加 `/`，`router/index.js` 一進站就把結尾的 `/` 拿掉（replace，保留 query 與 hash），「只改篩選停在原位」等判斷才不會失準
 - 套件版本鎖定（`package-lock.json`，安裝用 `npm ci`）、Actions 內固定 Node 22、依賴越少越好
@@ -91,13 +94,16 @@ src/
 ├── locales/      zh.json、en.json 介面文字
 ├── assets/       預設頭像等程式附帶的靜態資源
 ├── styles/       tokens.css（設計變數，含深色模式）、base.css、transitions.css
-└── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js、多行說明解析 richText.js）
+└── utils/        資料整理函式（排序、篩選、統計、語言、深淺色、Intro 記錄、首頁收合設定 homeCollapse.js、首頁依方向對齊 homeSnap.js、多行說明解析 richText.js）；siteData.js 是前台資料的唯一來源（後台預覽會換掉，見「後台」）
 public/images/    同步下載的照片（members/、professor/、columns/）
 public/            網站圖示 favicon.svg、favicon-48.png、apple-touch-icon.png（180×180）與分享預覽圖 og-image.png（1200×630），都由 Logo 製作
 scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id；讀試算表、照片、專欄文件）
 shared/           同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（試算表的列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）；不可 import Node 專用模組或 JSON
-tests/            共用規則的測試（Node 內建的 node:test，`npm test`）
+tests/            測試（Node 內建的 node:test，`npm test`）：shared/ 是共用規則，admin/ 是後台的純函式
+admin/            後台（/admin/），見「後台」
+├── index.html、preview.html   後台入口；中間的前台畫面（iframe）
+└── src/          config.js（用戶端 ID、試算表 id）、google/（auth.js 登入、sheets.js 讀寫：只有這兩個檔案接觸 Google）、lib/（純函式，可用 Node 測試）、store.js（資料與存檔流程）、pageTexts.js（可以改的頁面文字）、components/、preview/（iframe 裡的程式）
 .github/workflows/deploy.yml  同步＋建置＋部署
 docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference/（視覺參考稿）
 ```
@@ -112,7 +118,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 | `npm run sync` | 本機同步，讀 `.env` 的 `GOOGLE_APPLICATION_CREDENTIALS`（範例見 `.env.example`） |
 | `npm run sync:ci` | Actions 用，不讀 `.env`，金鑰由 workflow 從 Secret 寫入 |
 | `npm run build` | 建置：`vite build && node scripts/static-pages.js`（後者產生各網址的靜態 HTML，見「分頁標題與分享預覽」） |
-| `npm test` | 測試 `shared/` 的共用規則（`tests/**/*.test.js`，Node 內建的 node:test，不需要網路或金鑰）；改 `shared/` 後要跑 |
+| `npm test` | 測試 `shared/` 的共用規則與 `admin/src/lib/` 的純函式（`tests/**/*.test.js`，Node 內建的 node:test，不需要網路或金鑰）；改這兩處後要跑 |
 
 ### deploy.yml 的行為
 
@@ -125,7 +131,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 ### 同步腳本的規則
 
-- 檢查寫在 `shared/validate.js`（欄位白名單 `shared/schema.js`、轉換 `shared/convert.js`），同步腳本與之後的後台共用同一份
+- 檢查寫在 `shared/validate.js`（欄位白名單 `shared/schema.js`、轉換 `shared/convert.js`），同步腳本與後台共用同一份
 - **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白、collab_fields 的 id 為 `other` 或 `none`（網址保留字）
 - **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 有填但不是大學學群（前端歸到「其他」）、news 的 `related_id` 找不到對應的專題或成員（不顯示獲獎標籤）、undergrad_projects 的 `video_url` 不是 https 的 YouTube 網址（不顯示影片連結）、members 的 `thesis_url` 有一行不是 `http://` 或 `https://` 開頭（略過那一行）、undergrad_projects 的 `members` 裡有成員 id 找不到或對到沒勾 `show` 的成員（前端略過這個人）
 - professor「基本資料」的 `tagline`、`roles` 與四個 `*_url` 都是選填，**不是**必要列
@@ -625,6 +631,24 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **出現地址的地方，有 `map_url` 時旁邊一律放地圖圖示**（共用元件 `MapButton.vue`，細線定位圖示，`aria-label`／`title` 為「在 Google 地圖開啟」），不放文字連結
 - 兩個圖示同樣大小（18px 圖示、6px 內距）、預設輔助藍；深色底（Footer）用 CSS 變數 `--icon-btn-color`、`--icon-btn-hover` 改成淺色
 - 新增顯示 Email 或地址的地方，也要用這兩個元件
+
+## 後台（/admin）
+
+網址 `https://hsuwc-lab.github.io/hsuwc_lab_web/admin/`（結尾要有 `/`）。架構書 `docs/admin/admin-design.md`，畫面參考 `docs/admin/admin-preview.html`，實作計畫 `docs/admin/admin-plan*.md`。前台不放連結，`admin/index.html`、`admin/preview.html` 都有 `noindex`，不列入 sitemap。
+
+目前（階段 3）能做的：登入登出；中間顯示即時的前台畫面；修改四段頁面說明（settings 的 `collab_intro`、`column_intro`、`undergrad_intro`、`people_intro`）並存進試算表；草稿；兩人同時改的提醒；等待上線頁（列出已存檔、還沒同步上網站的內容，四段說明可以還原）。其他內容仍在試算表修改。
+
+不能打破的規則：
+
+- **登入**：Google Identity Services 的 token model，權限只要 `spreadsheets` 與 `drive.file`；不使用用戶端密鑰。登入憑證只放記憶體（`google/auth.js`），不寫進任何儲存空間、不印到主控台。用戶端 ID 是公開資訊，寫在 `admin/src/config.js`
+- **只有正式網址連正式試算表**：`config.js` 的 `sheetsFor` 比對整個主機名，`hsuwc-lab.github.io` 才連正式 id（從 `scripts/sync/config.js` import，不抄第二份）；本機與其他網址一律連測試複本，畫面最上方顯示「測試資料」
+- **寫入一律用 `spreadsheets.batchUpdate` 的 `updateCells`**（`lib/rows.js`）：文字寫 `stringValue`（不會被當成公式）、數字 `numberValue`、勾選 `boolValue`、日期寫天數並設定日期格式；`fields` 只寫 `userEnteredValue`（日期加數字格式），不動其他格式與資料驗證。不用 `values:batchUpdate`
+- **列與欄照試算表當下的位置找**：用 key（settings 的 `key`、professor 的 `section|key` 或 `section|order`、其他的 `id`）找列，用標題列找欄，不寫死列號與欄號
+- **存檔順序**（`store.js` 的 `saveRecord`）：重新讀分頁 → 找列 → 只寫自己改過的格子，同一格被別人改過才詢問 → 用同步的規則檢查，只擋這次新造成的錯誤 → 一次寫入 → 再讀一次確認
+- **前台畫面放在同源的 iframe**（`admin/preview.html`）：跑真正的前台元件，資料由外層用 `postMessage` 傳入（訊息帶 `source: 'hwc-admin'`，兩邊都檢查來源網址）。只有 iframe 可以呼叫 `setSiteData`；**外層不可呼叫**，外層的 `siteData` 是上次同步的內容，等待上線頁拿它當比對基準
+- **前台元件改成可替換資料**：資料一律從 `src/utils/siteData.js` 讀，元件與 `content.js` 要「用到時才讀」（`computed`），不能在載入時就存成常數；可以在後台點開的文字加 `data-edit="分頁:key"`（例如 `PageHeader` 的 `leadEdit`）。前台的畫面與行為不得因此改變
+- **草稿**存在 localStorage（`hwc-admin:test:…`／`hwc-admin:live:…`），只放使用者打的字與打開時看到的內容，不放憑證；讀寫失敗時當成沒有草稿
+- **沒存的內容不能默默丟掉**：表單有變更時，關閉（✕、Esc）、改開別的項目、登出前先跳出「這一段還沒儲存」（繼續編輯／放棄變更／儲存）；重新整理或關閉分頁時由瀏覽器詢問。左邊選單的頁面名稱旁顯示「N 項未儲存」
 
 ## 雙語
 

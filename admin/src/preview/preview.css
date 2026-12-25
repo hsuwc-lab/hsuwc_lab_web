@@ -1,0 +1,31 @@
+/* 後台預覽才有的樣式：標出可以點開來改的地方。顏色用前台的變數，深色模式也看得清楚 */
+[data-edit] {
+  outline: 1px dashed var(--color-blue);
+  outline-offset: 4px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+[data-edit]:hover,
+[data-edit]:focus-visible {
+  outline-style: solid;
+  background: var(--color-blue-soft);
+}
+[data-edit][data-edit-now] {
+  outline: 2px solid var(--color-blue);
+  background: var(--color-blue-soft);
+}
+/* 中英文都空白：前台不會顯示這段，後台顯示較淡的提示文字當作入口 */
+[data-edit][data-edit-empty] { opacity: 0.6; }
+
+#hwc-edit-badge {
+  position: absolute;
+  z-index: 40;   /* 在導覽列（50）下面：捲到導覽列後面時被蓋住，不會浮在導覽列上 */
+  padding: 6px 9px;
+  border-radius: 4px;
+  background: var(--color-navy);
+  color: var(--color-bg);
+  font: 13px/1 var(--font-sans);
+  pointer-events: none;
+}
+#hwc-edit-badge[data-now] { background: var(--color-blue); }
+#hwc-edit-badge[hidden] { display: none; }

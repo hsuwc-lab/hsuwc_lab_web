@@ -53,7 +53,7 @@ function setFilter(key, value) {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.column')" eyebrow="Essays" :lead="intro" pre-line share />
+  <PageHeader :title="t('nav.column')" eyebrow="Essays" :lead="intro" lead-edit="settings:column_intro" pre-line share />
 
   <div class="container content">
     <div class="filters">

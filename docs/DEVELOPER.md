@@ -14,9 +14,11 @@ scripts/sync：試算表 → src/data/*.json；照片 → public/images/；Googl
 Vite build → scripts/static-pages.js（每個網址一份 HTML、sitemap）→ GitHub Pages
 ```
 
+後台（`/admin/`）是同一個 repo 裡的獨立小網站，用研究室帳號登入後直接讀寫試算表，見下方「後台」。
+
 不能打破的規則：
 
-- **網站執行時不能叫 Google**。前端只讀 repo 裡的 JSON 與圖片
+- **公開頁面執行時不能叫 Google**（`admin/` 除外）。前端只讀 repo 裡的 JSON 與圖片
 - **`src/data/` 不要手改**，下次同步就會被蓋掉
 - 同步只輸出 `shared/schema.js` 列出的欄位（避免個資外洩）
 - 同步不刪照片；介面文字放 `src/locales/`，內容不寫死在程式裡
@@ -27,7 +29,7 @@ Vite build → scripts/static-pages.js（每個網址一份 HTML、sitemap）→
 src/components/  可重複使用的元件（NavBar、PageHeader、NewsRow、AcademicLinks、ShareBar、RichText…；home/ 放首頁各區塊，research/ 放研究成果頁的清單、篩選與標籤）
 src/layouts/     MainLayout（導覽列＋Footer；Intro 是全螢幕，不用 layout）
 src/views/       各頁面（UndergradView 是專題研究頁，ResearchView 是研究成果頁）
-src/utils/       資料整理函式（content.js：排序、篩選、分組、首頁統計、研究領域與合作主題的篩選；homeCollapse.js：首頁 Hero 收合的共用設定；homeSnap.js：首頁一區塊一頁的依方向對齊；richText.js：多行說明文字的解析）
+src/utils/       資料整理函式（siteData.js：前台資料的唯一來源，後台預覽會換掉；content.js：排序、篩選、分組、首頁統計、研究領域與合作主題的篩選；homeCollapse.js：首頁 Hero 收合的共用設定；homeSnap.js：首頁一區塊一頁的依方向對齊；richText.js：多行說明文字的解析）
 src/router/      路由（語言前綴、Intro 規則、改版前舊網址的轉址）
 src/data/        同步產生的 JSON（不手改）
 src/locales/     zh.json、en.json 介面文字
@@ -35,7 +37,8 @@ src/styles/      tokens.css（顏色、字體）、base.css
 public/images/   同步下載的照片
 scripts/sync/    同步腳本（config.js 放試算表與資料夾 id；讀試算表、照片、專欄文件）
 shared/          同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）
-tests/           shared/ 的測試（npm test）
+tests/           測試（npm test）：shared/ 的共用規則、admin/ 的後台純函式
+admin/           後台：index.html（入口）、preview.html（中間的前台畫面）、src/（見下方「後台」）
 scripts/static-pages.js  建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml（npm run build 會跑）
 .github/workflows/deploy.yml  同步＋部署
 docs/templates/  試算表範本 CSV
@@ -60,7 +63,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 npm test          # 跑 tests/ 裡的測試，不需要網路或金鑰
 ```
 
-測的是 `shared/` 的共用規則：同步會擋下哪些錯誤、印出哪些警告，以及專題成員姓名、獲獎標籤、論文連結怎麼判斷。用的是 Node 內建的 `node:test`，沒有另外裝測試套件。改了 `shared/` 的任何檔案都要跑一次；新增規則時先在 `tests/shared/` 寫測試。
+測的是 `shared/` 的共用規則（同步會擋下哪些錯誤、印出哪些警告，以及專題成員姓名、獲獎標籤、論文連結怎麼判斷）與 `admin/src/lib/` 的後台純函式（找列與欄、存檔比對、草稿、預覽資料、等待上線）。用的是 Node 內建的 `node:test`，沒有另外裝測試套件。改了 `shared/` 的任何檔案都要跑一次；新增規則時先在 `tests/shared/` 寫測試。
 
 `shared/` 同時給 Node（同步腳本）和瀏覽器（前台、之後的後台）用，所以裡面不能 import `node:fs` 之類的 Node 專用模組，也不能 import JSON；需要資料時由呼叫的人傳進去（前台由 `src/utils/content.js` 傳入 JSON）。
 
@@ -187,6 +190,37 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 ### 加介面文字
 
 `src/locales/zh.json` 與 `en.json` 要**同時**加同一個 key。
+
+## 後台
+
+網址：`https://hsuwc-lab.github.io/hsuwc_lab_web/admin/`（結尾要有 `/`）。本機：`npm run dev` 後打開 `http://localhost:5173/hsuwc_lab_web/admin/`。
+
+- 本機和正式網址以外的地方，**一律連兩份試算表的測試複本**（id 在 `admin/src/config.js` 的 `TEST_SHEETS`），畫面最上方會有「測試資料：存檔不會影響正式網站」。只有 `hsuwc-lab.github.io` 連正式試算表
+- 研究室帳號要有兩份測試複本的編輯權限
+- 規則與檔案分工見 CLAUDE.md「後台」；改了 `admin/src/lib/` 要跑 `npm test`
+
+### Google 登入的設定
+
+後台用 Google 的「用戶端 ID」登入，**不使用用戶端密鑰**（不需要、也不可以放進 repo）。登入用的專案和每日同步用的 Service Account 專案分開。
+
+1. 用研究室帳號打開 Google Cloud Console，建立（或選擇）後台專用的專案
+2. 「API 和服務」→ 啟用 Google Sheets API 與 Google Drive API
+3. 「Google Auth Platform」→ 目標對象選「個人模式」（只有研究室帳號能登入，不用送審）
+4. 資料存取（範圍）：`.../auth/spreadsheets`、`.../auth/drive.file`（只看得到後台自己上傳的檔案，不要求整個雲端硬碟）
+5. 用戶端 → 建立用戶端 → 類型「網頁應用程式」→ 已授權的 JavaScript 來源加兩個：`http://localhost:5173`、`https://hsuwc-lab.github.io`（只填網域，不含路徑；不需要重新導向 URI）
+6. 把用戶端 ID（結尾是 `.apps.googleusercontent.com`）填進 `admin/src/config.js` 的 `CLIENT_ID`，commit。用戶端 ID 是公開資訊；畫面上若出現用戶端密鑰，不要複製到任何地方
+
+換專案或換帳號時，照上面重做一次並換掉 `CLIENT_ID`。第一次登入時 Google 會問兩個權限，兩個都要勾。
+
+### 研究室帳號的兩步驟驗證：換手步驟
+
+研究室帳號開了兩步驟驗證時，登入需要第二道驗證。換屆時當面進行，**密碼、備用碼都不寫進任何文件或聊天訊息**：
+
+1. 上一屆與新管理者一起，用研究室帳號登入 Google 帳戶 →「安全性」→「兩步驟驗證」
+2. 新增新管理者的驗證方式（手機或驗證器 App），試登入一次確認可用
+3. 移除上一屆的手機與驗證器
+4. 產生新的備用碼（舊的會失效），由新管理者自己保管
+5. 變更帳號密碼，並確認「第三方應用程式和服務」裡只有需要的應用程式
 
 ## 儲存空間
 

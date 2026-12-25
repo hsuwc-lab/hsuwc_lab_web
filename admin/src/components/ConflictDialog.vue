@@ -1,0 +1,43 @@
+<script setup>
+// 存檔時發現有人在你編輯的時候改了同一段：並排顯示兩邊，讓使用者選，不直接覆蓋
+import { onMounted, ref } from 'vue'
+
+defineProps({
+  conflicts: { type: Array, required: true },   // [{ field, mine, theirs }]
+})
+const emit = defineEmits(['mine', 'theirs'])
+
+const LANG = { value_zh: '中文', value_en: 'English' }
+const dialog = ref(null)
+onMounted(() => dialog.value?.showModal())
+</script>
+
+<template>
+  <dialog ref="dialog" class="conflict" aria-labelledby="conflict-title" @cancel.prevent>
+    <h2 id="conflict-title">有人在你編輯的時候改了這一段</h2>
+    <div v-for="item in conflicts" :key="item.field" class="pair">
+      <p class="lang">{{ LANG[item.field] ?? item.field }}</p>
+      <div class="cols">
+        <div><p class="who">你的內容</p><p class="text">{{ item.mine || '（空白）' }}</p></div>
+        <div><p class="who">對方的內容</p><p class="text">{{ item.theirs || '（空白）' }}</p></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" @click="emit('theirs')">用對方的</button>
+      <button type="button" class="btn main" @click="emit('mine')">用我的</button>
+    </div>
+  </dialog>
+</template>
+
+<style scoped>
+.conflict { width: min(720px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: 4px; background: var(--bg); color: var(--ink); }
+.conflict::backdrop { background: #0006; }
+h2 { font: 21px var(--disp); margin-bottom: 16px; }
+.pair { margin-bottom: 16px; }
+.lang { font-weight: 600; margin-bottom: 6px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.who { font-size: 13px; color: var(--mute); }
+.text { white-space: pre-line; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 4px; min-height: 3em; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+@media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
+</style>

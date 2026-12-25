@@ -1,0 +1,45 @@
+// 還沒存的內容（草稿）：存在瀏覽器的 localStorage，關掉分頁、登出、登入過期都還在，下次打開同一項可以找回
+// 只放使用者打的字，不放登入憑證。草稿連同打開時看到的內容（opened）一起存，找回來存檔時才偵測得到別人後來的修改
+// env 分開測試複本（test）與正式（live）：在本機測試打的字不會跑到正式網址
+// 瀏覽器不讓存時（無痕模式、空間滿了）一律當成沒有草稿，不能讓後台壞掉（tests/admin/drafts.test.js）
+
+export function createDrafts(storage, env) {
+  const prefix = `hwc-admin:${env}:`
+  return {
+    get(target) {
+      try {
+        const text = storage.getItem(prefix + target)
+        return text ? JSON.parse(text) : null
+      } catch {
+        return null
+      }
+    },
+    set(target, { opened, values }) {
+      try {
+        storage.setItem(prefix + target, JSON.stringify({ opened, values }))
+      } catch {
+        // 存不進去就算了：畫面上的內容還在，只是關掉後找不回來
+      }
+    },
+    remove(target) {
+      try {
+        storage.removeItem(prefix + target)
+      } catch {
+        // 同上
+      }
+    },
+    // 有草稿的項目（左邊選單標示「未儲存」）
+    keys() {
+      try {
+        const keys = []
+        for (let i = 0; i < storage.length; i++) {
+          const key = storage.key(i)
+          if (key?.startsWith(prefix)) keys.push(key.slice(prefix.length))
+        }
+        return keys
+      } catch {
+        return []
+      }
+    },
+  }
+}
