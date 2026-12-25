@@ -62,7 +62,7 @@ const photo = computed(() => getProfessor('photo', 'zh'))   // 照片檔名只�
         <p v-if="taglineParts.length" class="hero-tagline" data-edit="professor:基本資料|tagline">
           <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
         </p>
-        <p v-for="(item, index) in bio" :key="index" class="hero-bio">{{ item.text }}</p>
+        <p v-for="(item, index) in bio" :key="index" class="hero-bio" data-edit="professor:簡介">{{ item.text }}</p>
         <HeroTeam />
       </div>
     </div>

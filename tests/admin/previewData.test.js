@@ -78,3 +78,34 @@ test('教授基本資料空白時也填提示文字；少了那一列就補一�
   assert.equal(data.professor.find((r) => r.key === 'tagline').text_zh, '＋ 填寫標語')
   assert.deepEqual(data.professor.find((r) => r.key === 'roles'), { section: '基本資料', key: 'roles', order: null, period: '', text_zh: '＋ 填寫其他職稱', text_en: '' })
 })
+
+test('清單還沒存的內容取代整個區塊，order 照清單的順序；新的研究領域用暫時的 id', () => {
+  const records = {
+    settings: [],
+    professor: [
+      { section: '經歷', key: '', order: 1, period: '', text_zh: 'A', text_en: '' },
+      { section: '學歷', key: '', order: 1, period: '', text_zh: '博士', text_en: '' },
+    ],
+    research: [{ id: 'hci', order: 1, title_zh: '人機互動', title_en: '', desc_zh: '', desc_en: '', icon: 'users' }],
+  }
+  const lists = [
+    { tab: 'professor', section: '經歷', items: [{ key: 'k1', values: { period: '', text_zh: 'B', text_en: '' } }, { key: 'k2', values: { period: '', text_zh: 'A', text_en: '' } }] },
+    { tab: 'research', items: [{ key: 'k3', values: { id: '', title_zh: '新', title_en: '', desc_zh: '', desc_en: '', icon: 'book' } }, { key: 'k4', values: records.research[0] }] },
+  ]
+  const { data } = toPreviewData({ records, baseline: {}, edits: {}, placeholders: {}, lists })
+  assert.deepEqual(data.professor.filter((r) => r.section === '經歷').map((r) => [r.text_zh, r.order]), [['B', 1], ['A', 2]])
+  assert.equal(data.professor.filter((r) => r.section === '學歷').length, 1)
+  assert.deepEqual(data.research.map((r) => [r.id, r.order]), [['new-k3', 1], ['hci', 2]])
+})
+
+test('空的清單在中間畫面放一項提示', () => {
+  const records = { settings: [], professor: [], research: [] }
+  const { data, emptyTargets } = toPreviewData({
+    records, baseline: {}, edits: {}, placeholders: {},
+    listPlaceholders: { 'professor:學歷': '＋ 新增學歷', research: '＋ 新增研究領域' },
+  })
+  assert.deepEqual(emptyTargets, ['professor:學歷', 'research'])
+  assert.equal(data.professor[0].section, '學歷')
+  assert.equal(data.professor[0].text_zh, '＋ 新增學歷')
+  assert.equal(data.research[0].title_zh, '＋ 新增研究領域')
+})

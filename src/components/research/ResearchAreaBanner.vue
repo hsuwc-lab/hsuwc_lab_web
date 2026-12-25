@@ -117,7 +117,7 @@ const modeLabel = computed(() => {
     </div>
 
     <!-- 每一則疊在同一格（grid-area 相同），高度取最高的那則，換的時候版面不會跳 -->
-    <div class="slides">
+    <div class="slides" data-edit="research">
       <div
         v-for="(item, i) in slides"
         :key="item.area.id"

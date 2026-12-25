@@ -3,14 +3,15 @@
 // 後台自己的網址用 hash（#/undergrad、#/pending），重新整理後留在同一頁
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { auth, login, logout } from './google/auth.js'
-import { SHEET_IDS, loadAll, missingRowMessage, saveRecords, store } from './store.js'
+import { SHEET_IDS, loadAll, missingRowMessage, saveList, saveRecords, store, usedMessage } from './store.js'
 import { siteData } from '../../src/utils/siteData.js'
 import { FORMS, PAGES, fieldColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
 import { toPreviewData } from './lib/previewData.js'
 import { createDrafts } from './lib/drafts.js'
 import { normalize } from './lib/save.js'
 import { rowKey } from './lib/rows.js'
-import { checkFields } from './lib/check.js'
+import { checkFields, checkList } from './lib/check.js'
+import { listItems, newAreaId, rebase, sameList, usedBy } from './lib/list.js'
 import { loginMessageOf } from './lib/errors.js'
 import { pendingChanges } from './lib/pending.js'
 import LoginView from './components/LoginView.vue'
@@ -96,12 +97,25 @@ try { storage = window.localStorage } catch { storage = undefined }
 const drafts = createDrafts(storage, isTest ? 'test' : 'live')
 const unsaved = ref(knownDrafts(drafts.keys()))   // 左邊選單標示「未儲存」（草稿的 key 是表單 id）
 const edits = reactive({})                         // 中間畫面要顯示的、還沒存的內容：{ target: { 欄位: 試算表格式的值 } }
+const listEdits = reactive({})                     // 還沒存的清單：{ 清單的 target: { tab, section, items } }
+
+// ===== 清單 =====
+// 每一項加上畫面用的 key（v-for、紅框、焦點都靠它）；存進試算表時不用
+let itemCount = 0
+const withKeys = (items) => items.map((item) => ({ ...item, key: item.key ?? `i${++itemCount}` }))
+const listOf = (current) => listItems(store.records[current.tab], { tab: current.tab, section: current.section })
+const plainItems = (items) => items.map(({ origin, values }) => ({ origin, values }))
 
 // ===== 表單 =====
 const editing = ref('')   // 打開的表單 id
 const form = reactive({ opened: {}, values: {}, restored: false, errors: [], message: '', fieldErrors: {}, missing: {} })
 const editingForm = computed(() => formOf(editing.value))
-const dirty = computed(() => Boolean(editingForm.value) && editingForm.value.fields.some((field) => changedColumns(field, form.values, form.opened).length))
+const dirty = computed(() => {
+  const current = editingForm.value
+  if (!current) return false
+  if (current.kind === 'list') return !sameList(form.values, form.opened)
+  return current.fields.some((field) => changedColumns(field, form.values, form.opened).length)
+})
 const focusAt = ref(null)   // 要把游標放進哪一格：{ at: 'target.欄位', n }
 const conflict = ref(null)  // { conflicts, current }
 const toast = ref(null)
@@ -134,7 +148,9 @@ function openEdit(idOrTarget) {
   const byTarget = formOfTarget(idOrTarget)
   const next = byTarget?.form ?? formOf(idOrTarget)
   if (!next) return
-  const at = byTarget ? `${byTarget.field.target}.${fieldColumns(byTarget.field)[lang.value === 'en' && byTarget.field.languages === 2 ? 1 : 0]}` : null
+  // 欄位表單：游標放進被點到的那一格；清單表單（field 是 null）放進第一格
+  const field = byTarget?.field
+  const at = field ? `${field.target}.${fieldColumns(field)[lang.value === 'en' && field.languages === 2 ? 1 : 0]}` : null
   if (next.id === editing.value) {
     if (at) focusField(at)
     return
@@ -143,12 +159,23 @@ function openEdit(idOrTarget) {
 }
 
 function showForm(next, at) {
-  // 換到表單所在的頁面；「每一頁共用」不換頁
-  if (next.page !== 'shared' && route.value !== next.page) goPage(next.page)
+  // 換到表單所在的頁面；「每一頁共用」不換頁；研究領域在首頁也看得到（研究專長），在首頁打開時不換頁
+  const stay = next.page === 'shared' || (next.alsoOn ?? []).includes(route.value)
+  if (!stay && route.value !== next.page) goPage(next.page)
   if (next.path) sitePath.value = `/${lang.value}${next.path}`
   // 草稿連同當時看到的內容（opened）一起還原：存檔時才偵測得到別人在這之後的修改
   const draft = upgradeDraft(next, drafts.get(next.id))
   editing.value = next.id
+  if (next.kind === 'list') {
+    form.opened = draft?.opened ?? listOf(next)
+    form.values = withKeys(draft?.values ?? form.opened)
+    form.restored = Boolean(draft)
+    form.missing = {}
+    clearMessages()
+    remember()
+    focusField(null)
+    return
+  }
   const opened = openedOf(next)
   form.opened = draft?.opened ? { ...opened, ...draft.opened } : opened
   form.values = draft?.values ? { ...toFormValues(next, form.opened), ...draft.values } : toFormValues(next, form.opened)
@@ -180,8 +207,41 @@ function onInput(target, column, value) {
   remember()
 }
 
+// 清單：整份換掉（ListField 每次都給整份新的清單）
+function onUpdateList(items) {
+  form.values = items
+  form.errors = []
+  form.message = ''
+  if (Object.keys(form.fieldErrors).length) {
+    const now = checkList(editingForm.value.fields, items)
+    form.fieldErrors = Object.fromEntries(Object.keys(form.fieldErrors).filter((at) => now[at]).map((at) => [at, now[at]]))
+  }
+  remember()
+}
+
+// 編輯研究領域的某一項時，中間畫面開到 ?area=<id>，介紹停在那一則（只在研究成果頁）
+function onFocusItem(key) {
+  const current = editingForm.value
+  if (current?.tab !== 'research' || pageOfPath(sitePath.value) !== 'research') return
+  const item = form.values.find((it) => it.key === key)
+  if (!item) return
+  const path = `/${lang.value}/research?area=${encodeURIComponent(item.values.id || `new-${item.key}`)}`
+  if (sitePath.value !== path) sitePath.value = path
+}
+
 function remember() {
   const current = editingForm.value
+  if (current.kind === 'list') {
+    if (dirty.value) {
+      listEdits[current.target] = { tab: current.tab, section: current.section, items: form.values }
+      drafts.set(current.id, { opened: form.opened, values: form.values })
+    } else {
+      delete listEdits[current.target]
+      drafts.remove(current.id)
+    }
+    unsaved.value = knownDrafts(drafts.keys())
+    return
+  }
   for (const field of current.fields) {
     if (changedColumns(field, form.values, form.opened).length) {
       edits[field.target] = Object.fromEntries(fieldColumns(field).map((column) => [column, toCell(field, form.values[field.target]?.[column])]))
@@ -196,14 +256,16 @@ function remember() {
 
 function discard() {
   clearMessages()
-  form.values = toFormValues(editingForm.value, form.opened)
+  const current = editingForm.value
+  form.values = current.kind === 'list' ? withKeys(form.opened) : toFormValues(current, form.opened)
   form.restored = false
   remember()
 }
 function dropDraft() {
   clearMessages()
-  form.opened = openedOf(editingForm.value)
-  form.values = toFormValues(editingForm.value, form.opened)
+  const current = editingForm.value
+  form.opened = current.kind === 'list' ? listOf(current) : openedOf(current)
+  form.values = current.kind === 'list' ? withKeys(form.opened) : toFormValues(current, form.opened)
   form.restored = false
   remember()
 }
@@ -230,6 +292,7 @@ function itemsOf(current) {
 async function save() {
   const current = editingForm.value
   clearMessages()
+  if (current.kind === 'list') return saveListForm(current)
   // 1. 必填、網址、Email：有問題的格子變紅框，游標放進第一格；是另一種語言時自動切過去
   const fieldErrors = checkFields(current.fields, form.values)
   const first = Object.keys(fieldErrors)[0]
@@ -270,6 +333,55 @@ async function save() {
   return false
 }
 
+// 存清單：檢查每一項 → 新的研究領域產生正式 id → 整份寫入
+async function saveListForm(current) {
+  const fieldErrors = checkList(current.fields, form.values)
+  const first = Object.keys(fieldErrors)[0]
+  if (first) {
+    form.fieldErrors = fieldErrors
+    const column = first.slice(first.indexOf('.') + 1)
+    if (column.endsWith('_en') !== (lang.value === 'en')) setLang(column.endsWith('_en') ? 'en' : 'zh')
+    focusField(first)
+    return false
+  }
+  // 新的研究領域：id 由英文名稱產生，避開打開時已有的 id（同樣的內容再存一次會得到同樣的 id，不會重複新增）
+  let items = plainItems(form.values)
+  if (current.tab === 'research') {
+    const used = form.opened.map((item) => item.values.id)
+    items = items.map((item) => {
+      if (item.origin !== null && item.origin !== undefined) return item
+      const id = newAreaId(item.values.title_en, used)
+      used.push(id)
+      return { ...item, values: { ...item.values, id } }
+    })
+  }
+  const result = await saveList({ tab: current.tab, section: current.section, opened: form.opened, items })
+  if (editing.value !== current.id) return result.status === 'saved'
+  if (result.status === 'saved') {
+    form.opened = listOf(current)
+    form.values = withKeys(form.opened)
+    form.restored = false
+    remember()
+    toast.value = { text: '已存進試算表，明天凌晨 3 點更新後會出現在網站上' }
+    return true
+  }
+  if (result.status === 'conflict') conflict.value = { list: true, current: result.current }
+  else if (result.status === 'invalid') form.errors = result.errors
+  else form.message = result.message
+  return false
+}
+
+// 清單裡不能刪的項目：還有計畫或著作使用的研究領域（剛新增、還沒存的不算）
+const locked = computed(() => {
+  const current = editingForm.value
+  if (current?.tab !== 'research' || !Array.isArray(form.values)) return {}
+  return Object.fromEntries(form.values.flatMap((item) => {
+    if (item.origin === null || item.origin === undefined) return []
+    const uses = usedBy(item.values.id, store.records)
+    return uses.length ? [[item.key, usedMessage(item.values.title_zh || item.values.id, uses).replace(/^「[^」]*」/, '')]] : []
+  }))
+})
+
 // 對方改的是別格、我沒動的：直接用對方的內容（只有同一格兩邊都改了才需要選）
 function mergeTheirs(current) {
   for (const field of editingForm.value.fields) {
@@ -284,15 +396,29 @@ function mergeTheirs(current) {
 }
 // 用我的：以剛才看到的對方內容當作新的「打開時的內容」再存一次；對方又改了，會再問一次
 function useMine() {
-  const { current } = conflict.value
+  const { current, list } = conflict.value
   conflict.value = null
+  // 清單：以對方現在的清單為新的 opened，把我的整份寫進去
+  if (list) {
+    form.values = rebase(form.values, current, editingForm.value.tab)
+    form.opened = current
+    remember()
+    save()
+    return
+  }
   mergeTheirs(current)
   remember()
   save()
 }
 function useTheirs() {
-  const { current, conflicts } = conflict.value
+  const { current, conflicts, list } = conflict.value
   conflict.value = null
+  if (list) {
+    form.opened = current
+    form.values = withKeys(current)
+    remember()
+    return
+  }
   // 先記下對方的內容，mergeTheirs 會把 opened 換成對方的
   for (const { tab, key, field: column, theirs } of conflicts) {
     const target = `${tab}:${key}`
@@ -305,17 +431,21 @@ function useTheirs() {
 
 // 中間畫面：空白時前台不顯示的格子，用提示文字當作入口
 const placeholders = Object.fromEntries(FORMS.flatMap((item) => item.fields ?? []).filter((field) => field.placeholder).map((field) => [field.target, field.placeholder]))
-const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders }))
+const listPlaceholders = Object.fromEntries(FORMS.filter((item) => item.kind === 'list').map((item) => [item.target, item.placeholder]))
+const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders, lists: Object.values(listEdits), listPlaceholders }))
 // 中間畫面標出正在編輯的地方，並捲到那裡（被點到的那一格，或表單的第一格）
 const previewFocus = computed(() => {
   const current = editingForm.value
   if (!current) return { targets: [], scrollTo: '' }
+  if (current.kind === 'list') return { targets: [current.target], scrollTo: current.target, n: focusAt.value?.n ?? 0 }
   return { targets: current.fields.map((field) => field.target), scrollTo: focusAt.value?.at?.split('.')[0] ?? current.fields[0].target, n: focusAt.value?.n ?? 0 }
 })
 
 // 左邊選單標「還沒填」：表單裡每一格都空白
-const emptyForms = computed(() => FORMS.filter((item) => item.kind === 'fields' && item.fields.every((field) =>
-  fieldColumns(field).every((column) => !String(rowOf(field.target)?.[column] ?? '').trim()))).map((item) => item.id))
+const emptyForms = computed(() => FORMS.filter((item) => {
+  if (item.kind === 'list') return !listOf(item).length
+  return item.fields.every((field) => fieldColumns(field).every((column) => !String(rowOf(field.target)?.[column] ?? '').trim()))
+}).map((item) => item.id))
 
 // 等待上線：試算表現在的內容和上次同步的內容比對（上方列的筆數與等待上線頁）
 const pending = computed(() => (store.status === 'ready' ? pendingChanges(store.records, siteData) : []))
@@ -391,7 +521,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           :field-errors="form.fieldErrors"
           :missing="form.missing"
           :focus="focusAt"
+          :locked="locked"
           @input="onInput"
+          @update-list="onUpdateList"
+          @focus-item="onFocusItem"
           @lang="setLang"
           @discard="discard"
           @drop-draft="dropDraft"
@@ -408,7 +541,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         @discard="leaveDiscard"
         @save="leaveSave"
       />
-      <ConflictDialog v-if="conflict" :conflicts="conflict.conflicts" :multi="editingForm?.fields.length > 1" @mine="useMine" @theirs="useTheirs" />
+      <ConflictDialog v-if="conflict" :conflicts="conflict.conflicts ?? []" :multi="editingForm?.fields.length > 1" :list="conflict.list ? { form: editingForm, mine: form.values, theirs: conflict.current } : null" @mine="useMine" @theirs="useTheirs" />
 
       <div v-if="auth.status === 'expired'" class="expired">
         <div class="expired-box" role="alertdialog" aria-labelledby="expired-title">

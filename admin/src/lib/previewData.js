@@ -20,7 +20,9 @@ function emptyRow(tab, key) {
   return { key, value_zh: '', value_en: '' }
 }
 
-export function toPreviewData({ records, baseline, edits, placeholders }) {
+// lists：還沒存的清單 [{ tab, section?, items: [{ key, values }] }]，整份取代那個區塊
+// listPlaceholders：{ 'professor:學歷': 提示文字 }，清單是空的時放一項提示，否則前台整塊不顯示、找不到入口
+export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {} }) {
   const data = {}
   for (const [tab, { keep }] of Object.entries(TABS)) {
     let list = (records[tab] ?? baseline[tab] ?? []).map((record) => {
@@ -29,6 +31,18 @@ export function toPreviewData({ records, baseline, edits, placeholders }) {
     })
     if (keep) list = list.filter(keep)
     data[tab] = list
+  }
+
+  // 還沒存的清單：order 照清單的順序重新編號；新的研究領域還沒有 id，先用暫時的（編輯時中間畫面要開 ?area=）
+  for (const { tab, section, items } of lists) {
+    const others = data[tab].filter((record) => section !== undefined && record.section !== section)
+    const list = items.map((item, index) => ({
+      ...(section === undefined ? {} : { section, key: '' }),
+      ...item.values,
+      ...(tab === 'research' ? { id: item.values.id || `new-${item.key}` } : {}),
+      order: index + 1,
+    }))
+    data[tab] = [...others, ...list]
   }
 
   // 專欄：JSON 沒有 Google 文件連結，改放同步轉出來的內文；新文章還沒同步過，內文是空的
@@ -58,6 +72,16 @@ export function toPreviewData({ records, baseline, edits, placeholders }) {
     const filled = { ...emptyRow(tab, key), ...record, [`${prefix}_zh`]: text }
     if (index === -1) data[tab].push(filled)
     else data[tab][index] = filled
+    emptyTargets.push(target)
+  }
+  // 空的清單：放一項提示（教授的區塊放在 text_zh、研究領域放在名稱）
+  for (const [target, text] of Object.entries(listPlaceholders)) {
+    const [tab, section] = target.includes(':') ? splitKey(target) : [target, undefined]
+    const has = data[tab].some((record) => section === undefined || (record.section === section && (String(record.text_zh ?? '').trim() || String(record.text_en ?? '').trim())))
+    if (has) continue
+    data[tab].push(tab === 'research'
+      ? { id: 'new', order: 1, title_zh: text, title_en: '', desc_zh: '', desc_en: '', icon: '' }
+      : { section, key: '', order: 1, period: '', text_zh: text, text_en: '' })
     emptyTargets.push(target)
   }
   return { data, emptyTargets }

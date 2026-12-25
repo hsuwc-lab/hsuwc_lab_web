@@ -91,7 +91,7 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
       <div v-if="hasMain || hasSide" class="profile-grid" :class="{ 'is-single': !hasMain || !hasSide }">
         <!-- 左欄：主要內容 -->
         <div v-if="hasMain" class="profile-main">
-          <section v-for="timeline in timelines" :key="timeline.id" class="block">
+          <section v-for="timeline in timelines" :key="timeline.id" class="block" :data-edit="`professor:${timeline.id}`">
             <h3 class="block-heading">{{ t(timeline.label) }}</h3>
             <dl class="timeline" :class="{ 'no-period': !timeline.hasPeriod }">
               <div v-for="(item, index) in timeline.items" :key="index" class="timeline-row">
@@ -101,7 +101,7 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
             </dl>
           </section>
 
-          <section v-if="expertise.length" class="block">
+          <section v-if="expertise.length" class="block" data-edit="research">
             <h3 class="block-heading">{{ t('professor.expertise') }}</h3>
             <ul class="expertise">
               <li v-for="item in expertise" :key="item.id">
@@ -112,7 +112,7 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
             </ul>
           </section>
 
-          <section v-for="list in lists" :key="list.id" class="block">
+          <section v-for="list in lists" :key="list.id" class="block" :data-edit="`professor:${list.id}`">
             <h3 class="block-heading">{{ t(list.label) }}</h3>
             <ul class="plain-list">
               <li v-for="(item, index) in list.items" :key="index">{{ item.text }}</li>
@@ -125,18 +125,18 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
           <section v-if="hasContact" class="contact">
             <h3 class="block-heading">{{ t('professor.contact') }}</h3>
             <dl class="contact-list">
-              <div v-for="(row, index) in contactRows" :key="`c${index}`" class="contact-row">
+              <div v-for="(row, index) in contactRows" :key="`c${index}`" class="contact-row" data-edit="professor:聯絡資訊">
                 <dt v-if="row.label">{{ row.label }}</dt>
                 <dd>
                   <span class="contact-value">{{ row.value }}</span>
                   <CopyButton v-if="row.isEmail" :text="row.value" class="contact-copy" />
                 </dd>
               </div>
-              <div v-if="officeHours.length" class="contact-row">
+              <div v-if="officeHours.length" class="contact-row" data-edit="professor:Office Hours">
                 <dt>{{ t('professor.officeHours') }}</dt>
                 <dd v-for="(item, index) in officeHours" :key="`o${index}`">{{ item.text }}</dd>
               </div>
-              <div v-if="address" class="contact-row">
+              <div v-if="address" class="contact-row" data-edit="settings:address">
                 <dt>{{ t('professor.address') }}</dt>
                 <dd>
                   <span class="contact-value">{{ address }}</span>

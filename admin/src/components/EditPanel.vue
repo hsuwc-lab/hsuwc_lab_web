@@ -5,11 +5,12 @@ import { computed, nextTick, watch } from 'vue'
 import { fieldColumns } from '../forms.js'
 import TextField from './fields/TextField.vue'
 import RichTextField from './fields/RichTextField.vue'
+import ListField from './fields/ListField.vue'
 
 const props = defineProps({
   form: { type: Object, required: true },        // forms.js 的一個表單
   lang: { type: String, required: true },        // 目前編輯的語言，和上方列連動
-  values: { type: Object, required: true },      // { target: { 欄位: 值 } }
+  values: { type: [Object, Array], required: true },   // 欄位表單：{ target: { 欄位: 值 } }；清單：[{ key, origin, values }]
   dirty: { type: Boolean, default: false },      // 和打開時不同 = 有還沒儲存的變更
   restored: { type: Boolean, default: false },   // 這次打開時找回了草稿
   saving: { type: Boolean, default: false },
@@ -18,8 +19,9 @@ const props = defineProps({
   fieldErrors: { type: Object, default: () => ({}) },   // 儲存前檢查：{ 'target.欄位': 訊息 }
   missing: { type: Object, default: () => ({}) },       // 試算表少了的列：{ target: 說明 }
   focus: { type: Object, default: null },        // { at: 'target.欄位', n } 要把游標放進哪一格（n 變了就再放一次）
+  locked: { type: Object, default: () => ({}) },  // 清單裡不能刪的項目：{ 項目的 key: 原因 }
 })
-const emit = defineEmits(['input', 'lang', 'discard', 'drop-draft', 'save', 'close'])
+const emit = defineEmits(['input', 'update-list', 'focus-item', 'lang', 'discard', 'drop-draft', 'save', 'close'])
 
 const bilingual = computed(() => props.form.fields.some((field) => field.languages === 2))
 const blank = (value) => !String(value ?? '').trim()
@@ -71,7 +73,17 @@ watch(() => props.focus, async (focus) => {
         <button type="button" role="tab" :aria-selected="lang === 'en'" :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
       </div>
 
-      <template v-for="field in form.fields" :key="field.target">
+      <ListField
+        v-if="form.kind === 'list'"
+        :form="form"
+        :lang="lang"
+        :items="values"
+        :errors="fieldErrors"
+        :locked="locked"
+        @update="emit('update-list', $event)"
+        @focus-item="emit('focus-item', $event)"
+      />
+      <template v-for="field in form.kind === 'list' ? [] : form.fields" :key="field.target">
         <component
           :is="field.input === 'rich' ? RichTextField : TextField"
           :field="field"

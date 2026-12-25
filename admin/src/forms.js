@@ -1,6 +1,8 @@
 // 後台可以改的內容：一個「表單」對應右側打開的一個編輯面板
 // 欄位表單（kind: 'fields'）：一個表單可以有好幾格，可以跨 settings 與 professor（同一份試算表，一次寫入）
+// 清單表單（kind: 'list'）：教授完整介紹的一個區塊、研究領域，可以新增、刪除、排序，整份一次存（lib/list.js）
 // 每一格的 target 是「分頁:列的 key」，和前台元件的 data-edit 屬性相同：點到哪一格就打開它所屬的表單
+// 清單表單只有一個 target（'professor:經歷'、'research'），點到那一區就打開整份清單
 // 介面上的名稱一律用中文，不出現試算表的欄位名稱或 key（tests/admin/forms.test.js）
 import zh from '../../src/locales/zh.json' with { type: 'json' }
 
@@ -23,6 +25,24 @@ const intro = (key, page, label) => ({
   fields: [{ target: S(key), label, input: 'long', languages: 2, hint: INTRO_HINT, placeholder: INTRO_PLACEHOLDER }],
 })
 
+// 清單每一項的欄位：key 是欄位名稱的開頭（languages 2 → text_zh、text_en；1 → 就是 key 本身）
+const ITEM_TEXT = { key: 'text', label: '內容', input: 'long', languages: 2, required: true }
+const ITEM_PERIOD = { key: 'period', label: '期間', input: 'text', languages: 1, hint: '選填，例如 2015–2020' }
+const section = (name, id, label, more = {}) => ({
+  id, page: 'home', label, kind: 'list', tab: 'professor', section: name, target: `professor:${name}`,
+  placeholder: `＋ 新增${label}`, fields: [ITEM_TEXT], ...more,
+})
+
+// 研究領域的圖示：代碼和前台 ResearchIcon.vue、試算表「選項」分頁相同，畫面上只顯示中文名稱
+export const ICONS = [
+  { id: 'users', label: '人' },
+  { id: 'chip', label: '晶片' },
+  { id: 'heart', label: '醫療' },
+  { id: 'chart', label: '圖表' },
+  { id: 'book', label: '書本' },
+  { id: 'cart', label: '購物車' },
+]
+
 export const FORMS = [
   // ===== 首頁 =====
   {
@@ -34,6 +54,15 @@ export const FORMS = [
       { target: P('tagline'), label: '標語', input: 'long', languages: 2, hint: '一句話；放不下時只在逗號後面換行。空白時不顯示', placeholder: '＋ 填寫標語' },
     ],
   },
+  section('簡介', 'home-bio', '簡介', { note: '首頁標語下方的介紹，可以分好幾段。首頁要放進一個畫面，請保持簡短（中文約 70 字）' }),
+  section('學歷', 'home-education', '學歷', { fields: [ITEM_PERIOD, ITEM_TEXT] }),
+  section('經歷', 'home-experience', '經歷', { fields: [ITEM_PERIOD, ITEM_TEXT] }),
+  section('開設課程', 'home-courses', '開設課程'),
+  section('學術服務', 'home-service', '學術服務'),
+  section('Office Hours', 'home-hours', 'Office Hours'),
+  section('聯絡資訊', 'home-contact', '聯絡資訊', {
+    fields: [{ ...ITEM_TEXT, hint: '寫成「名稱：內容」，例如「電話：03-1234567」。Email 也要修改時，頁尾的 Email 請到「網站名稱與頁尾」改' }],
+  }),
   {
     id: 'home-links', page: 'home', label: '學術連結', kind: 'fields',
     fields: [
@@ -55,6 +84,16 @@ export const FORMS = [
 
   // ===== 研究成果 =====
   intro('collab_intro', 'research', '研究成果頁說明'),
+  {
+    id: 'research-areas', page: 'research', alsoOn: ['home'], label: '研究領域', kind: 'list', tab: 'research', target: 'research',
+    placeholder: '＋ 新增研究領域',
+    note: '首頁的研究專長和研究成果頁的研究領域是同一份',
+    fields: [
+      { key: 'title', label: '名稱', input: 'text', languages: 2, required: true },
+      { key: 'desc', label: '一句介紹', input: 'long', languages: 2 },
+      { key: 'icon', label: '圖示', input: 'icon', languages: 1, required: true },
+    ],
+  },
   {
     id: 'research-open', page: 'research', path: '/research?fields=none', label: '「我的領域不在這裡」的說明', kind: 'fields',
     fields: [
@@ -122,12 +161,22 @@ export function formOf(id) {
 }
 
 // 前台點到的 data-edit → { form, field }；不認得的回傳 null
+// 清單表單的 field 是 null（打開整份清單）
 export function formOfTarget(target) {
   for (const form of FORMS) {
-    const field = form.fields?.find((item) => item.target === target)
+    if (form.kind === 'list') {
+      if (form.target === target) return { form, field: null }
+      continue
+    }
+    const field = form.fields.find((item) => item.target === target)
     if (field) return { form, field }
   }
   return null
+}
+
+// 清單每一項的一個欄位要寫哪幾欄
+export function itemColumns(field) {
+  return field.languages === 1 ? [field.key] : [`${field.key}_zh`, `${field.key}_en`]
 }
 
 // 草稿的 key 是表單 id；之前的版本留下、現在不認得的不算「未儲存」
@@ -163,6 +212,7 @@ export function toCell(field, value) {
 
 // 階段 3 的草稿只有一格：{ opened: { value_zh, value_en }, values: {…} }；換成 { opened: { target: {…} }, values: {…} }
 export function upgradeDraft(form, draft) {
+  if (form.kind !== 'fields') return draft
   const target = form.fields[0].target
   if (!draft?.values || target in draft.values || !('value_zh' in draft.values || 'value_en' in draft.values)) return draft
   return { opened: { [target]: draft.opened }, values: { [target]: draft.values } }

@@ -1,7 +1,7 @@
 // 儲存前的檢查：必填、網址、Email：npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkFields } from '../../admin/src/lib/check.js'
+import { checkFields, checkList } from '../../admin/src/lib/check.js'
 
 const name = { target: 'professor:基本資料|name', label: '姓名', input: 'text', languages: 2, required: true }
 const orcid = { target: 'professor:基本資料|orcid_url', label: 'ORCID', input: 'url', languages: 1 }
@@ -43,4 +43,16 @@ test('Email 沒有 @', () => {
   assert.deepEqual(checkFields(fields, values({ 'settings:email': { value_zh: 'lab.ncu.edu.tw' } })), {
     'settings:email.value_zh': 'Email 格式不對',
   })
+})
+
+test('清單：每一項的必填、沒選圖示', () => {
+  const fields = [
+    { key: 'title', label: '名稱', input: 'text', languages: 2, required: true },
+    { key: 'icon', label: '圖示', input: 'icon', languages: 1, required: true },
+  ]
+  const items = [
+    { key: 'a', values: { title_zh: '人機互動', title_en: '', icon: 'users' } },
+    { key: 'b', values: { title_zh: '', title_en: 'New', icon: '' } },
+  ]
+  assert.deepEqual(checkList(fields, items), { 'b.title_zh': '必填', 'b.icon': '請選一個圖示' })
 })

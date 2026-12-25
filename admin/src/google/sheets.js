@@ -50,10 +50,14 @@ export async function readTabs(spreadsheetId, tabs) {
   return result
 }
 
-// 每個分頁的 sheetId（updateCells 要用數字 id，不是分頁名稱）：{ 分頁名稱: sheetId }
+// 每個分頁的 sheetId（updateCells 要用數字 id，不是分頁名稱）與總列數（新增的列超過時要先加列）
+// { 分頁名稱: { sheetId, rowCount } }
 export async function readSheetIds(spreadsheetId) {
-  const data = await request(`${API}/${spreadsheetId}?fields=sheets.properties(sheetId,title)`)
-  return Object.fromEntries(data.sheets.map(({ properties }) => [properties.title, properties.sheetId]))
+  const data = await request(`${API}/${spreadsheetId}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`)
+  return Object.fromEntries(data.sheets.map(({ properties }) => [
+    properties.title,
+    { sheetId: properties.sheetId, rowCount: properties.gridProperties?.rowCount ?? 0 },
+  ]))
 }
 
 export async function applyRequests(spreadsheetId, requests) {

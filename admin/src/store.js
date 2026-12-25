@@ -9,6 +9,7 @@ import { sheetsFor } from './config.js'
 import { readTabs, readSheetIds, applyRequests } from './google/sheets.js'
 import { findRow, cellRequests } from './lib/rows.js'
 import { planSave, newErrors, normalize } from './lib/save.js'
+import { planList, applyPlan, planRequests, listItems, sameList, usedBy } from './lib/list.js'
 import { GoogleError } from './lib/errors.js'
 
 export const SHEET_IDS = sheetsFor(location.hostname)
@@ -70,9 +71,9 @@ async function sheetIdOf(spreadsheetId, tab) {
   if (!(tab in (sheetIdCache[spreadsheetId] ?? {}))) {
     sheetIdCache[spreadsheetId] = await readSheetIds(spreadsheetId)
   }
-  const id = sheetIdCache[spreadsheetId][tab]
-  if (id === undefined) throw new Error(`試算表找不到分頁 ${tab}`)
-  return id
+  const info = sheetIdCache[spreadsheetId][tab]
+  if (info === undefined) throw new Error(`試算表找不到分頁 ${tab}`)
+  return info.sheetId
 }
 
 // 把要寫的值放進那一列（給檢查用，不是寫入）：值的型態和試算表讀回來的相近，同一套轉換就能用
@@ -176,4 +177,74 @@ export async function saveRecords({ items, force = false }) {
 // 試算表少了某一列：說明用畫面上的名稱，括號裡附上試算表裡要補的位置（補的人是在試算表裡找）
 export function missingRowMessage({ tab, key, label }) {
   return `試算表少了「${label}」這一列，請先補上（${tab} 分頁，${tab === 'professor' ? `section「${key.split('|')[0]}」、key「${key.split('|')[1]}」` : `key「${key}」`}）`
+}
+
+// 存一份清單（教授的一個區塊、研究領域）：整份比對、整份寫入，一次 batchUpdate
+// opened：打開時的整份清單；items：要存的整份清單 [{ origin, values }]（新的研究領域要先有正式 id）
+// 回傳 { status: 'saved' } | { status: 'conflict', current } | { status: 'invalid', errors } | { status: 'failed', kind, message }
+export async function saveList({ tab, section, opened, items }) {
+  if (store.saving) return { status: 'failed', kind: 'busy', message: '正在存檔，請稍候' }
+  store.saving = true
+  try {
+    const spreadsheetId = spreadsheetOf(tab)
+    const fields = TABS[tab].fields
+    const clean = items.map((item) => ({ origin: item.origin, values: cleanValues(tab, item.values) }))
+
+    // 1. 重新讀這個分頁，和打開時的整份清單比對
+    const rows = (await readTabs(spreadsheetId, [tab]))[tab]
+    const missing = Object.keys(clean[0]?.values ?? {}).filter((field) => !(rows[0] ?? []).includes(field))
+    if (missing.length) return { status: 'failed', kind: 'other', message: `試算表找不到欄位 ${missing.join('、')}，請先在試算表補上標題` }
+    const plan = planList({ rows, tab, section, opened, items: clean })
+    const refresh = (from) => { store.records = { ...store.records, [tab]: toRecords(from, fields) } }
+    if (plan.status === 'conflict') return { status: 'conflict', current: plan.current }
+    if (plan.status === 'same') {
+      refresh(rows)
+      return { status: 'saved' }
+    }
+
+    // 2. 刪掉的研究領域還有計畫或著作在用：擋下並列出是哪幾筆
+    const errors = tab === 'research' ? stillUsed(opened, clean) : []
+    // 3. 用改過的整份資料跑同步的檢查，只擋這次新造成的錯誤
+    const changedRows = applyPlan(rows, plan)
+    const before = { ...store.records, [tab]: toRecords(rows, fields) }
+    const after = { ...store.records, [tab]: toRecords(changedRows, fields) }
+    errors.push(...newErrors(checkAll({ [tab]: rows }, before), checkAll({ [tab]: changedRows }, after)))
+    if (errors.length) return { status: 'invalid', errors }
+
+    // 4. 一次寫入（總列數每次重新讀：別人可能剛加過列）
+    sheetIdCache[spreadsheetId] = await readSheetIds(spreadsheetId)
+    const info = sheetIdCache[spreadsheetId][tab]
+    if (!info) throw new Error(`試算表找不到分頁 ${tab}`)
+    await applyRequests(spreadsheetId, planRequests({ sheetId: info.sheetId, rowCount: info.rowCount, headers: rows[0], plan, fields }))
+
+    // 5. 再讀一次確認
+    const savedRows = (await readTabs(spreadsheetId, [tab]))[tab]
+    refresh(savedRows)
+    if (!sameList(listItems(store.records[tab], { tab, section }), clean)) {
+      return { status: 'failed', kind: 'other', message: '存檔後讀回來的內容不一致，請再按一次儲存' }
+    }
+    store.sheetErrors = [...store.sheetErrors.filter((e) => e.includes('試算表找不到欄位')), ...validate(store.records).errors]
+    return { status: 'saved' }
+  } catch (error) {
+    return failed(error)
+  } finally {
+    store.saving = false
+  }
+}
+
+// 這次要刪掉、但還有計畫或著作使用的研究領域
+function stillUsed(opened, items) {
+  const keep = new Set(items.map((item) => item.values.id))
+  return opened.filter((item) => !keep.has(item.values.id)).flatMap((item) => {
+    const uses = usedBy(item.values.id, store.records)
+    return uses.length ? [`${usedMessage(item.values.title_zh || item.values.id, uses)}`] : []
+  })
+}
+
+// 「有 3 項計畫、12 篇著作使用這個領域，不能刪除」
+export function usedMessage(name, uses) {
+  const projects = uses.filter((use) => use.tab === 'projects').length
+  const pubs = uses.filter((use) => use.tab === 'publications').length
+  const parts = [projects && `${projects} 項計畫`, pubs && `${pubs} 篇著作`].filter(Boolean).join('、')
+  return `「${name}」有 ${parts}使用這個領域，不能刪除`
 }

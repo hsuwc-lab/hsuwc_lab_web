@@ -1,18 +1,32 @@
 // 後台的表單設定：每一格屬於哪個表單、草稿接不接得上、職稱的「一行一個」轉換：npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FORMS, formOf, formOfTarget, knownDrafts, upgradeDraft, toForm, toCell, fieldColumns } from '../../admin/src/forms.js'
+import { FORMS, formOf, formOfTarget, knownDrafts, upgradeDraft, toForm, toCell, fieldColumns, itemColumns } from '../../admin/src/forms.js'
 
 const fieldForms = FORMS.filter((form) => form.kind === 'fields')
 
-test('每個 target 只屬於一個表單', () => {
+test('每個 target 只屬於一個表單（欄位表單的每一格、清單表單本身）', () => {
   const seen = new Map()
-  for (const form of fieldForms) {
-    for (const field of form.fields) {
-      assert.ok(!seen.has(field.target), `${field.target} 同時在 ${seen.get(field.target)} 與 ${form.id}`)
-      seen.set(field.target, form.id)
+  const targets = (form) => (form.kind === 'list' ? [form.target] : form.fields.map((field) => field.target))
+  for (const form of FORMS) {
+    for (const target of targets(form)) {
+      assert.ok(!seen.has(target), `${target} 同時在 ${seen.get(target)} 與 ${form.id}`)
+      seen.set(target, form.id)
     }
   }
+})
+
+test('清單表單：前台點到區塊打開整個清單', () => {
+  const found = formOfTarget('professor:經歷')
+  assert.equal(found.form.kind, 'list')
+  assert.equal(found.form.section, '經歷')
+  assert.equal(found.field, null)
+  assert.equal(formOfTarget('research').form.tab, 'research')
+})
+
+test('清單每一項的欄位：雙語寫 _zh／_en，期間只有一欄', () => {
+  const form = formOfTarget('professor:學歷').form
+  assert.deepEqual(form.fields.map(itemColumns), [['period'], ['text_zh', 'text_en']])
 })
 
 test('表單 id 不重複', () => {
