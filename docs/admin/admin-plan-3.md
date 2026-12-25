@@ -208,7 +208,7 @@ test('只擋這次存檔新造成的錯誤', () => {
 - [ ] **Step 3:** `preview/main.js`：載入前台的樣式、字體、i18n、`App.vue`，router 用 `createSiteRouter(createMemoryHistory())`。收到第一份 `data` 才掛載。兩邊收訊息都要檢查 `event.origin === location.origin` 與 `source`；資料先轉成純物件再送（`postMessage` 不能送 Proxy）
 - [ ] **Step 4:** iframe 內的點擊：點到 `[data-edit]` 就送 `edit`，不換頁；站外連結不開啟；站內連結照常換頁並送 `moved`，外層選單跟著換。`preview.css` 給 `[data-edit]` 虛線框與「編輯」標籤，正在編輯的加實線框；`emptyTargets` 的文字用較淡的顏色。也要能用鍵盤選到（`tabindex`、Enter）
 - [ ] **Step 5:** 版面照架構書與預覽：上方列（HWC Lab 後台、中文｜EN、等待上線筆數、登出）、左邊選單（六頁，目前頁面下方列出 `PAGE_TEXTS` 的項目，點了開表單並捲到該處）、中間畫面。後台網址用 hash（`#/undergrad`、`#/pending`），重新整理後留在同一頁
-- [ ] **Step 6:** 中間寬度不到 1160px 時，iframe 用 1200px 寬再等比縮小，讓前台保持電腦版；視窗 720px 以下不縮小，直接顯示手機版。視窗 1100px 以下選單移到上方
+- [ ] **Step 6:** 中間寬度不到 1280px 時，iframe 用 1280px 寬再等比縮小，讓前台保持電腦版（前台導覽列 1259px 以下會收合）；視窗 720px 以下不縮小，直接顯示手機版。視窗 1100px 以下選單移到上方
 - [ ] **Step 7:** 中間畫面上方固定一行：「目前可以修改各頁標題下方的說明。其他內容請先在試算表修改」，附兩份試算表的連結；`sheetErrors` 有內容時改成警告：「試算表有錯誤，今晚的更新會失敗」並列出錯誤
 - [ ] **Step 8:** `npm test`、`npm run build`；六頁中英文都看過，樣子和前台相同。Commit：`feat: 後台版面與前台預覽`
 

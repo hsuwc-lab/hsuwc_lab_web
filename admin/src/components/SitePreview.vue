@@ -52,20 +52,22 @@ watch(() => props.data, sendData)
 watch(() => props.path, sendPath)
 watch(() => props.focus, (target) => send({ type: 'focus', target }))
 
-// 中間寬度不到 1160px 時，iframe 用 1200px 寬再等比縮小，前台維持電腦版；視窗 720px 以下不縮小，直接顯示手機版
+// 中間寬度不到 1280px 時，iframe 用 1280px 寬再等比縮小，前台維持電腦版（前台導覽列 1259px 以下會收合成選單按鈕）；
+// 視窗 720px 以下不縮小，直接顯示手機版
+const FRAME_WIDTH = 1280
 const scale = ref(1)
 const frameStyle = ref({})
 function fit() {
   const el = box.value
   if (!el) return
   const { width, height } = el.getBoundingClientRect()
-  if (window.innerWidth <= 720 || width >= 1160) {
+  if (window.innerWidth <= 720 || width >= FRAME_WIDTH) {
     scale.value = 1
     frameStyle.value = { width: '100%', height: '100%' }
     return
   }
-  scale.value = width / 1200
-  frameStyle.value = { width: '1200px', height: `${height / scale.value}px`, transform: `scale(${scale.value})` }
+  scale.value = width / FRAME_WIDTH
+  frameStyle.value = { width: `${FRAME_WIDTH}px`, height: `${height / scale.value}px`, transform: `scale(${scale.value})` }
 }
 let observer
 onMounted(() => {

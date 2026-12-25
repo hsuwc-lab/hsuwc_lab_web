@@ -22,7 +22,7 @@ const memberGroups = computed(() => getMemberGroups())
 const alumniGroups = computed(() => getAlumniGroups())
 
 //有學位論文的屆別：只有這些屆的標題旁才顯示「學位論文 →」（規則和論文頁共用）
-const thesisClasses = new Set(getThesisGroups().map((group) => group.key))
+const thesisClasses = computed(() => new Set(getThesisGroups().map((group) => group.key)))
 
 //校友區塊標題（中：級別 / 英：西元年）
 function alumniTitle(classOf){
