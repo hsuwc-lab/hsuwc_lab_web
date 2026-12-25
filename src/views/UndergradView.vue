@@ -47,7 +47,7 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
     <!-- 加入專題：放在獲獎之後、歷屆專題之前；包成淺底面板，和上下兩個白底清單區隔 -->
     <section v-if="hasJoin" id="join" class="undergrad-section join-panel">
       <h2 class="undergrad-heading">{{ t('undergrad.join') }}</h2>
-      <RichText :text="joinText" :heading-level="3" />
+      <RichText :text="joinText" :heading-level="3" data-edit="settings:undergrad_text" />
     </section>
 
     <section class="undergrad-section">

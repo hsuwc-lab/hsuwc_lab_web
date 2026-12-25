@@ -8,7 +8,7 @@ import { SHEET_IDS } from '../store.js'
 const props = defineProps({
   data: { type: Object, required: true },          // toPreviewData 的結果 { data, emptyTargets }
   path: { type: String, required: true },          // 前台網址（/zh/undergrad）
-  focus: { type: String, default: '' },            // 正在編輯的項目
+  focus: { type: Object, default: () => ({ targets: [] }) },   // 正在編輯的地方：{ targets, scrollTo, n }
   sheetErrors: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['edit', 'moved'])
@@ -39,7 +39,7 @@ function onMessage(event) {
     lastPath = ''
     sendPath()   // 先告訴它要開哪一頁，再給資料（收到資料才掛載）
     sendData()
-    send({ type: 'focus', target: props.focus })
+    sendFocus()
   } else if (message.type === 'edit') {
     emit('edit', message.target)
   } else if (message.type === 'moved') {
@@ -50,7 +50,8 @@ function onMessage(event) {
 
 watch(() => props.data, sendData)
 watch(() => props.path, sendPath)
-watch(() => props.focus, (target) => send({ type: 'focus', target }))
+const sendFocus = () => send({ type: 'focus', targets: [...props.focus.targets], scrollTo: props.focus.scrollTo ?? '' })
+watch(() => props.focus, sendFocus)
 
 // 中間寬度不到 1280px 時，iframe 用 1280px 寬再等比縮小，前台維持電腦版（前台導覽列 1259px 以下會收合成選單按鈕）；
 // 視窗 720px 以下不縮小，直接顯示手機版

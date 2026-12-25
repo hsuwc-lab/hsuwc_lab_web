@@ -3,11 +3,12 @@
 import { onMounted, ref } from 'vue'
 
 defineProps({
-  conflicts: { type: Array, required: true },   // [{ field, mine, theirs }]
+  conflicts: { type: Array, required: true },   // [{ tab, key, label, field, mine, theirs }]
+  multi: { type: Boolean, default: false },     // 表單有好幾格時，標出是哪一格
 })
 const emit = defineEmits(['mine', 'theirs'])
 
-const LANG = { value_zh: '中文', value_en: 'English' }
+const LANG = { value_zh: '中文', value_en: 'English', text_zh: '中文', text_en: 'English' }
 const dialog = ref(null)
 onMounted(() => dialog.value?.showModal())
 </script>
@@ -15,8 +16,8 @@ onMounted(() => dialog.value?.showModal())
 <template>
   <dialog ref="dialog" class="conflict" aria-labelledby="conflict-title" @cancel.prevent>
     <h2 id="conflict-title">有人在你編輯的時候改了這一段</h2>
-    <div v-for="item in conflicts" :key="item.field" class="pair">
-      <p class="lang">{{ LANG[item.field] ?? item.field }}</p>
+    <div v-for="item in conflicts" :key="`${item.tab}:${item.key}.${item.field}`" class="pair">
+      <p class="lang">{{ multi ? `${item.label}・` : '' }}{{ LANG[item.field] ?? '' }}</p>
       <div class="cols">
         <div><p class="who">你的內容</p><p class="text">{{ item.mine || '（空白）' }}</p></div>
         <div><p class="who">對方的內容</p><p class="text">{{ item.theirs || '（空白）' }}</p></div>

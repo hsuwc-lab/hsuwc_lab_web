@@ -207,7 +207,7 @@ const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.
 
       <!-- 選了「我的領域不在這裡」：清單換成說明與聯絡 Email -->
       <div v-if="collab.none" class="open-text">
-        <p class="open-text-body">{{ openText }}</p>
+        <p class="open-text-body" data-edit="settings:collab_open_text">{{ openText }}</p>
         <p v-if="email" class="open-text-email">
           {{ t('common.email') }}：<span class="contact-email"><span class="selectable">{{ email }}</span><CopyButton :text="email" /></span>
         </p>

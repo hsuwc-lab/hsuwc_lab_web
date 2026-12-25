@@ -1,9 +1,10 @@
 <script setup>
 // 等待上線：已存進試算表、但網站還沒更新的內容（每天凌晨 3 點同步後才會上網站）
-// 這個階段只有四段頁面說明可以「修改」「還原」；其他資料只列出來，請在試算表修改
+// 後台表單裡的格子可以「修改」「還原」；其他資料只列出來，請在試算表修改
 import { computed, onMounted, ref } from 'vue'
-import { loadAll, saveRecord, store } from '../store.js'
-import { PAGE_TEXTS, textOf } from '../pageTexts.js'
+import { loadAll, saveRecords, store } from '../store.js'
+import { fieldColumns, formOfTarget, splitTarget } from '../forms.js'
+import { rowKey } from '../lib/rows.js'
 
 const props = defineProps({
   changes: { type: Array, required: true },    // pendingChanges 的結果
@@ -18,7 +19,7 @@ const GROUPS = [
   ['collab_fields', '跨領域合作'], ['settings', '網站文字'],
 ]
 const KIND = { added: '新增', changed: '修改', removed: '刪除' }
-const FIELD_NAMES = { value_zh: '中文', value_en: 'English' }
+const FIELD_NAMES = { value_zh: '中文', value_en: 'English', text_zh: '中文', text_en: 'English' }
 
 const groups = computed(() =>
   GROUPS.map(([tab, label]) => ({ tab, label, items: props.changes.filter((c) => c.tab === tab) })).filter((g) => g.items.length),
@@ -32,9 +33,14 @@ const show = (value) => {
 }
 const isLong = (item) => String(item.before ?? '').length > 80 || String(item.after ?? '').length > 80
 
-// 可以在後台修改、還原的：四段頁面說明（刪除的列無法用改格子的方式還原）
+// 可以在後台修改、還原的：表單裡的格子（刪除的列無法用改格子的方式還原）
 const targetOf = (change) => `${change.tab}:${change.key}`
-const editable = (change) => change.kind !== 'removed' && Boolean(textOf(targetOf(change)))
+const editable = (change) => change.kind !== 'removed' && Boolean(formOfTarget(targetOf(change)))
+// 名稱：表單的名稱，表單有好幾格時再加上是哪一格
+function labelOf(target) {
+  const { form, field } = formOfTarget(target)
+  return form.fields.length > 1 ? `${form.label}・${field.label}` : form.label
+}
 
 // 進入這一頁時重新讀一次試算表：別人剛存的、直接在試算表改的都會列出來
 const loadError = ref('')
@@ -45,17 +51,21 @@ const checked = ref([])
 const busy = ref(false)
 const failures = ref([])
 
-const FIELDS = ['value_zh', 'value_en']
-const pick = (row) => Object.fromEntries(FIELDS.map((f) => [f, row?.[f] ?? '']))
-const currentOf = (text) => pick(store.records[text.tab]?.find((r) => r.key === text.key))
-const baselineOf = (text) => pick(props.baseline[text.tab]?.find((r) => r.key === text.key))
+const columnsOf = (target) => fieldColumns(formOfTarget(target).field)
+const pick = (target, row) => Object.fromEntries(columnsOf(target).map((f) => [f, row?.[f] ?? '']))
+const find = (list, target) => {
+  const { tab, key } = splitTarget(target)
+  return list?.find((r) => rowKey(tab, r) === key)
+}
+const currentOf = (target) => pick(target, find(store.records[splitTarget(target).tab], target))
+const baselineOf = (target) => pick(target, find(props.baseline[splitTarget(target).tab], target))
+const item = (target, opened, values) => ({ ...splitTarget(target), label: labelOf(target), opened, values })
 
 // 還原＝把上次同步的內容寫回試算表，照存檔的規則檢查
 // 回傳 { target, before（還原前試算表的內容）, result }
 async function restoreOne(target) {
-  const text = textOf(target)
-  const before = currentOf(text)
-  const result = await saveRecord({ tab: text.tab, key: text.key, opened: before, values: baselineOf(text) })
+  const before = currentOf(target)
+  const result = await saveRecords({ items: [item(target, before, baselineOf(target))] })
   return { target, before, result }
 }
 
@@ -73,7 +83,7 @@ async function restore(targets) {
   for (const target of targets) {
     const { before, result } = await restoreOne(target)
     if (result.status === 'saved') done.push({ target, before })
-    else failures.value.push(`${textOf(target).label}：${reasonOf(result)}`)
+    else failures.value.push(`${labelOf(target)}：${reasonOf(result)}`)
   }
   busy.value = false
   checked.value = checked.value.filter((t) => !done.some((d) => d.target === t))
@@ -85,9 +95,8 @@ async function undo(done) {
   busy.value = true
   failures.value = []
   for (const { target, before } of done) {
-    const text = textOf(target)
-    const result = await saveRecord({ tab: text.tab, key: text.key, opened: baselineOf(text), values: before })
-    if (result.status !== 'saved') failures.value.push(`${text.label}：${reasonOf(result)}`)
+    const result = await saveRecords({ items: [item(target, baselineOf(target), before)] })
+    if (result.status !== 'saved') failures.value.push(`${labelOf(target)}：${reasonOf(result)}`)
   }
   busy.value = false
   if (!failures.value.length) emit('toast', { text: '已復原' })
@@ -125,10 +134,10 @@ const restorable = computed(() => props.changes.filter(editable).map(targetOf))
               v-model="checked"
               type="checkbox"
               :value="targetOf(change)"
-              :aria-label="`勾選 ${textOf(targetOf(change)).label}`"
+              :aria-label="`勾選 ${labelOf(targetOf(change))}`"
             />
             <span class="kind" :class="change.kind">{{ KIND[change.kind] }}</span>
-            <span class="title">{{ editable(change) ? textOf(targetOf(change)).label : change.title }}</span>
+            <span class="title">{{ editable(change) ? labelOf(targetOf(change)) : change.title }}</span>
             <template v-if="editable(change)">
               <button type="button" class="link" @click="emit('edit', targetOf(change))">修改</button>
               <button type="button" class="link" :disabled="busy" @click="restore([targetOf(change)])">還原</button>

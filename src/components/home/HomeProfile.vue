@@ -84,7 +84,7 @@ const hasMain = computed(() => timelines.value.length || expertise.value.length 
       <h2 class="section-title profile-title">{{ t('home.profile') }}</h2>
       <!-- 電腦版收合動畫啟用時，標題改成教授姓名：Hero 的姓名一路縮小移到這裡（HomeView.vue 的 updateName）
            這一份只是視覺（aria-hidden），姓名的 h1 在 Hero；「教授介紹」改為只給螢幕閱讀器 -->
-      <div class="profile-name" aria-hidden="true">
+      <div class="profile-name" aria-hidden="true" data-edit="professor:基本資料|name">
         <ProfessorName />
       </div>
 

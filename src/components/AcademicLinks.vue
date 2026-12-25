@@ -10,7 +10,7 @@ const links = computed(() => getAcademicLinks(locale.value))
 </script>
 
 <template>
-  <ul v-if="links.length" class="academic-links" :aria-label="t('academic.label')">
+  <ul v-if="links.length" class="academic-links" data-edit="professor:基本資料|orcid_url" :aria-label="t('academic.label')">
     <li v-for="link in links" :key="link.key">
       <!-- 外部網站一律新分頁開啟；noopener 讓新分頁無法操控原本的分頁 -->
       <a :href="link.url" target="_blank" rel="noopener">{{ t(link.label) }}</a>

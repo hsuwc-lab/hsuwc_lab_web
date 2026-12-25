@@ -19,7 +19,7 @@ const fullName = computed(() => setting('lab_name'))
 <template>
   <footer class="footer">
     <div class="container footer-main">
-      <RouterLink :to="{ name: 'intro' }" class="brand">
+      <RouterLink :to="{ name: 'intro' }" class="brand" data-edit="settings:lab_name">
         <LogoMark class="brand-mark" />
         <span class="brand-text">
           <span class="brand-name">{{ shortName || fullName }}</span>
@@ -35,7 +35,7 @@ const fullName = computed(() => setting('lab_name'))
         </ul>
       </nav>
 
-      <div class="contact">
+      <div class="contact" data-edit="settings:email">
         <!-- Email 旁邊是複製圖示、地址旁邊是地圖圖示（和全站一致；CopyButton.vue、MapButton.vue） -->
         <p v-if="setting('email')" class="contact-line">
           <span>{{ t('common.email') }}：<span class="selectable">{{ setting('email') }}</span></span>
@@ -49,7 +49,7 @@ const fullName = computed(() => setting('lab_name'))
     </div>
 
     <div class="container footer-bottom">
-      <span>© {{ year }} {{ setting('copyright') }}</span>
+      <span data-edit="settings:copyright">© {{ year }} {{ setting('copyright') }}</span>
       <!-- 「最後更新日期」等第七部分同步腳本完成後再加 -->
     </div>
   </footer>

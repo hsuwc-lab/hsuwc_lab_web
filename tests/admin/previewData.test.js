@@ -65,3 +65,16 @@ test('打字清空後也會換成提示文字', () => {
   const { emptyTargets } = toPreviewData({ records, baseline, edits, placeholders: { 'settings:collab_intro': '＋' } })
   assert.deepEqual(emptyTargets, ['settings:collab_intro'])
 })
+
+test('教授基本資料空白時也填提示文字；少了那一列就補一列', () => {
+  const records = {
+    settings: [], professor: [{ section: '基本資料', key: 'tagline', order: null, period: '', text_zh: '', text_en: '' }],
+  }
+  const { data, emptyTargets } = toPreviewData({
+    records, baseline: {}, edits: {},
+    placeholders: { 'professor:基本資料|tagline': '＋ 填寫標語', 'professor:基本資料|roles': '＋ 填寫其他職稱' },
+  })
+  assert.deepEqual(emptyTargets, ['professor:基本資料|tagline', 'professor:基本資料|roles'])
+  assert.equal(data.professor.find((r) => r.key === 'tagline').text_zh, '＋ 填寫標語')
+  assert.deepEqual(data.professor.find((r) => r.key === 'roles'), { section: '基本資料', key: 'roles', order: null, period: '', text_zh: '＋ 填寫其他職稱', text_en: '' })
+})

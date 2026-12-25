@@ -96,50 +96,72 @@ function failed(error) {
   return { status: 'failed', kind: 'other', message: error.message || new GoogleError('other').message }
 }
 
-// 存一筆：tab、key 找到那一列；opened 是打開表單時看到的內容；values 是要存的欄位
-// 回傳 { status: 'saved' } | { status: 'conflict', conflicts, current } | { status: 'invalid', errors } | { status: 'failed', kind, message }
+// 存一個表單：items 是要寫的每一列 [{ tab, key, label, opened, values }]
+//   opened 是打開表單時看到的內容（試算表的格式）；values 是要存的欄位；label 是畫面上的名稱（找不到那一列時說明用）
+// 全部的列必須在同一份試算表，合成一次 batchUpdate：要嘛全部寫進去、要嘛都不寫
+// 回傳 { status: 'saved' }
+//    | { status: 'conflict', conflicts: [{ tab, key, label, field, mine, theirs }], current: { 'tab:key': 現在的那一列 } }
+//    | { status: 'invalid', errors } | { status: 'failed', kind, message }
 // force：衝突的格子也用我的內容覆蓋
-export async function saveRecord({ tab, key, opened, values, force = false }) {
+export async function saveRecords({ items, force = false }) {
   if (store.saving) return { status: 'failed', kind: 'busy', message: '正在存檔，請稍候' }
   store.saving = true
   try {
-    const spreadsheetId = spreadsheetOf(tab)
-    const fields = TABS[tab].fields
-    values = cleanValues(tab, values)
+    const spreadsheets = new Set(items.map((item) => spreadsheetOf(item.tab)))
+    if (spreadsheets.size !== 1) throw new Error('一個表單只能存同一份試算表')
+    const [spreadsheetId] = spreadsheets
+    const tabs = [...new Set(items.map((item) => item.tab))]
 
-    // 1. 重新讀這個分頁，用 key 找到「現在」的位置
-    const rows = (await readTabs(spreadsheetId, [tab]))[tab]
-    const found = findRow(rows, tab, key)
-    if (!found) return { status: 'failed', kind: 'deleted', message: '這一筆在試算表裡已經被刪除' }
-    const missing = Object.keys(values).filter((field) => !(rows[0] ?? []).includes(field))
-    if (missing.length) return { status: 'failed', kind: 'other', message: `試算表找不到欄位 ${missing.join('、')}，請先在試算表補上標題` }
+    // 1. 重新讀這幾個分頁，用 key 找到每一列「現在」的位置
+    const rowsByTab = await readTabs(spreadsheetId, tabs)
+    const conflicts = []
+    const current = {}
+    const writes = []
+    for (const item of items) {
+      const rows = rowsByTab[item.tab]
+      const found = findRow(rows, item.tab, item.key)
+      // 少了這一列時不自動新增（不知道別人是不是故意刪的），請使用者先補上
+      if (!found) return { status: 'failed', kind: 'missing', message: missingRowMessage(item) }
+      const values = cleanValues(item.tab, item.values)
+      const missing = Object.keys(values).filter((field) => !(rows[0] ?? []).includes(field))
+      if (missing.length) return { status: 'failed', kind: 'other', message: `試算表找不到欄位 ${missing.join('、')}，請先在試算表補上標題` }
+      current[`${item.tab}:${item.key}`] = found.record
 
-    // 2. 和打開時比對
-    const plan = planSave({ opened, current: found.record, values })
-    if (plan.conflicts.length && !force) return { status: 'conflict', conflicts: plan.conflicts, current: found.record }
-    const changes = { ...plan.changes }
-    if (force) for (const { field, mine } of plan.conflicts) changes[field] = mine
-    if (!Object.keys(changes).length) {
-      store.records = { ...store.records, [tab]: toRecords(rows, fields) }
+      // 2. 和打開時比對
+      const plan = planSave({ opened: item.opened, current: found.record, values })
+      for (const conflict of plan.conflicts) conflicts.push({ tab: item.tab, key: item.key, label: item.label, ...conflict })
+      const changes = { ...plan.changes }
+      if (force) for (const { field, mine } of plan.conflicts) changes[field] = mine
+      if (Object.keys(changes).length) writes.push({ tab: item.tab, key: item.key, rowIndex: found.rowIndex, changes })
+    }
+    if (conflicts.length && !force) return { status: 'conflict', conflicts, current }
+    const records = (rowsOf) => ({ ...store.records, ...Object.fromEntries(tabs.map((tab) => [tab, toRecords(rowsOf[tab], TABS[tab].fields)])) })
+    if (!writes.length) {
+      store.records = records(rowsByTab)
       return { status: 'saved' }
     }
 
     // 3. 用改過的整份資料跑同步的檢查，只擋這次新造成的錯誤
-    const before = { ...store.records, [tab]: toRecords(rows, fields) }
-    const changedRows = withChanges(rows, found.rowIndex, changes)
-    const after = { ...store.records, [tab]: toRecords(changedRows, fields) }
-    const errors = newErrors(checkAll({ [tab]: rows }, before), checkAll({ [tab]: changedRows }, after))
+    const changedRows = { ...rowsByTab }
+    for (const write of writes) changedRows[write.tab] = withChanges(changedRows[write.tab], write.rowIndex, write.changes)
+    const errors = newErrors(checkAll(rowsByTab, records(rowsByTab)), checkAll(changedRows, records(changedRows)))
     if (errors.length) return { status: 'invalid', errors }
 
     // 4. 一次寫入
-    const sheetId = await sheetIdOf(spreadsheetId, tab)
-    await applyRequests(spreadsheetId, cellRequests({ sheetId, headers: rows[0], rowIndex: found.rowIndex, values: changes, fields }))
+    const requests = []
+    for (const write of writes) {
+      const sheetId = await sheetIdOf(spreadsheetId, write.tab)
+      requests.push(...cellRequests({ sheetId, headers: rowsByTab[write.tab][0], rowIndex: write.rowIndex, values: write.changes, fields: TABS[write.tab].fields }))
+    }
+    await applyRequests(spreadsheetId, requests)
 
     // 5. 再讀一次確認真的存進去了
-    const savedRows = (await readTabs(spreadsheetId, [tab]))[tab]
-    const saved = findRow(savedRows, tab, key)
-    const same = saved && Object.entries(changes).every(([field, value]) => normalize(saved.record[field]) === normalize(value))
-    store.records = { ...store.records, [tab]: toRecords(savedRows, fields) }
+    const savedRows = await readTabs(spreadsheetId, tabs)
+    store.records = records(savedRows)
+    const same = writes.every((write) => {
+      const saved = findRow(savedRows[write.tab], write.tab, write.key)
+      return saved && Object.entries(write.changes).every(([field, value]) => normalize(saved.record[field]) === normalize(value))
+    })
     if (!same) return { status: 'failed', kind: 'other', message: '存檔後讀回來的內容不一致，請再按一次儲存' }
     // 剛存的內容可能修好了原本的錯誤：重新檢查（少了欄位的錯誤這裡看不出來，沿用讀取時的結果）
     store.sheetErrors = [...store.sheetErrors.filter((e) => e.includes('試算表找不到欄位')), ...validate(store.records).errors]
@@ -149,4 +171,9 @@ export async function saveRecord({ tab, key, opened, values, force = false }) {
   } finally {
     store.saving = false
   }
+}
+
+// 試算表少了某一列：說明用畫面上的名稱，括號裡附上試算表裡要補的位置（補的人是在試算表裡找）
+export function missingRowMessage({ tab, key, label }) {
+  return `試算表少了「${label}」這一列，請先補上（${tab} 分頁，${tab === 'professor' ? `section「${key.split('|')[0]}」、key「${key.split('|')[1]}」` : `key「${key}」`}）`
 }

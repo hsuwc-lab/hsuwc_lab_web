@@ -1,38 +1,60 @@
 <script setup>
-// 右側表單：改一段頁面說明（中文／English 分頁、多行輸入框、提示、放棄／儲存）
-// 打字的內容由 App.vue 管：立刻更新中間畫面並存草稿；這個元件只負責畫面
-import { computed, nextTick, ref, watch } from 'vue'
+// 右側表單：一個表單可以有好幾格（forms.js），中文／English 分頁切換雙語的格子
+// 內容由 App.vue 管：打字時立刻更新中間畫面並存草稿；這個元件只負責畫面
+import { computed, nextTick, watch } from 'vue'
+import { fieldColumns } from '../forms.js'
+import TextField from './fields/TextField.vue'
+import RichTextField from './fields/RichTextField.vue'
 
 const props = defineProps({
-  text: { type: Object, required: true },        // PAGE_TEXTS 的一項
+  form: { type: Object, required: true },        // forms.js 的一個表單
   lang: { type: String, required: true },        // 目前編輯的語言，和上方列連動
-  values: { type: Object, required: true },      // { value_zh, value_en }
+  values: { type: Object, required: true },      // { target: { 欄位: 值 } }
   dirty: { type: Boolean, default: false },      // 和打開時不同 = 有還沒儲存的變更
   restored: { type: Boolean, default: false },   // 這次打開時找回了草稿
   saving: { type: Boolean, default: false },
-  errors: { type: Array, default: () => [] },    // 存檔被擋下的原因（invalid）
+  errors: { type: Array, default: () => [] },    // 存檔被同步的規則擋下的原因（invalid）
   message: { type: String, default: '' },        // 存檔失敗的說明（failed）
+  fieldErrors: { type: Object, default: () => ({}) },   // 儲存前檢查：{ 'target.欄位': 訊息 }
+  missing: { type: Object, default: () => ({}) },       // 試算表少了的列：{ target: 說明 }
+  focus: { type: Object, default: null },        // { at: 'target.欄位', n } 要把游標放進哪一格（n 變了就再放一次）
 })
 const emit = defineEmits(['input', 'lang', 'discard', 'drop-draft', 'save', 'close'])
 
-const field = computed(() => `value_${props.lang}`)
+const bilingual = computed(() => props.form.fields.some((field) => field.languages === 2))
 const blank = (value) => !String(value ?? '').trim()
-const zhBlank = computed(() => blank(props.values.value_zh))
-const enBlank = computed(() => blank(props.values.value_en))
 
-function onInput(event) {
-  emit('input', { ...props.values, [field.value]: event.target.value })
+// 這一格現在顯示哪一欄：雙語的跟著分頁，只有一種語言的固定是中文那一欄
+function columnOf(field) {
+  const columns = fieldColumns(field)
+  return columns.length === 2 && props.lang === 'en' ? columns[1] : columns[0]
 }
 
-// 打開時把游標放進輸入框
-const box = ref(null)
-watch(() => props.text.target, () => nextTick(() => box.value?.focus()), { immediate: true })
+// 依內容變化的提示：前台空白時用另一語言、中英文都空白時整段不顯示
+function noteOf(field) {
+  if (field.languages !== 2 || field.required) return ''
+  const [zhColumn, enColumn] = fieldColumns(field)
+  const value = props.values[field.target] ?? {}
+  if (blank(value[zhColumn]) && blank(value[enColumn])) return field.placeholder ? '中英文都空白時網站不顯示這一段' : ''
+  if (props.lang === 'en' && blank(value[enColumn])) return '英文版會顯示中文'
+  return ''
+}
+
+// 打開時、被點到某一格時，把游標放進那一格（有問題的格子也用這個捲過去）
+watch(() => props.focus, async (focus) => {
+  await nextTick()
+  const at = focus?.at
+  const box = at ? document.querySelector(`.panel [data-field="${CSS.escape(at)}"]`) : null
+  const input = (box ?? document.querySelector('.panel .field'))?.querySelector('input, textarea')
+  input?.focus()
+  box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}, { immediate: true })
 </script>
 
 <template>
   <aside class="panel" aria-label="編輯" @keydown.esc="emit('close')">
     <div class="panel-head">
-      <h2>{{ text.label }}</h2>
+      <h2>{{ form.label }}</h2>
       <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
     </div>
 
@@ -41,24 +63,26 @@ watch(() => props.text.target, () => nextTick(() => box.value?.focus()), { immed
         已找回上次沒存的內容
         <button type="button" class="link" @click="emit('drop-draft')">不要，改回原本的</button>
       </p>
+      <p v-for="(text, target) in missing" :key="target" class="err" role="alert">{{ text }}</p>
+      <p v-if="form.note" class="form-note">{{ form.note }}</p>
 
-      <div class="tabs" role="tablist" aria-label="語言">
+      <div v-if="bilingual" class="tabs" role="tablist" aria-label="語言">
         <button type="button" role="tab" :aria-selected="lang === 'zh'" :class="{ on: lang === 'zh' }" @click="emit('lang', 'zh')">中文</button>
         <button type="button" role="tab" :aria-selected="lang === 'en'" :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
       </div>
 
-      <label class="field-label" :for="`edit-${text.key}`">{{ lang === 'zh' ? '中文' : 'English' }}<i>選填</i></label>
-      <textarea
-        :id="`edit-${text.key}`"
-        ref="box"
-        rows="4"
-        :value="values[field]"
-        :lang="lang === 'zh' ? 'zh-Hant' : 'en'"
-        @input="onInput"
-      ></textarea>
-      <p class="hint">{{ text.hint }}</p>
-      <p v-if="zhBlank && enBlank" class="hint">空白時網站不顯示這段說明</p>
-      <p v-else-if="enBlank" class="hint">英文版會顯示中文</p>
+      <template v-for="field in form.fields" :key="field.target">
+        <component
+          :is="field.input === 'rich' ? RichTextField : TextField"
+          :field="field"
+          :column="columnOf(field)"
+          :value="values[field.target]?.[columnOf(field)] ?? ''"
+          :error="fieldErrors[`${field.target}.${columnOf(field)}`] ?? ''"
+          :note="noteOf(field)"
+          :disabled="field.target in missing"
+          @input="emit('input', field.target, columnOf(field), $event)"
+        />
+      </template>
 
       <div v-if="errors.length" class="err" role="alert">
         <p>這次不能存，原因：</p>
@@ -83,14 +107,11 @@ watch(() => props.text.target, () => nextTick(() => box.value?.focus()), { immed
 .panel-body { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
 .restored { margin-bottom: 16px; padding: 8px 12px; border-radius: 4px; background: var(--bsoft); font-size: 14px; }
 .restored .link { margin-left: 8px; padding: 0; }
+.form-note { margin-bottom: 16px; font-size: 14px; color: var(--mute); }
 .tabs { display: flex; gap: 24px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; min-height: 44px; padding: 0; color: var(--mute); }
 .tabs .on { color: var(--navy); border-color: var(--navy); font-weight: 600; }
-.field-label { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 600; }
-.field-label i { margin-left: 8px; font-style: normal; font-weight: 400; color: var(--mute); font-size: 14px; }
-textarea { width: 100%; min-height: 44px; padding: 8px 11px; border: 1px solid light-dark(#a9b6c4, #4a5b6e); border-radius: 4px; background: var(--bg); resize: vertical; line-height: 1.55; }
-.hint { margin-top: 4px; font-size: 14px; color: var(--mute); }
-.err { margin-top: 16px; color: var(--bad); font-size: 14px; }
+.err { margin: 0 0 16px; color: var(--bad); font-size: 14px; }
 .err ul { padding-left: 1.2em; list-style: disc; }
 .panel-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--rule); }
 .status { flex: 1; font-size: 14px; color: var(--mute); }

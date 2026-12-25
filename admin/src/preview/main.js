@@ -12,13 +12,15 @@ import { createSiteRouter } from '../../../src/router/index.js'
 import i18n from '../../../src/locales/index.js'
 import { setSiteData } from '../../../src/utils/siteData.js'
 import { SOURCE, isOurMessage } from '../lib/messages.js'
+import { COLLAPSE_QUERY, collapsedTop, navHeight } from '../../../src/utils/homeCollapse.js'
 import './preview.css'
 
 const BASE = import.meta.env.BASE_URL
 let router = null
 let startPath = '/zh/'
 let emptyTargets = []
-let editing = ''
+let editing = []        // 正在編輯的表單有哪些格子（data-edit 的值）
+let scrollTarget = ''   // 等那一格出現在畫面上（例如剛換頁）再捲過去
 
 const send = (message) => window.parent.postMessage({ source: SOURCE, ...message }, location.origin)
 
@@ -34,9 +36,9 @@ window.addEventListener('message', (event) => {
     if (!router) startPath = message.path
     else if (router.currentRoute.value.fullPath !== message.path) router.push(message.path)
   } else if (message.type === 'focus') {
-    editing = message.target ?? ''
+    editing = message.targets ?? []
+    scrollTarget = message.scrollTo ?? ''
     markAll()
-    document.querySelector(`[data-edit="${CSS.escape(editing)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 })
 
@@ -66,9 +68,26 @@ function markAll() {
     el.tabIndex = 0
     el.setAttribute('role', 'button')
     el.toggleAttribute('data-edit-empty', emptyTargets.includes(el.dataset.edit))
-    el.toggleAttribute('data-edit-now', el.dataset.edit === editing)
+    el.toggleAttribute('data-edit-now', editing.includes(el.dataset.edit))
   }
   placeBadge()
+  if (scrollTarget) {
+    const el = document.querySelector(`[data-edit="${CSS.escape(scrollTarget)}"]`)
+    if (el) { scrollTarget = ''; scrollToEdit(el) }
+  }
+}
+
+// 捲到正在編輯的地方。首頁的 Hero 黏在畫面上、往下捲會收合淡出，不能用 scrollIntoView：
+// Hero 裡的東西捲到最上面；完整介紹捲到收合完成的位置；頁尾捲到底；其他區塊讓頂端對齊導覽列下緣
+// 這些都是首頁捲動的停靠點（homeSnap.js），程式捲動時沒有記錄方向，停下來後也不會被拉走
+function scrollToEdit(el) {
+  const top = (y) => window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' })
+  if (el.closest('footer')) return top(document.documentElement.scrollHeight)
+  if (!document.documentElement.classList.contains('home-page')) return el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  if (el.closest('.hero')) return top(0)
+  if (el.closest('#profile') && matchMedia(COLLAPSE_QUERY).matches) return top(collapsedTop())
+  const section = el.closest('section') ?? el
+  top(section.getBoundingClientRect().top + window.scrollY - navHeight())
 }
 
 // 「編輯」標籤：一個浮在頁面上的小標籤。說明文字有行數限制（overflow: hidden），用 ::after 會被裁掉
