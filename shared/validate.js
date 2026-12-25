@@ -1,4 +1,5 @@
 import { TABS } from './schema.js'
+import { STAT_KEYS } from './stats.js'
 import { splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId } from './related.js'
 
 const DEGREES = ['phd', 'ms', 'exchange', 'undergrad']
@@ -7,8 +8,8 @@ const AWARD_TO = ['professor', 'phd', 'ms', 'undergrad'] // news 的 award_to：
 const PROFESSOR_BASICS = ['name', 'title', 'photo'] // 教授「基本資料」一定要有的 3 列
 // 教授「基本資料」的學術連結（選填）；和前端 src/utils/content.js 的 ACADEMIC_LINKS 對應
 const PROFESSOR_URLS = ['orcid_url', 'scholar_url', 'scopus_url', 'cv_url']
-// settings home_stats 可用的代碼；和前端 src/utils/content.js 的 getHomeStats 對應
-const HOME_STATS = ['pubs', 'projects', 'student_awards', 'student_journals']
+// settings home_stats 可用的代碼：和首頁、後台同一份（shared/stats.js）
+const HOME_STATS = STAT_KEYS
 // collab_fields 不能用的 id：網址 ?fields=none 代表「我的領域不在這裡」，other 保留給「其他」
 const COLLAB_RESERVED_IDS = ['other', 'none']
 // collab_fields 的 group：大學學群；和前端 src/utils/content.js 的 COLLAB_CLUSTERS 對應
