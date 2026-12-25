@@ -81,3 +81,13 @@ test('職稱：「教授｜系主任」和兩行互換，空白行去掉，半�
   assert.equal(toForm(text, 'a｜b'), 'a｜b')
   assert.equal(toCell(text, 'a\nb'), 'a\nb')
 })
+
+test('成就數字：只寫中文那一欄；沒動表單時，不認得的代碼不會讓它變成「有變更」', () => {
+  const stats = formOfTarget('settings:home_stats').field
+  assert.deepEqual(fieldColumns(stats), ['value_zh'])
+  assert.equal(toForm(stats, 'pubs, projects'), 'pubs,projects')
+  assert.equal(toForm(stats, 'pubs,xyz,projects'), 'pubs,projects')
+  // 表單打開時的值 = toForm(試算表的值)；沒動過就和它相同
+  assert.equal(toForm(stats, 'pubs,xyz,projects'), toForm(stats, 'pubs,  projects'))
+  assert.equal(toCell(stats, 'projects,pubs'), 'projects,pubs')
+})

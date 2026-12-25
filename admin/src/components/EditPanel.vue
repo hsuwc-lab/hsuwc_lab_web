@@ -6,6 +6,7 @@ import { fieldColumns } from '../forms.js'
 import TextField from './fields/TextField.vue'
 import RichTextField from './fields/RichTextField.vue'
 import ListField from './fields/ListField.vue'
+import StatsField from './fields/StatsField.vue'
 
 const props = defineProps({
   form: { type: Object, required: true },        // forms.js 的一個表單
@@ -85,7 +86,7 @@ watch(() => props.focus, async (focus) => {
       />
       <template v-for="field in form.kind === 'list' ? [] : form.fields" :key="field.target">
         <component
-          :is="field.input === 'rich' ? RichTextField : TextField"
+          :is="{ rich: RichTextField, stats: StatsField }[field.input] ?? TextField"
           :field="field"
           :column="columnOf(field)"
           :value="values[field.target]?.[columnOf(field)] ?? ''"

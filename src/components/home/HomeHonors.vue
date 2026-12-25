@@ -35,7 +35,7 @@ const awardRows = computed(() =>
 
       <!-- 英文的單複數由 vue-i18n 依數字挑選（locales 用 | 分隔單數與複數） -->
       <!-- 外層裁掉每一行最前面的間隔點（見樣式 .stats-wrap） -->
-      <div v-if="stats.length" class="stats-wrap">
+      <div v-if="stats.length" class="stats-wrap" data-edit="settings:home_stats">
         <ul class="stats">
           <li v-for="stat in stats" :key="stat.key">
             <span class="stat-num">{{ stat.count }}</span> {{ t(`home.stats.${stat.key}`, stat.count) }}

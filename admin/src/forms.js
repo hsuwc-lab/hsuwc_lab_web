@@ -5,6 +5,7 @@
 // 清單表單只有一個 target（'professor:經歷'、'research'），點到那一區就打開整份清單
 // 介面上的名稱一律用中文，不出現試算表的欄位名稱或 key（tests/admin/forms.test.js）
 import zh from '../../src/locales/zh.json' with { type: 'json' }
+import { parseStats } from '../../shared/stats.js'
 
 // 頁面說明的共同提示（和 README「頁面說明的字數」一致）
 const INTRO_HINT = '最多顯示 2 行，建議中文 36 字、英文 12 個單字以內'
@@ -13,7 +14,8 @@ const INTRO_PLACEHOLDER = '＋ 填寫頁面說明'
 const S = (key) => `settings:${key}`
 const P = (key) => `professor:基本資料|${key}`
 
-// input：text 一行、long 多行、rich 多行＋小標題與列點按鈕、lines 一行一個（存成「｜」分隔）、url、email
+// input：text 一行、long 多行、rich 多行＋小標題與列點按鈕、lines 一行一個（存成「｜」分隔）、url、email、
+//        stats 首頁成就數字（核取方塊＋排序，存成半形逗號分隔的代碼）
 // languages：2 = 中英文各一格；1 = 只有一格（網址、Email），寫在中文那一欄
 // placeholder：中英文都空白時，中間畫面顯示這段提示當作入口（前台空白就整塊不顯示的地方才需要）；
 //              網址類不補提示，從左邊選單進入
@@ -72,6 +74,11 @@ export const FORMS = [
       { target: P('cv_url'), label: 'CV 下載連結', input: 'url', languages: 2, hint: '中英文可以放不同的 CV；英文空白時用中文的' },
     ],
     note: '只顯示有填的連結，首頁完整介紹與研究成果頁都會出現',
+  },
+  {
+    id: 'home-stats', page: 'home', label: '成就與榮譽的數字', kind: 'fields',
+    fields: [{ target: S('home_stats'), label: '要顯示的數字', input: 'stats', languages: 1 }],
+    note: '勾選的數字依順序顯示在首頁；數字由網站資料自動計算',
   },
   {
     id: 'home-guide', page: 'home', label: '訪客導覽', kind: 'fields',
@@ -196,10 +203,12 @@ export function splitTarget(target) {
   return { tab: target.slice(0, index), key: target.slice(index + 1) }
 }
 
-// 試算表的值 ↔ 表單裡顯示的值。只有「一行一個」不同：試算表用「｜」分隔（半形「|」也認得）
+// 試算表的值 ↔ 表單裡顯示的值。「一行一個」：試算表用「｜」分隔（半形「|」也認得）
 // 表單裡一直保留使用者打的樣子（含空白行），存檔時才轉回試算表的格式，否則按 Enter 換行會立刻被吃掉
 export function toForm(field, cell) {
   const text = String(cell ?? '')
+  // 成就數字：只留認得的代碼；沒動過表單時，試算表裡不認得的代碼不會讓它變成「有變更」
+  if (field.input === 'stats') return parseStats(text).join(',')
   if (field.input !== 'lines') return text
   return text.split(/[｜|]/).map((part) => part.trim()).filter(Boolean).join('\n')
 }

@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { siteData } from './siteData.js'
 import { memberNames, isAwarded, thesisLinks } from '../../shared/related.js'
+import { countStat, parseStats } from '../../shared/stats.js'
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
 // 例：pick(row, 'title', 'en') 會先找 title_en，沒有就找 title_zh
@@ -368,22 +369,12 @@ export function getThesisLinks(member) {
   return thesisLinks(member.thesis_url)
 }
 
-// 首頁「成就與榮譽」的數字：每個代碼怎麼從現有 JSON 算出來
-// 新欄位（with_students）在舊 JSON 裡不存在時是 undefined，自然不會被算進去
-const STUDENT_AWARD_TO = ['phd', 'ms', 'undergrad']
-const HOME_STATS = {
-  pubs: () => siteData.publications.filter((p) => p.type === 'journal' || p.type === 'conference').length,
-  projects: () => siteData.projects.length,
-  student_awards: () => siteData.news.filter((n) => n.category === 'Award' && STUDENT_AWARD_TO.includes(n.award_to)).length,
-  student_journals: () => siteData.publications.filter((p) => p.type === 'journal' && p.with_students === true).length,
-}
-
+// 首頁「成就與榮譽」的數字：算法在 shared/stats.js（後台設定數字時用同一套）
 // 依 settings home_stats（只看 value_zh，半形逗號分隔）決定顯示哪些、什麼順序
 // 不認得的代碼與數字為 0 的項目略過；回傳 [{ key, count }]
 export function getHomeStats() {
-  return splitList(getSetting('home_stats', 'zh'))
-    .filter((key) => HOME_STATS[key])
-    .map((key) => ({ key, count: HOME_STATS[key]() }))
+  return parseStats(getSetting('home_stats', 'zh'))
+    .map((key) => ({ key, count: countStat(key, siteData) }))
     .filter((stat) => stat.count > 0)
 }
 
