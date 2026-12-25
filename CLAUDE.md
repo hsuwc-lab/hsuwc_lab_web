@@ -648,6 +648,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **前台畫面放在同源的 iframe**（`admin/preview.html`）：跑真正的前台元件，資料由外層用 `postMessage` 傳入（訊息帶 `source: 'hwc-admin'`，兩邊都檢查來源網址）。只有 iframe 可以呼叫 `setSiteData`；**外層不可呼叫**，外層的 `siteData` 是上次同步的內容，等待上線頁拿它當比對基準
 - **前台元件改成可替換資料**：資料一律從 `src/utils/siteData.js` 讀，元件與 `content.js` 要「用到時才讀」（`computed`），不能在載入時就存成常數；可以在後台點開的文字加 `data-edit="分頁:key"`（例如 `PageHeader` 的 `leadEdit`）。前台的畫面與行為不得因此改變
 - **草稿**存在 localStorage（`hwc-admin:test:…`／`hwc-admin:live:…`），只放使用者打的字與打開時看到的內容，不放憑證；讀寫失敗時當成沒有草稿
+- **沒存的內容不能默默丟掉**：表單有變更時，關閉（✕、Esc）、改開別的項目、登出前先跳出「這一段還沒儲存」（繼續編輯／放棄變更／儲存）；重新整理或關閉分頁時由瀏覽器詢問。左邊選單的頁面名稱旁顯示「N 項未儲存」
 
 ## 雙語
 

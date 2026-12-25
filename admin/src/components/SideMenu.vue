@@ -3,19 +3,22 @@
 // 1100px 以下移到上方，排成一排（只列六頁）
 import { PAGES, textOf } from '../pageTexts.js'
 
-defineProps({
+const props = defineProps({
   page: { type: String, required: true },
   editing: { type: String, default: '' },
   unsaved: { type: Array, default: () => [] },   // 有草稿（還沒存）的項目，標示「未儲存」
 })
 const emit = defineEmits(['open'])
+
+// 大標（頁面）上的數字：這一頁有幾項還沒存。切到別頁時看不到小標的「未儲存」，靠這個提醒
+const unsavedCount = (item) => item.sections.filter((target) => props.unsaved.includes(target)).length
 </script>
 
 <template>
   <nav class="menu" aria-label="網站頁面">
     <template v-for="item in PAGES" :key="item.id">
       <a :href="`#/${item.id === 'home' ? '' : item.id}`" class="menu-page" :class="{ on: page === item.id }" :aria-current="page === item.id ? 'page' : undefined">
-        {{ item.label }}
+        {{ item.label }}<span v-if="unsavedCount(item)" class="unsaved">{{ unsavedCount(item) }} 項未儲存</span>
       </a>
       <template v-if="page === item.id">
         <button

@@ -19,6 +19,7 @@ import SitePreview from './components/SitePreview.vue'
 import EditPanel from './components/EditPanel.vue'
 import ConflictDialog from './components/ConflictDialog.vue'
 import ToastMessage from './components/ToastMessage.vue'
+import LeaveDialog from './components/LeaveDialog.vue'
 import PendingView from './components/PendingView.vue'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
@@ -86,7 +87,32 @@ const dirty = computed(() => Boolean(editing.value) && differs(form.values, form
 const conflict = ref(null)   // { target, conflicts, current }
 const toast = ref(null)
 
+// 表單有還沒儲存的變更時，關閉、改開別的項目、登出前先問一次（LeaveDialog）
+const leaving = ref(null)   // { then: 使用者決定後要做的事 }
+function guard(then) {
+  if (dirty.value) leaving.value = { then }
+  else then()
+}
+function keepEditing() { leaving.value = null }
+function leaveDiscard() {
+  const { then } = leaving.value
+  leaving.value = null
+  discard()
+  then()
+}
+async function leaveSave() {
+  const { then } = leaving.value
+  // 存檔失敗（衝突、檢查不通過、斷線）時留在表單，讓使用者看到原因
+  const saved = await save()
+  leaving.value = null
+  if (saved) then()
+}
+
 function openText(target) {
+  if (target === editing.value) return
+  guard(() => showText(target))
+}
+function showText(target) {
   const text = textOf(target)
   if (!text) return
   if (route.value !== text.page) goPage(text.page)
@@ -135,11 +161,12 @@ function dropDraft() {
   form.restored = false
   remember()
 }
-// 關閉不刪草稿：下次打開同一項會找回來，中間畫面也繼續顯示還沒存的內容
+// 有還沒儲存的變更時先問一次；沒有變更就直接關閉
 function closeForm() {
-  editing.value = ''
+  guard(() => { editing.value = '' })
 }
 
+// 回傳是否存好（LeaveDialog 存好才離開）
 async function save() {
   const target = editing.value
   const text = textOf(target)
@@ -157,20 +184,23 @@ async function save() {
     } else {
       toast.value = { text: `${text.label}沒有存進去，請打開再存一次` }
     }
-    return
+    return result.status === 'saved'
   }
   if (result.status === 'saved') {
     form.opened = values
     form.restored = false
     remember()
     toast.value = { text: '已存進試算表，明天凌晨 3 點更新後會出現在網站上' }
-  } else if (result.status === 'conflict') {
+    return true
+  }
+  if (result.status === 'conflict') {
     conflict.value = { target, conflicts: result.conflicts, current: pickFields(result.current) }
   } else if (result.status === 'invalid') {
     form.errors = result.errors
   } else {
     form.message = result.message   // 登入過期時另外會出現重新登入的視窗
   }
+  return false
 }
 
 // 對方改的是別格、我沒動的：直接用對方的內容（只有同一格兩邊都改了才需要選）
@@ -216,9 +246,21 @@ function relogin() {
   login().catch((error) => { reloginMessage.value = loginMessageOf(error.kind) })
 }
 function onLogout() {
-  editing.value = ''
-  logout()   // 草稿不刪：下次登入還找得回來
+  guard(() => {
+    editing.value = ''
+    logout()   // 草稿不刪：下次登入還找得回來
+  })
 }
+
+// 重新整理、關閉分頁或離開後台時，還有沒存的內容就讓瀏覽器先問一次
+// （瀏覽器只顯示它自己的提醒文字，不能自訂）
+function onBeforeUnload(event) {
+  if (!dirty.value && !unsaved.value.length) return
+  event.preventDefault()
+  event.returnValue = ''   // 舊版 Chrome、Safari 要設定這個才會詢問
+}
+onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
 </script>
 
 <template>
@@ -268,6 +310,14 @@ function onLogout() {
         />
       </div>
 
+      <LeaveDialog
+        v-if="leaving && !conflict"
+        :label="textOf(editing).label"
+        :saving="store.saving"
+        @keep="keepEditing"
+        @discard="leaveDiscard"
+        @save="leaveSave"
+      />
       <ConflictDialog v-if="conflict" :conflicts="conflict.conflicts" @mine="useMine" @theirs="useTheirs" />
 
       <div v-if="auth.status === 'expired'" class="expired">
