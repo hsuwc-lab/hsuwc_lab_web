@@ -6,6 +6,7 @@ import { TABS } from '../../../shared/schema.js'
 import { isBlankRow, toRecords } from '../../../shared/convert.js'
 import { cellRequests } from './rows.js'
 import { normalize } from './save.js'
+import { slugId } from './ids.js'
 
 // 每一項在表單裡可以改的欄位；order 由清單的順序決定，不在這裡
 export const LIST_FIELDS = {
@@ -128,20 +129,7 @@ export function rebase(items, current, tab) {
 }
 
 // 新的研究領域 id：英文名稱轉小寫、非英數字換成「-」；沒有英文或是網址保留字（other、none）時用 area-流水號
-const RESERVED = ['other', 'none']
-export function newAreaId(titleEn, usedIds) {
-  const used = new Set(usedIds)
-  const slug = String(titleEn ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-  if (!slug || RESERVED.includes(slug)) {
-    let n = 1
-    while (used.has(`area-${n}`)) n++
-    return `area-${n}`
-  }
-  if (!used.has(slug)) return slug
-  let n = 2
-  while (used.has(`${slug}-${n}`)) n++
-  return `${slug}-${n}`
-}
+export const newAreaId = (titleEn, usedIds) => slugId(titleEn, usedIds, 'area')
 
 // 哪些計畫、著作用了這個研究領域（還有人用就不能刪）；area 是半形逗號分隔，和 validate.js 的讀法相同
 const splitList = (text) => String(text ?? '').split(',').map((part) => part.trim()).filter(Boolean)

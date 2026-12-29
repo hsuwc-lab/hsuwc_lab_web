@@ -7,7 +7,9 @@ import { toRecords, missingFields } from '../../shared/convert.js'
 import { validate } from '../../shared/validate.js'
 import { sheetsFor } from './config.js'
 import { readTabs, readSheetIds, applyRequests } from './google/sheets.js'
-import { findRow, cellRequests } from './lib/rows.js'
+import { findRow } from './lib/rows.js'
+import { planOps, applyOps, opRequests } from './lib/ops.js'
+import { references } from './lib/refs.js'
 import { planSave, newErrors, normalize } from './lib/save.js'
 import { planList, applyPlan, planRequests, listItems, sameList, usedBy } from './lib/list.js'
 import { GoogleError } from './lib/errors.js'
@@ -76,15 +78,6 @@ async function sheetIdOf(spreadsheetId, tab) {
   return info.sheetId
 }
 
-// 把要寫的值放進那一列（給檢查用，不是寫入）：值的型態和試算表讀回來的相近，同一套轉換就能用
-function withChanges(rows, rowIndex, changes) {
-  const headers = rows[0]
-  const row = [...(rows[rowIndex] ?? [])]
-  while (row.length < headers.length) row.push('')
-  for (const [field, value] of Object.entries(changes)) row[headers.indexOf(field)] = value
-  return rows.map((r, i) => (i === rowIndex ? row : r))
-}
-
 // 文字存進去前整理成同步後的樣子：換行一律 \n、去掉前後空白
 function cleanValues(tab, values) {
   const fields = TABS[tab].fields
@@ -97,71 +90,99 @@ function failed(error) {
   return { status: 'failed', kind: 'other', message: error.message || new GoogleError('other').message }
 }
 
-// 存一個表單：items 是要寫的每一列 [{ tab, key, label, opened, values }]
+// 存一個欄位表單：items 是要寫的每一列 [{ tab, key, label, opened, values }]
 //   opened 是打開表單時看到的內容（試算表的格式）；values 是要存的欄位；label 是畫面上的名稱（找不到那一列時說明用）
-// 全部的列必須在同一份試算表，合成一次 batchUpdate：要嘛全部寫進去、要嘛都不寫
 // 回傳 { status: 'saved' }
 //    | { status: 'conflict', conflicts: [{ tab, key, label, field, mine, theirs }], current: { 'tab:key': 現在的那一列 } }
 //    | { status: 'invalid', errors } | { status: 'failed', kind, message }
 // force：衝突的格子也用我的內容覆蓋
 export async function saveRecords({ items, force = false }) {
+  const result = await saveOps({ ops: items.map(({ key, ...item }) => ({ type: 'update', id: key, ...item })), force })
+  if (result.status !== 'conflict') return result
+  const labels = Object.fromEntries(items.map((item) => [`${item.tab}:${item.key}`, item.label]))
+  const conflicts = result.conflicts.map(({ id, ...c }) => ({ ...c, key: id, label: labels[`${c.tab}:${id}`] }))
+  return { ...result, conflicts }
+}
+
+// 刪除時要檢查誰還引用它（lib/refs.js）：要多讀的分頁，可能在另一份試算表
+const REF_TABS = { members: ['projects', 'undergrad_projects', 'columns', 'news'], undergrad_projects: ['news'] }
+const TAB_NAMES = { projects: '計畫', undergrad_projects: '專題', columns: '專欄', news: '消息' }
+
+// 存一組操作（lib/ops.js）：新增、修改、刪除，全部在同一份試算表，合成一次 batchUpdate：要嘛全部寫進去、要嘛都不寫
+//   操作可以帶 label（畫面上的名稱，說明用）
+// 回傳 { status: 'saved' }
+//    | { status: 'conflict', conflicts: [{ tab, id, field, mine, theirs }], idTaken, current }
+//      （idTaken：新增的 id 已經被別人用掉，換一個 id 再存；field 是 null 的是整筆被別人改過或 id 被占用）
+//    | { status: 'invalid', errors, refs } （refs：刪除被擋下時，引用它的 [{ tab, id, title }]）
+//    | { status: 'failed', kind, message }
+export async function saveOps({ ops, force = false }) {
   if (store.saving) return { status: 'failed', kind: 'busy', message: '正在存檔，請稍候' }
   store.saving = true
   try {
-    const spreadsheets = new Set(items.map((item) => spreadsheetOf(item.tab)))
-    if (spreadsheets.size !== 1) throw new Error('一個表單只能存同一份試算表')
+    const spreadsheets = new Set(ops.map((op) => spreadsheetOf(op.tab)))
+    if (spreadsheets.size !== 1) throw new Error('一次存檔只能存同一份試算表')
     const [spreadsheetId] = spreadsheets
-    const tabs = [...new Set(items.map((item) => item.tab))]
+    const tabs = [...new Set(ops.map((op) => op.tab))]
 
-    // 1. 重新讀這幾個分頁，用 key 找到每一列「現在」的位置
+    // 1. 重新讀要寫的分頁；有刪除時，連引用它的分頁一起重新讀（不寫，只拿來檢查）
     const rowsByTab = await readTabs(spreadsheetId, tabs)
-    const conflicts = []
-    const current = {}
-    const writes = []
-    for (const item of items) {
-      const rows = rowsByTab[item.tab]
-      const found = findRow(rows, item.tab, item.key)
-      // 少了這一列時不自動新增（不知道別人是不是故意刪的），請使用者先補上
-      if (!found) return { status: 'failed', kind: 'missing', message: missingRowMessage(item) }
-      const values = cleanValues(item.tab, item.values)
-      const missing = Object.keys(values).filter((field) => !(rows[0] ?? []).includes(field))
-      if (missing.length) return { status: 'failed', kind: 'other', message: `試算表找不到欄位 ${missing.join('、')}，請先在試算表補上標題` }
-      current[`${item.tab}:${item.key}`] = found.record
-
-      // 2. 和打開時比對
-      const plan = planSave({ opened: item.opened, current: found.record, values })
-      for (const conflict of plan.conflicts) conflicts.push({ tab: item.tab, key: item.key, label: item.label, ...conflict })
-      const changes = { ...plan.changes }
-      if (force) for (const { field, mine } of plan.conflicts) changes[field] = mine
-      if (Object.keys(changes).length) writes.push({ tab: item.tab, key: item.key, rowIndex: found.rowIndex, changes })
+    const refTabs = [...new Set(ops.filter((op) => op.type === 'delete').flatMap((op) => REF_TABS[op.tab] ?? []))].filter((tab) => !tabs.includes(tab))
+    const fresh = {}
+    for (const source of ['student', 'professor']) {
+      const wanted = refTabs.filter((tab) => TABS[tab].from === source)
+      if (wanted.length) Object.assign(fresh, await readTabs(SHEET_IDS[source], wanted))
     }
-    if (conflicts.length && !force) return { status: 'conflict', conflicts, current }
-    const records = (rowsOf) => ({ ...store.records, ...Object.fromEntries(tabs.map((tab) => [tab, toRecords(rowsOf[tab], TABS[tab].fields)])) })
-    if (!writes.length) {
+    const freshRecords = Object.fromEntries(Object.entries(fresh).map(([tab, rows]) => [tab, toRecords(rows, TABS[tab].fields)]))
+    const records = (rowsOf) => ({ ...store.records, ...freshRecords, ...Object.fromEntries(tabs.map((tab) => [tab, toRecords(rowsOf[tab], TABS[tab].fields)])) })
+
+    const clean = ops.map((op) => (op.values ? { ...op, values: cleanValues(op.tab, op.values) } : op))
+    for (const op of clean) {
+      const missing = Object.keys(op.values ?? {}).filter((field) => !(rowsByTab[op.tab][0] ?? []).includes(field))
+      if (missing.length) return { status: 'failed', kind: 'other', message: `試算表找不到欄位 ${missing.join('、')}，請先在試算表補上標題` }
+    }
+
+    // 2. 用 id 找到每一列現在的位置，和打開時比對
+    const plan = planOps({ rowsByTab, ops: clean, force })
+    // 少了這一列時不自動新增（不知道別人是不是故意刪的）
+    if (plan.status === 'missing') {
+      const [op] = plan.missing
+      return { status: 'failed', kind: 'missing', message: missingRowMessage({ tab: op.tab, key: op.id, label: op.label ?? op.id }) }
+    }
+    if (plan.status === 'conflict') return { status: 'conflict', conflicts: plan.conflicts, idTaken: plan.idTaken, current: plan.current }
+    if (plan.status === 'same') {
       store.records = records(rowsByTab)
       return { status: 'saved' }
     }
 
-    // 3. 用改過的整份資料跑同步的檢查，只擋這次新造成的錯誤
-    const changedRows = { ...rowsByTab }
-    for (const write of writes) changedRows[write.tab] = withChanges(changedRows[write.tab], write.rowIndex, write.changes)
-    const errors = newErrors(checkAll(rowsByTab, records(rowsByTab)), checkAll(changedRows, records(changedRows)))
-    if (errors.length) return { status: 'invalid', errors }
-
-    // 4. 一次寫入
-    const requests = []
-    for (const write of writes) {
-      const sheetId = await sheetIdOf(spreadsheetId, write.tab)
-      requests.push(...cellRequests({ sheetId, headers: rowsByTab[write.tab][0], rowIndex: write.rowIndex, values: write.changes, fields: TABS[write.tab].fields }))
+    // 3. 刪除的那一筆還有人引用就擋下（用寫完之後的資料算：同一次存檔一起移除引用的不算）
+    const changedRows = applyOps(rowsByTab, plan.writes)
+    const after = records(changedRows)
+    const refs = []
+    const errors = []
+    for (const write of plan.writes.filter((w) => w.type === 'delete')) {
+      const found = references(write.tab, write.id, after)
+      if (!found.length) continue
+      const label = ops.find((op) => op.tab === write.tab && op.id === write.id)?.label ?? write.id
+      refs.push(...found)
+      errors.push(`「${label}」還列在${found.map((ref) => `${TAB_NAMES[ref.tab]}「${ref.title}」`).join('、')}，要先從這些地方移除才能刪除`)
     }
-    await applyRequests(spreadsheetId, requests)
+    if (errors.length) return { status: 'invalid', errors, refs }
 
-    // 5. 再讀一次確認真的存進去了
+    // 4. 用改過的整份資料跑同步的檢查，只擋這次新造成的錯誤
+    const invalid = newErrors(checkAll(rowsByTab, records(rowsByTab)), checkAll(changedRows, after))
+    if (invalid.length) return { status: 'invalid', errors: invalid, refs: [] }
+
+    // 5. 一次寫入（總列數每次重新讀：別人可能剛加過列）
+    sheetIdCache[spreadsheetId] = await readSheetIds(spreadsheetId)
+    await applyRequests(spreadsheetId, opRequests({ info: sheetIdCache[spreadsheetId], rowsByTab, writes: plan.writes }))
+
+    // 6. 再讀一次確認真的存進去了
     const savedRows = await readTabs(spreadsheetId, tabs)
     store.records = records(savedRows)
-    const same = writes.every((write) => {
-      const saved = findRow(savedRows[write.tab], write.tab, write.key)
-      return saved && Object.entries(write.changes).every(([field, value]) => normalize(saved.record[field]) === normalize(value))
+    const same = plan.writes.every((write) => {
+      const saved = findRow(savedRows[write.tab], write.tab, write.id)
+      if (write.type === 'delete') return !saved
+      return saved && Object.entries(write.values).every(([field, value]) => normalize(saved.record[field]) === normalize(value))
     })
     if (!same) return { status: 'failed', kind: 'other', message: '存檔後讀回來的內容不一致，請再按一次儲存' }
     // 剛存的內容可能修好了原本的錯誤：重新檢查（少了欄位的錯誤這裡看不出來，沿用讀取時的結果）
