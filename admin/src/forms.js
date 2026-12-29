@@ -7,6 +7,7 @@
 // 介面上的名稱一律用中文，不出現試算表的欄位名稱或 key（tests/admin/forms.test.js）
 import zh from '../../src/locales/zh.json' with { type: 'json' }
 import { parseStats } from '../../shared/stats.js'
+import { splitRecordKey } from './records.js'
 
 // 頁面說明的共同提示（和 README「頁面說明的字數」一致）
 const INTRO_HINT = '最多顯示 2 行，建議中文 36 字、英文 12 個單字以內'
@@ -193,9 +194,9 @@ export function itemColumns(field) {
   return field.languages === 1 ? [field.key] : [`${field.key}_zh`, `${field.key}_en`]
 }
 
-// 草稿的 key 是表單 id；之前的版本留下、現在不認得的不算「未儲存」
+// 草稿的 key 是表單 id，或一筆資料的「分頁:id」；之前的版本留下、現在不認得的不算「未儲存」
 export function knownDrafts(keys) {
-  return keys.filter((key) => formOf(key))
+  return keys.filter((key) => formOf(key) || splitRecordKey(key))
 }
 
 // 一格要寫試算表的哪幾欄：settings 是 value_*、教授基本資料是 text_*；只有一種語言的只寫中文那一欄

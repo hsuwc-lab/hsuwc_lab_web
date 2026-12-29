@@ -1,0 +1,146 @@
+<script setup>
+// 右側表單：一筆消息、成員、研究計畫或研究著作（欄位在 records.js，流程在 useRecordForm.js）
+// 這個元件只負責畫面；隱藏、預設值、提示都照 records.js 算
+import { computed, nextTick, ref, watch } from 'vue'
+import { RECORDS, fieldsOf } from '../records.js'
+import { store } from '../store.js'
+import TextField from './fields/TextField.vue'
+import ChoiceField from './fields/ChoiceField.vue'
+import SelectField from './fields/SelectField.vue'
+import DateField from './fields/DateField.vue'
+import CheckField from './fields/CheckField.vue'
+import ConflictDialog from './ConflictDialog.vue'
+import ConfirmDialog from './ConfirmDialog.vue'
+
+const props = defineProps({
+  form: { type: Object, required: true },   // useRecordForm 的回傳值
+  lang: { type: String, required: true },
+  focus: { type: Object, default: null },   // { at: 'rec.欄位', n }
+})
+const emit = defineEmits(['lang', 'close', 'open'])
+
+const state = computed(() => props.form.state)
+const record = computed(() => RECORDS[state.value.tab])
+const COMPONENTS = { choice: ChoiceField, select: SelectField, date: DateField, check: CheckField }
+const blank = (value) => !String(value ?? '').trim()
+
+// 這一次要顯示的格子：showIf 為假的不顯示；提示、選項、必填依目前的內容算好
+const fields = computed(() => fieldsOf(state.value.tab)
+  .filter((field) => !field.showIf || field.showIf(state.value.values))
+  .map((field) => ({
+    ...field,
+    target: 'rec',
+    required: typeof field.required === 'function' ? field.required(state.value.values) : field.required,
+    hint: typeof field.hint === 'function' ? field.hint(state.value.values, store.records) : field.hint,
+    options: field.options?.(store.records, state.value.values),
+  })))
+const bilingual = computed(() => fields.value.some((field) => field.languages === 2))
+const columnOf = (field) => (field.languages === 2 ? `${field.key}_${props.lang}` : field.key)
+function noteOf(field) {
+  if (field.languages !== 2 || props.lang !== 'en') return ''
+  const values = state.value.values
+  return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
+}
+
+const confirming = ref(false)
+// 刪除失敗時原因顯示在表單裡（被引用、被別人改過），確認視窗一律關掉
+async function remove() {
+  await props.form.remove()
+  confirming.value = false
+}
+const TAB_NAMES = { projects: '計畫', undergrad_projects: '專題', columns: '專欄', news: '消息' }
+
+watch(() => props.focus, async (focus) => {
+  await nextTick()
+  const box = focus?.at ? document.querySelector(`.panel [data-field="${CSS.escape(focus.at)}"]`) : null
+  const input = (box ?? document.querySelector('.panel .field'))?.querySelector('input, textarea, select, button')
+  input?.focus()
+  box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}, { immediate: true })
+</script>
+
+<template>
+  <aside class="panel" aria-label="編輯" @keydown.esc="emit('close')">
+    <div class="panel-head">
+      <h2>{{ form.isNew.value ? `新增${record.label}` : `編輯${record.label}` }}</h2>
+      <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
+    </div>
+
+    <div class="panel-body">
+      <p v-if="state.restored" class="restored">
+        已找回上次沒存的內容
+        <button type="button" class="link" @click="form.dropDraft">不要，改回原本的</button>
+      </p>
+
+      <div v-if="bilingual" class="tabs" role="tablist" aria-label="語言">
+        <button type="button" role="tab" :aria-selected="lang === 'zh'" :class="{ on: lang === 'zh' }" @click="emit('lang', 'zh')">中文</button>
+        <button type="button" role="tab" :aria-selected="lang === 'en'" :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
+      </div>
+
+      <component
+        :is="COMPONENTS[field.input] ?? TextField"
+        v-for="field in fields"
+        :key="field.key"
+        :field="field"
+        :column="columnOf(field)"
+        :value="state.values[columnOf(field)]"
+        :error="state.fieldErrors[columnOf(field)] ?? ''"
+        :note="noteOf(field)"
+        @input="form.input(columnOf(field), $event)"
+      />
+
+      <div v-if="state.errors.length" class="err" role="alert">
+        <p>這次不能存，原因：</p>
+        <ul><li v-for="error in state.errors" :key="error">{{ error }}</li></ul>
+        <ul v-if="state.refs.length" class="refs">
+          <li v-for="item in state.refs" :key="`${item.tab}:${item.id}`">
+            <button v-if="RECORDS[item.tab]" type="button" class="link" @click="emit('open', `${item.tab}:${item.id}`)">打開{{ TAB_NAMES[item.tab] }}「{{ item.title }}」</button>
+            <span v-else>{{ TAB_NAMES[item.tab] }}「{{ item.title }}」（請在試算表修改）</span>
+          </li>
+        </ul>
+      </div>
+      <p v-if="state.message" class="err" role="alert">{{ state.message }}</p>
+    </div>
+
+    <div class="panel-foot">
+      <button v-if="!form.isNew.value" type="button" class="btn danger" :disabled="store.saving" @click="confirming = true">刪除</button>
+      <span class="status">{{ form.dirty.value ? '有還沒儲存的變更' : '沒有變更' }}</span>
+      <button type="button" class="btn" :disabled="!form.dirty.value || store.saving" @click="form.discard">放棄</button>
+      <button type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || store.saving" @click="form.save">{{ store.saving ? '儲存中…' : '儲存' }}</button>
+    </div>
+
+    <ConfirmDialog
+      v-if="confirming"
+      :title="`刪除「${record.titleOf(state.opened)}」？`"
+      text="明天凌晨 3 點更新後會從網站消失"
+      confirm="刪除"
+      :busy="store.saving"
+      @confirm="remove"
+      @cancel="confirming = false"
+    />
+    <ConflictDialog v-if="state.conflict" :conflicts="state.conflict.conflicts" multi @mine="form.useMine" @theirs="form.useTheirs" />
+  </aside>
+</template>
+
+<style scoped>
+.panel { flex: 0 0 420px; display: flex; flex-direction: column; border-left: 1px solid var(--rule); background: var(--bg); min-height: 0; }
+.panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--rule); }
+.panel-head h2 { flex: 1; font: 21px var(--disp); }
+.x { background: none; border: 0; width: 44px; height: 44px; font-size: 20px; color: var(--ink); }
+.panel-body { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
+.restored { margin-bottom: 16px; padding: 8px 12px; border-radius: 4px; background: var(--bsoft); font-size: 14px; }
+.restored .link { margin-left: 8px; padding: 0; }
+.tabs { display: flex; gap: 24px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; min-height: 44px; padding: 0; color: var(--mute); }
+.tabs .on { color: var(--navy); border-color: var(--navy); font-weight: 600; }
+.err { margin: 0 0 16px; color: var(--bad); font-size: 14px; }
+.err ul { padding-left: 1.2em; list-style: disc; }
+.refs .link { padding: 4px 0; }
+.panel-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--rule); }
+.status { flex: 1; font-size: 14px; color: var(--mute); }
+.danger { border-color: var(--bad); color: var(--bad); }
+
+@media (max-width: 1100px) {
+  .panel { position: fixed; inset: 0; z-index: 20; border-left: 0; }
+}
+</style>

@@ -3,17 +3,21 @@
 // 最下面「每一頁共用」（網站名稱與頁尾）不是頁面，點了不換頁
 // 1100px 以下移到上方，六頁、目前頁面的表單、每一頁共用排成一排
 import { PAGES, SHARED, formOf } from '../forms.js'
+import { RECORDS, recordKey } from '../records.js'
 
 const props = defineProps({
   page: { type: String, required: true },
-  editing: { type: String, default: '' },
+  editing: { type: String, default: '' },        // 目前打開的：表單 id、一筆資料的「分頁:id」或「list:分頁」
   unsaved: { type: Array, default: () => [] },   // 有草稿（還沒存）的表單，標示「未儲存」
   empty: { type: Array, default: () => [] },     // 每一格都空白的表單，標示「還沒填」
 })
 const emit = defineEmits(['open'])
 
 // 大標（頁面）上的數字：這一頁有幾項還沒存。切到別頁時看不到小標的「未儲存」，靠這個提醒
+// 消息等一筆一筆的資料：每一筆的草稿都算（「＋ 新增消息」與每一則）
+const recordsOf = (page) => Object.entries(RECORDS).filter(([, record]) => record.page === page).map(([tab, record]) => ({ tab, label: record.label }))
 const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(id)).length
+  + props.unsaved.filter((key) => recordsOf(item.id).some(({ tab }) => key.startsWith(`${tab}:`))).length
 </script>
 
 <template>
@@ -28,6 +32,15 @@ const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(
           <span v-if="unsaved.includes(id)" class="unsaved">未儲存</span>
           <span v-else-if="empty.includes(id)" class="empty">還沒填</span>
         </button>
+        <template v-for="{ tab, label } in recordsOf(item.id)" :key="tab">
+          <button type="button" class="menu-sec" :class="{ on: editing === recordKey(tab, null) }" @click="emit('open', recordKey(tab, null))">
+            <span>＋ 新增{{ label }}</span>
+            <span v-if="unsaved.includes(recordKey(tab, null))" class="unsaved">未儲存</span>
+          </button>
+          <button type="button" class="menu-sec" :class="{ on: editing === `list:${tab}` }" @click="emit('open', `list:${tab}`)">
+            <span>全部{{ label }}</span>
+          </button>
+        </template>
       </template>
     </template>
 

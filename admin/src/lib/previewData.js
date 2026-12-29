@@ -23,13 +23,17 @@ function emptyRow(tab, key) {
 // lists：還沒存的清單 [{ tab, section?, items: [{ key, values }] }]，整份取代那個區塊
 // listPlaceholders：{ 'professor:學歷': 提示文字 }，清單是空的時放一項提示，否則前台整塊不顯示、找不到入口
 // photo：還沒上傳（或剛上傳、還沒同步）的教授照片，blob: 網址
-export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {}, photo = '' }) {
+// drafts：還沒存的一筆（消息、成員…）[{ tab, id, values, isNew }]，values 是試算表的格式；
+//         修改的換掉那一筆，新增的（id 還沒產生時是 'new'）放進清單，中間畫面立刻看得到
+export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {}, photo = '', drafts = [] }) {
   const data = {}
   for (const [tab, { keep }] of Object.entries(TABS)) {
     let list = (records[tab] ?? baseline[tab] ?? []).map((record) => {
       const edit = edits[`${tab}:${rowKey(tab, record)}`]
-      return edit ? { ...record, ...edit } : { ...record }
+      const draft = drafts.find((d) => d.tab === tab && !d.isNew && d.id === record.id)
+      return { ...record, ...edit, ...draft?.values }
     })
+    for (const draft of drafts.filter((d) => d.tab === tab && d.isNew)) list.push({ ...draft.values, id: draft.id })
     if (keep) list = list.filter(keep)
     data[tab] = list
   }

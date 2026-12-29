@@ -14,9 +14,10 @@ export function createDrafts(storage, env) {
         return null
       }
     },
-    set(target, { opened, values }) {
+    // id：新增的一筆第一次存檔時產生的 id（斷線後再存一次要用同一個，才不會變成兩筆）
+    set(target, { opened, values, id }) {
       try {
-        storage.setItem(prefix + target, JSON.stringify({ opened, values }))
+        storage.setItem(prefix + target, JSON.stringify(id ? { opened, values, id } : { opened, values }))
       } catch {
         // 存不進去就算了：畫面上的內容還在，只是關掉後找不回來
       }

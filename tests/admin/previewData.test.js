@@ -117,3 +117,13 @@ test('還沒上傳的新照片（blob: 網址）直接放進教授照片；沒�
   assert.equal(photoOf(undefined), 'old.jpg')
   assert.equal(photoOf('blob:http://localhost/abc'), 'blob:http://localhost/abc')
 })
+
+test('還沒存的一筆（drafts）：修改的換掉那一筆，新增的放進清單', () => {
+  const news = [{ id: 'n-1', title_zh: '舊', category: 'News', date: '2026-12-01' }]
+  const drafts = [
+    { tab: 'news', id: 'n-1', values: { title_zh: '新' } },
+    { tab: 'news', id: 'new', values: { title_zh: '剛新增', category: 'Award', date: '2026-12-29' }, isNew: true },
+  ]
+  const { data } = toPreviewData({ records: { ...records, news }, baseline, edits: {}, placeholders: {}, drafts })
+  assert.deepEqual(data.news.map((n) => [n.id, n.title_zh]), [['n-1', '新'], ['new', '剛新增']])
+})
