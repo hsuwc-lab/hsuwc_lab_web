@@ -4,6 +4,7 @@
 import { TABS } from '../../../shared/schema.js'
 import { rowKey } from './rows.js'
 import { listItems, sameList } from './list.js'
+import { RECORDS, fieldsOf, columnsOf } from '../records.js'
 
 // JSON 裡沒有、不能比的欄位：專欄的 Google 文件連結（JSON 放的是轉出來的內文）
 const SKIP = { columns: ['doc_zh', 'doc_en'] }
@@ -138,12 +139,62 @@ export function pendingChanges(records, baseline) {
       const fields = diffFields(tab, before, record)
       if (fields.length) result.push({ tab, key, target, kind: 'changed', title: titleOf(tab, record), fields })
     }
+    // hidden：列還在試算表，只是改成不公開（還原＝改回公開，不是重新新增）
+    const rows = new Set(records[tab].map((record) => rowKey(tab, record)))
     for (const [key, list] of base) {
-      list.slice(seen.get(key) ?? 0).forEach((record) => result.push({ tab, key, target: `${tab}:${key}`, kind: 'removed', title: titleOf(tab, record), fields: [] }))
+      list.slice(seen.get(key) ?? 0).forEach((record) => result.push({
+        tab, key, target: `${tab}:${key}`, kind: 'removed', title: titleOf(tab, record), fields: [], ...(keep && rows.has(key) ? { hidden: true } : {}),
+      }))
     }
     if (tab === 'research' || tab === 'professor') {
       result.push(...listChanges(tab, all.filter((record) => isList(tab, record)), (baseline[tab] ?? []).filter((record) => isList(tab, record))))
     }
   }
   return result
+}
+
+// ===== 一筆一筆的資料（消息、成員、計畫、著作）：等待上線頁怎麼顯示 =====
+const splitList = (text) => String(text ?? '').split(',').map((part) => part.trim()).filter(Boolean)
+const fieldOf = (tab, column) => (RECORDS[tab] ? fieldsOf(tab).filter((field) => columnsOf(field).includes(column)) : [])
+
+// 欄位的中文名稱（和表單相同）；雙語的加上「中文」「English」
+export function fieldLabel(tab, column) {
+  const fields = fieldOf(tab, column)
+  if (fields.length > 1) return RECORDS[tab].columnLabels?.[column] ?? fields[0].label
+  const [field] = fields
+  if (!field) return column
+  return field.languages === 2 ? `${field.label}（${column.endsWith('_en') ? 'English' : '中文'}）` : field.label
+}
+
+// 一格的值寫成畫面上的樣子：代碼換中文、入學年換民國、id 換姓名或名稱、勾選換是／否；認不得的 id 照原樣
+export function displayValue(tab, column, value, records) {
+  if (value === true) return '是'
+  if (value === false) return '否'
+  if (value == null || String(value).trim() === '') return '（空白）'
+  const [field] = fieldOf(tab, column)
+  const nameOf = (list, id, ...keys) => {
+    const row = (records[list] ?? []).find((r) => r.id === id)
+    return row ? keys.map((k) => row[k]).find(Boolean) ?? id : id
+  }
+  const names = (list, ...keys) => splitList(value).map((id) => nameOf(list, id, ...keys)).join('、')
+  if (column === 'related_id') {
+    return (records.members ?? []).some((m) => m.id === value) ? nameOf('members', value, 'name_zh', 'name_en') : nameOf('undergrad_projects', value, 'title_zh', 'title_en')
+  }
+  if (!field) return String(value)
+  if (field.input === 'choice') return field.options().find((option) => option.value === value)?.label ?? String(value)
+  if (field.offset) return String(Number(value) - field.offset)
+  if (field.input === 'people') return names('members', 'name_zh', 'name_en')
+  if (field.input === 'collab') return names('collab_fields', 'name_zh', 'name_en')
+  if (column === 'area') return names('research', 'title_zh', 'title_en')
+  return String(value)
+}
+
+// 多筆一起還原時的順序：先刪除，引用別人的先刪（消息→計畫、著作→成員→跨領域合作）；
+// 再做新增與修改，被引用的先加（跨領域合作→成員→計畫、著作→消息），才不會因為順序被擋下
+const RANK = { collab_fields: 0, members: 1, undergrad_projects: 2, projects: 3, publications: 3, news: 4 }
+export function restoreOrder(steps) {
+  const rank = (step) => RANK[step.tab] ?? 5
+  const deletes = steps.filter((s) => s.type === 'delete').sort((a, b) => rank(b) - rank(a))
+  const others = steps.filter((s) => s.type !== 'delete').sort((a, b) => rank(a) - rank(b))
+  return [...deletes, ...others]
 }

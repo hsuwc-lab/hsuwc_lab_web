@@ -44,6 +44,8 @@ export const RECORDS = {
     // 「全部消息」清單：新到舊，每列前面是日期與分類
     sort: (a, b) => String(b.date).localeCompare(String(a.date)),
     metaOf: (record) => [record.date, zh.categories[record.category] ?? record.category],
+    // 好幾格寫同一欄時，等待上線頁用這個名稱
+    columnLabels: { related_id: '得獎對象' },
     fields: [
       { key: 'category', label: '分類', input: 'choice', languages: 1, required: true, options: () => options(zh.categories) },
       { key: 'date', label: '日期', input: 'date', languages: 1, required: true },

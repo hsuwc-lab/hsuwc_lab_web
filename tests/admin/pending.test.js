@@ -1,7 +1,7 @@
 // 等待上線：試算表現在的內容和上次同步的 JSON 比對：npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pendingChanges, listLines } from '../../admin/src/lib/pending.js'
+import { pendingChanges, listLines, displayValue, fieldLabel, restoreOrder } from '../../admin/src/lib/pending.js'
 
 const news = (id, title, extra = {}) => ({ id, date: '2026-12-24', category: 'News', title_zh: title, title_en: '', summary_zh: '', summary_en: '', link: '', award_to: '', honor: false, related_id: '', ...extra })
 
@@ -105,4 +105,46 @@ test('上次同步的 JSON 少了新欄位，和試算表的空白視為相同',
 test('名稱太長時截短', () => {
   const [change] = pendingChanges({ news: [news('n-1', '長'.repeat(100))] }, { news: [news('n-1', '短')] })
   assert.equal(change.title, '長'.repeat(40) + '…')
+})
+
+// ===== 階段 5：四種資料 =====
+test('把已上線的成員改成未公開：標明 hidden，還原時改回公開而不是重新新增', () => {
+  const baseline = { members: [member('m-2025-a-ms', true), member('m-2025-c-ms', true)] }
+  const records = { members: [member('m-2025-a-ms', false)] }
+  assert.deepEqual(pendingChanges(records, baseline).map((c) => [c.key, c.kind, Boolean(c.hidden)]), [['m-2025-a-ms', 'removed', true], ['m-2025-c-ms', 'removed', false]])
+})
+test('displayValue：代碼換中文、入學年換民國、id 換姓名或名稱、勾選換是／否', () => {
+  const records = {
+    members: [{ id: 'm-2025-a-ms', name_zh: '甲' }, { id: 'm-2024-b-phd', name_zh: '乙' }],
+    undergrad_projects: [{ id: 'u-2025-1', title_zh: '專題甲' }],
+    research: [{ id: 'hci', title_zh: '人機互動' }],
+    collab_fields: [{ id: 'health', name_zh: '醫療照護' }],
+  }
+  assert.equal(displayValue('members', 'degree', 'ms', records), '碩士生')
+  assert.equal(displayValue('members', 'status', 'alumni', records), '已畢業')
+  assert.equal(displayValue('news', 'category', 'Award', records), '獲獎')
+  assert.equal(displayValue('publications', 'author_role', 'first_corresponding', records), '第一暨通訊作者')
+  assert.equal(displayValue('members', 'entry_year', 2025, records), '114')
+  assert.equal(displayValue('projects', 'member_ids', 'm-2025-a-ms,m-2024-b-phd', records), '甲、乙')
+  assert.equal(displayValue('news', 'related_id', 'u-2025-1', records), '專題甲')
+  assert.equal(displayValue('news', 'related_id', 'm-2024-b-phd', records), '乙')
+  assert.equal(displayValue('projects', 'area', 'hci, gone', records), '人機互動、gone')
+  assert.equal(displayValue('projects', 'collab_fields', 'health', records), '醫療照護')
+  assert.equal(displayValue('news', 'honor', true, records), '是')
+  assert.equal(displayValue('news', 'honor', false, records), '否')
+  assert.equal(displayValue('news', 'link', '', records), '（空白）')
+})
+test('欄位名稱用 records.js 的中文', () => {
+  assert.equal(fieldLabel('news', 'title_en'), '標題（English）')
+  assert.equal(fieldLabel('members', 'entry_year'), '入學年')
+  assert.equal(fieldLabel('news', 'related_id'), '得獎對象')
+})
+test('多筆還原的順序：刪除先做、引用別人的先刪；新增時被引用的先加', () => {
+  const steps = [
+    { tab: 'members', type: 'delete' }, { tab: 'news', type: 'delete' },
+    { tab: 'news', type: 'insert' }, { tab: 'members', type: 'insert' }, { tab: 'collab_fields', type: 'insert' }, { tab: 'projects', type: 'update' },
+  ]
+  assert.deepEqual(restoreOrder(steps).map((s) => `${s.type}:${s.tab}`), [
+    'delete:news', 'delete:members', 'insert:collab_fields', 'insert:members', 'update:projects', 'insert:news',
+  ])
 })

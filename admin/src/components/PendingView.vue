@@ -1,13 +1,16 @@
 <script setup>
 // 等待上線：已存進試算表、但網站還沒更新的內容（每天凌晨 3 點同步後才會上網站）
-// 後台表單裡的內容可以「修改」「還原」：欄位表單的格子、清單（教授完整介紹的區塊、研究領域）、教授照片
-// 其他資料只列出來，請在試算表修改
+// 後台表單裡的內容可以「修改」「還原」：欄位表單的格子、清單（教授完整介紹的區塊、研究領域）、教授照片，
+// 以及一筆一筆的消息、成員、研究計畫、研究著作（records.js）
+// 跨領域合作只列出來（跟著計畫或著作一起新增）；其他資料請在試算表修改
 import { computed, onMounted, ref } from 'vue'
-import { loadAll, saveList, saveRecords, store } from '../store.js'
+import { loadAll, saveList, saveOps, saveRecords, store } from '../store.js'
+import { TABS } from '../../../shared/schema.js'
+import { RECORDS } from '../records.js'
 import { fieldColumns, formOfTarget, splitTarget } from '../forms.js'
 import { rowKey } from '../lib/rows.js'
 import { listItems, rebase } from '../lib/list.js'
-import { listLines } from '../lib/pending.js'
+import { listLines, displayValue, fieldLabel, restoreOrder } from '../lib/pending.js'
 
 const props = defineProps({
   changes: { type: Array, required: true },    // pendingChanges 的結果
@@ -41,13 +44,18 @@ const isLong = (item) => String(item.before ?? '').length > 80 || String(item.af
 // 可以在後台修改、還原的：屬於某個表單的內容
 // 欄位表單與照片是改格子，刪除的列無法這樣還原；清單整份寫回，整個區塊被刪掉也能還原
 const infoOf = (target) => formOfTarget(target)
+const isRecord = (change) => Boolean(RECORDS[change.tab])
+const changeOf = (target) => props.changes.find((c) => c.target === target)
 const editable = (change) => {
+  if (isRecord(change)) return true
   const info = infoOf(change.target)
   if (!info) return false
   return info.form.kind === 'list' || change.kind !== 'removed'
 }
 // 名稱：表單的名稱，表單有好幾格時再加上是哪一格
 function labelOf(target) {
+  const change = changeOf(target)
+  if (change && isRecord(change)) return change.title
   const { form, field } = infoOf(target)
   return field && form.fields.length > 1 ? `${form.label}・${field.label}` : form.label
 }
@@ -104,6 +112,29 @@ const accessOf = (target) => (infoOf(target).form.kind === 'list' ? listOf(targe
 
 // 還原＝把上次同步的內容寫回試算表，照存檔的規則檢查（研究領域還有計畫或著作在用時不能刪，會擋下並說明）
 // 回傳 { target, before（還原前試算表的內容）, result }
+// 一筆資料的還原：新增的＝刪除（被引用時擋下並說明）、修改的＝寫回舊內容、刪除的＝用原本的 id 重新新增、
+// 改成未公開的＝改回公開。undo 是「復原」要做的反向操作
+const pick = (record, fields) => Object.fromEntries(fields.map((field) => [field, record?.[field] ?? '']))
+function recordStep(change) {
+  const { tab, key: id, title: label } = change
+  const all = Object.keys(TABS[tab].fields)
+  const now = store.records[tab]?.find((row) => row.id === id)
+  const base = props.baseline[tab]?.find((row) => row.id === id)
+  if (change.kind === 'added') {
+    return { tab, type: 'delete', op: { type: 'delete', tab, id, opened: now, label }, undo: { type: 'insert', tab, id, values: pick(now, all), label } }
+  }
+  if (change.kind === 'changed') {
+    const fields = change.fields.map((item) => item.field)
+    const values = pick(base, fields)
+    return { tab, type: 'update', op: { type: 'update', tab, id, opened: now, values, label }, undo: { type: 'update', tab, id, opened: { ...now, ...values }, values: pick(now, fields), label } }
+  }
+  if (change.hidden) {
+    return { tab, type: 'update', op: { type: 'update', tab, id, opened: now, values: { show: true }, label }, undo: { type: 'update', tab, id, opened: { ...now, show: true }, values: { show: false }, label } }
+  }
+  const values = pick(base, all)
+  return { tab, type: 'insert', op: { type: 'insert', tab, id, values, label }, undo: { type: 'delete', tab, id, opened: values, label } }
+}
+
 async function restoreOne(target) {
   const access = accessOf(target)
   const before = access.current()
@@ -117,15 +148,21 @@ function reasonOf(result) {
   return result.message
 }
 
-// 多筆時逐筆執行，列出沒有成功的
+// 多筆時逐筆執行，列出沒有成功的；一筆一筆的資料照 restoreOrder 的順序（被引用的先加、引用別人的先刪）
 async function restore(targets) {
   busy.value = true
   failures.value = []
   const done = []
-  for (const target of targets) {
+  const records = restoreOrder(targets.map(changeOf).filter((change) => change && isRecord(change)).map((change) => ({ ...recordStep(change), target: change.target })))
+  for (const target of targets.filter((t) => !records.some((step) => step.target === t))) {
     const { before, result } = await restoreOne(target)
     if (result.status === 'saved') done.push({ target, before })
     else failures.value.push(`${labelOf(target)}：${reasonOf(result)}`)
+  }
+  for (const step of records) {
+    const result = await saveOps({ ops: [step.op] })
+    if (result.status === 'saved') done.push({ target: step.target, undo: step.undo })
+    else failures.value.push(`${labelOf(step.target)}：${reasonOf(result)}`)
   }
   busy.value = false
   checked.value = checked.value.filter((t) => !done.some((d) => d.target === t))
@@ -139,10 +176,15 @@ async function restore(targets) {
 async function undo(done) {
   busy.value = true
   failures.value = []
-  for (const { target, before } of done) {
-    const access = accessOf(target)
-    const result = await access.write(access.baseline(), before)
-    if (result.status !== 'saved') failures.value.push(`${labelOf(target)}：${reasonOf(result)}`)
+  // 反過來的順序：還原時先加的，復原時最後刪
+  for (const { target, before, undo: step } of [...done].reverse()) {
+    let result
+    if (step) result = await saveOps({ ops: [step] })
+    else {
+      const access = accessOf(target)
+      result = await access.write(access.baseline(), before)
+    }
+    if (result.status !== 'saved') failures.value.push(`${step?.label ?? labelOf(target)}：${reasonOf(result)}`)
   }
   busy.value = false
   emit('restored', done.map((d) => d.target))
@@ -172,7 +214,8 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
 
     <section v-for="group in groups" :key="group.tab" class="group">
       <h2>{{ group.label }}</h2>
-      <p v-if="!group.items.some(editable)" class="note">請在試算表修改</p>
+      <p v-if="group.tab === 'collab_fields'" class="note">跟著計畫或著作一起新增，不能單獨還原</p>
+      <p v-else-if="!group.items.some(editable)" class="note">請在試算表修改</p>
       <ul>
         <li v-for="change in group.items" :key="`${change.kind}:${change.key}`" class="item">
           <div class="item-head">
@@ -183,10 +226,11 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
               :value="change.target"
               :aria-label="`勾選 ${labelOf(change.target)}`"
             />
-            <span class="kind" :class="change.kind">{{ KIND[change.kind] }}</span>
+            <span class="kind" :class="change.kind">{{ change.hidden ? '改成未公開' : KIND[change.kind] }}</span>
             <span class="title">{{ editable(change) ? labelOf(change.target) : change.title }}</span>
             <template v-if="editable(change)">
-              <button type="button" class="link" @click="emit('edit', change.target)">修改</button>
+              <!-- 已經從試算表刪掉的一筆沒有表單可以打開，只能還原 -->
+              <button v-if="!(isRecord(change) && change.kind === 'removed' && !change.hidden)" type="button" class="link" @click="emit('edit', change.target)">修改</button>
               <button type="button" class="link" :disabled="busy" @click="restore([change.target])">還原</button>
             </template>
           </div>
@@ -205,8 +249,11 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
           </div>
           <ul v-else-if="change.fields.length" class="fields">
             <li v-for="item in change.fields" :key="item.field">
-              <span class="field">{{ isPhoto(change) ? '檔名' : FIELD_NAMES[item.field] ?? item.field }}</span>
+              <span class="field">{{ isPhoto(change) ? '檔名' : isRecord(change) ? fieldLabel(change.tab, item.field) : FIELD_NAMES[item.field] ?? item.field }}</span>
               <template v-if="isLong(item)">內容有修改</template>
+              <template v-else-if="isRecord(change)">
+                <span class="before">{{ displayValue(change.tab, item.field, item.before, store.records) }}</span> → <span class="after">{{ displayValue(change.tab, item.field, item.after, store.records) }}</span>
+              </template>
               <template v-else><span class="before">{{ show(item.before) }}</span> → <span class="after">{{ show(item.after) }}</span></template>
             </li>
           </ul>
