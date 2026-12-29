@@ -4,12 +4,11 @@
 // 成員的挑選與排序寫在 content.js 的 getCurrentMembers（博士生 → 碩士生，同身分依入學年）
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getCurrentMembers } from '../../utils/content.js'
+import { getCurrentMembers, photoUrl } from '../../utils/content.js'
 import defaultAvatar from '../../assets/default-avatar.svg'
 import ScrollRow from '../ScrollRow.vue'
 
 const { t } = useI18n()
-const base = import.meta.env.BASE_URL
 
 const members = computed(() =>
   getCurrentMembers().map((member) => ({
@@ -32,8 +31,8 @@ const members = computed(() =>
         </h2>
       </template>
 
-      <div v-for="member in members" :key="member.id" class="person" data-edit="sheet:members">
-        <img :src="member.photo ? `${base}images/members/${member.photo}` : defaultAvatar" alt="" class="avatar" />
+      <div v-for="member in members" :key="member.id" class="person" :data-edit="`members:${member.id}`">
+        <img :src="member.photo ? photoUrl('members', member.photo) : defaultAvatar" alt="" class="avatar" />
         <p class="person-name">{{ member.nameZh }}</p>
         <!-- 沒有英文名時保留一行空白，讓每格的學籍身分對齊同一高度 -->
         <p class="person-name-en" :aria-hidden="!member.nameEn">{{ member.nameEn || ' ' }}</p>

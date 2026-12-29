@@ -4,6 +4,7 @@
 import { TABS } from '../../../shared/schema.js'
 import { fieldsOf, columnsOf } from '../records.js'
 import { normalize } from './save.js'
+import { splitUrls, isHttpUrl } from '../../../shared/related.js'
 
 // 複選的格子：表單裡是陣列，試算表是半形逗號分隔（讀的時候逗號後的空白也認得）
 const MULTI = ['pills', 'people', 'collab']
@@ -19,11 +20,15 @@ const blank = (value) => !String(value ?? '').trim()
 export function recordToForm(tab, record) {
   const form = {}
   for (const field of fieldsOf(tab)) {
+    if (field.virtual) form[field.key] = []
+    if (field.input === 'urls') form[field.key] = splitUrls(record?.[field.key])
+    if (field.virtual || field.input === 'urls') continue
     for (const column of columnsOf(field)) {
       const value = record?.[column]
       const formKey = field.languages === 2 ? column : field.key
       if (field.input === 'check') form[formKey] = value === true
       else if (MULTI.includes(field.input)) form[formKey] = splitList(value)
+      else if (field.offset) form[formKey] = value == null || value === '' ? '' : String(value - field.offset)
       else if (field.accepts && !blank(value) && !field.accepts(value)) form[formKey] = ''
       else form[formKey] = value == null ? '' : String(value)
     }
@@ -37,8 +42,9 @@ export function clearHidden(tab, values) {
   for (const field of fieldsOf(tab)) {
     if (!field.clearWhenHidden || shown(field, values)) continue
     for (const column of columnsOf(field)) {
-      result[field.languages === 2 ? column : field.key] = field.input === 'check' ? false : MULTI.includes(field.input) ? [] : ''
+      result[field.languages === 2 ? column : field.key] = field.input === 'check' ? false : MULTI.includes(field.input) || field.input === 'urls' ? [] : ''
     }
+    if (field.virtual) result[field.key] = []
   }
   return result
 }
@@ -55,7 +61,8 @@ export function formToRecord(tab, values) {
       const value = clean[field.languages === 2 ? column : field.key]
       if (field.input === 'check') record[column] = value === true
       else if (MULTI.includes(field.input)) record[column] = (value ?? []).map(listItem).join(',')
-      else if (types[column] === 'number') record[column] = blank(value) ? '' : Number(value)
+      else if (field.input === 'urls') record[column] = (value ?? []).map((url) => url.trim()).filter(Boolean).join('\n')
+      else if (types[column] === 'number') record[column] = blank(value) ? '' : Number(value) + (field.offset ?? 0)
       else if (column in record && blank(value)) continue
       else record[column] = String(value ?? '').trim()
     }
@@ -64,10 +71,12 @@ export function formToRecord(tab, values) {
 }
 
 // 和打開時比，改了哪幾欄：兩邊都經過同一套轉換，試算表裡的寫法（例如多了空白）沒動過就不算改
+// 不是試算表欄的格子（論文得獎）：有新增的項目就算有變更
 export function changedFields(tab, values, opened) {
   const mine = formToRecord(tab, values)
   const was = formToRecord(tab, recordToForm(tab, opened))
-  return Object.keys(mine).filter((column) => normalize(mine[column]) !== normalize(was[column]))
+  const virtual = fieldsOf(tab).filter((field) => field.virtual && values[field.key]?.length).map((field) => field.key)
+  return [...Object.keys(mine).filter((column) => normalize(mine[column]) !== normalize(was[column])), ...virtual]
 }
 
 // 儲存前的檢查：必填（只看中文那一格，英文空白時前台顯示中文）、網址。隱藏的格子不檢查
@@ -79,13 +88,27 @@ export function checkRecord(tab, values) {
     const at = field.languages === 2 ? `${field.key}_zh` : field.key
     const value = values[at]
     const required = typeof field.required === 'function' ? field.required(values) : field.required
-    const empty = field.input === 'check' ? !value : MULTI.includes(field.input) ? !value?.length : blank(value)
+    const empty = field.input === 'check' ? !value : Array.isArray(value) ? !value.length : blank(value)
     if (required && empty) errors[at] = '必填'
     else if (field.input === 'url' && !blank(value) && !/^https?:\/\//i.test(String(value).trim())) errors[at] = '請貼上完整網址，開頭是 https://'
+    else if (field.input === 'urls' && (value ?? []).some((url) => !blank(url) && !isHttpUrl(url))) errors[at] = '請貼上完整網址，開頭是 https://'
+    else if (field.input === 'year' && !blank(value) && !/^\d{1,3}$/.test(String(value).trim())) {
+      errors[at] = /^\d{4}$/.test(String(value).trim()) ? '請填民國年，例如 114' : '請填數字，例如 114'
+    }
     if (field.check && !errors[at]) {
       const message = field.check(values)
       if (message) errors[at] = message
     }
   }
   return errors
+}
+
+// 論文得獎 → 一則獲獎消息（不含 id）：標題「姓名獲獎項」，英文姓名與英文獎名都有才有英文標題
+// award：{ title_zh, title_en, date, honor }
+export function awardNews(member, award) {
+  const titleEn = member.name_en && award.title_en ? `${member.name_en} Received ${award.title_en.trim()}` : ''
+  return {
+    date: award.date, category: 'Award', title_zh: `${member.name_zh}獲${award.title_zh.trim()}`, title_en: titleEn,
+    award_to: member.degree, related_id: member.id, honor: award.honor === true,
+  }
 }

@@ -107,6 +107,7 @@ export async function saveRecords({ items, force = false }) {
 // 刪除時要檢查誰還引用它（lib/refs.js）：要多讀的分頁，可能在另一份試算表
 const REF_TABS = { members: ['projects', 'undergrad_projects', 'columns', 'news'], undergrad_projects: ['news'] }
 const TAB_NAMES = { projects: '計畫', undergrad_projects: '專題', columns: '專欄', news: '消息' }
+const DELETE_NAMES = { members: '該成員資料', undergrad_projects: '該專題資料' }
 
 // 存一組操作（lib/ops.js）：新增、修改、刪除，全部在同一份試算表，合成一次 batchUpdate：要嘛全部寫進去、要嘛都不寫
 //   操作可以帶 label（畫面上的名稱，說明用）
@@ -164,7 +165,7 @@ export async function saveOps({ ops, force = false }) {
       if (!found.length) continue
       const label = ops.find((op) => op.tab === write.tab && op.id === write.id)?.label ?? write.id
       refs.push(...found)
-      errors.push(`「${label}」還列在${found.map((ref) => `${TAB_NAMES[ref.tab]}「${ref.title}」`).join('、')}，要先從這些地方移除才能刪除`)
+      errors.push(`「${label}」還列在${found.map((ref) => `${TAB_NAMES[ref.tab]}「${ref.title}」`).join('、')}，需移除後才能刪除${DELETE_NAMES[write.tab]}`)
     }
     if (errors.length) return { status: 'invalid', errors, refs }
 

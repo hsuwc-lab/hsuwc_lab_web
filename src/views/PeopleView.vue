@@ -7,10 +7,9 @@ import ScrollRow from '../components/ScrollRow.vue'
 import CopyButton from '../components/CopyButton.vue'
 import CapybaraTyping from '../components/CapybaraTyping.vue'
 import defaultAvatar from '../assets/default-avatar.svg'
-import { classYear, getAlumniGroups, getMemberGroups, getSetting, getThesisGroups } from '../utils/content.js'
+import { classYear, getAlumniGroups, getMemberGroups, getSetting, getThesisGroups, photoUrl } from '../utils/content.js'
 
 const {t, locale} = useI18n()
-const base = import.meta.env.BASE_URL
 
 const tabs = computed(() => [
   { label: t('nav.members'), to: { name: 'people' } },
@@ -30,9 +29,7 @@ function alumniTitle(classOf){
 }
 
 //校友頭像
-const avatar = (member) => (member.photo ? 
-  `${base}images/members/${member.photo}` : defaultAvatar
-)
+const avatar = (member) => (member.photo ? photoUrl('members', member.photo) : defaultAvatar)
 
 // 標題帶的說明（settings people_intro，成員與學位論文兩頁共用；保留換行，最多顯示 2 行，空白時不顯示）
 const intro = computed(() => getSetting('people_intro', locale.value))
@@ -94,7 +91,7 @@ const email = computed(() => getSetting('email', locale.value))
           </div>
         </template>
 
-        <div v-for="member in group.items" :id="member.id" :key="member.id" class="alumni-card">
+        <div v-for="member in group.items" :id="member.id" :key="member.id" class="alumni-card" :data-edit="`members:${member.id}`">
           <img :src="avatar(member)" alt="" class="alumni-avatar" loading="lazy" />
           <p class="alumni-name-zh">{{ member.name_zh }}</p>
           <p v-if="member.name_en" class="alumni-name-en">{{ member.name_en }}</p>

@@ -3,11 +3,15 @@
 // 草稿的 key 是「分頁:id」，新增的是「分頁:new」，連同第一次存檔時產生的 id 一起存：斷線後再存一次用同一個 id
 import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf, columnsOf, recordKey } from './records.js'
-import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden } from './lib/convert.js'
+import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden, awardNews } from './lib/convert.js'
 import { makeId } from './lib/ids.js'
 import { resolveCollab } from './lib/collab.js'
 import { saveOps, store } from './store.js'
 import { TABS } from '../../shared/schema.js'
+import { uploadPhoto } from './google/drive.js'
+import { foldersFor } from './config.js'
+import { photoName } from './lib/photo.js'
+import { GoogleError } from './lib/errors.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
 
@@ -29,6 +33,9 @@ export function useRecordForm({ drafts, notify }) {
     values: {}, newId: '', restored: false,
     errors: [], refs: [], message: '', fieldErrors: {},
     conflict: null,  // { conflicts, current }
+    // 照片：photo 是選好、裁好的新照片 { blob, url }（values.photo 先放它的 blob: 網址，中間畫面才看得到）；
+    // uploaded 是已經上傳、還沒寫進試算表的檔名（再存一次只補寫試算表，不重複上傳）。照片不存草稿
+    photo: null, uploaded: '', uploading: false,
   })
   const isNew = computed(() => Boolean(state.tab) && !state.id)
   const key = computed(() => (state.tab ? recordKey(state.tab, state.id) : ''))
@@ -52,6 +59,10 @@ export function useRecordForm({ drafts, notify }) {
     state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(store.records, new Date()) })
     state.opened = draft?.opened ?? (record && { ...record })
     state.values = draft?.values ?? recordToForm(tab, record ?? state.initial)
+    // 草稿裡的 blob: 網址在重新整理後就失效了（照片不存草稿），換回原本的照片
+    if (String(state.values.photo ?? '').startsWith('blob:')) state.values = { ...state.values, photo: record?.photo ?? '' }
+    state.photo = null
+    state.uploaded = ''
     state.newId = draft?.id ?? ''
     state.restored = Boolean(draft)
     state.conflict = null
@@ -82,8 +93,17 @@ export function useRecordForm({ drafts, notify }) {
     remember()
   }
 
+  // 選好新照片（或按「換一張」清掉）
+  function setPhoto(photo) {
+    state.photo = photo
+    state.uploaded = ''
+    input('photo', photo?.url ?? state.opened?.photo ?? '')
+  }
+
   function discard() {
     clearMessages()
+    state.photo = null
+    state.uploaded = ''
     state.values = recordToForm(state.tab, state.opened ?? state.initial)
     state.restored = false
     remember()
@@ -104,8 +124,11 @@ export function useRecordForm({ drafts, notify }) {
     state.opened = { ...current(state.tab, id) }
     state.values = recordToForm(state.tab, state.opened)
     state.restored = false
+    const photo = Boolean(state.uploaded)
+    state.photo = null
+    state.uploaded = ''
     remember()
-    notify.toast({ text: SAVED })
+    notify.toast({ text: photo ? '已存進試算表，新照片明天凌晨 3 點更新後才會出現在網站上' : SAVED })
   }
 
   // 回傳是否存好（離開前詢問的「儲存」存好才離開）
@@ -113,6 +136,7 @@ export function useRecordForm({ drafts, notify }) {
     const { tab } = state
     clearMessages()
     const fieldErrors = checkRecord(tab, state.values)
+    if ((state.values.awards ?? []).some((award) => !String(award.title_zh ?? '').trim() || !award.date)) fieldErrors.awards = '每個得獎都要填獎項名稱與日期'
     const first = Object.keys(fieldErrors)[0]
     if (first) {
       state.fieldErrors = fieldErrors
@@ -138,28 +162,69 @@ export function useRecordForm({ drafts, notify }) {
       remember()
       inserts = []
     }
-    const record = formToRecord(tab, values)
-    const label = RECORDS[tab].titleOf(record)
-    let result
-    if (!state.id) {
-      // 新增：id 被別人用掉（idTaken）時換下一個再存，最多三次
-      const taken = []
-      for (let tries = 0; tries < 3; tries++) {
-        if (!state.newId) {
-          state.newId = makeId(tab, record, [...(store.records[tab] ?? []).map((row) => row.id), ...taken], new Date())
-          remember()   // 先記下 id：斷線後其實已經存進去，再存一次才會認出是同一筆
-        }
-        result = await saveOps({ ops: [...inserts, { type: 'insert', tab, id: state.newId, values: { ...record, id: state.newId }, label }] })
-        if (result.status !== 'conflict' || !result.idTaken) break
-        taken.push(state.newId)
-        state.newId = ''
-      }
-      if (result.status === 'saved') afterSave(state.newId)
-    } else {
-      const changed = changedFields(tab, values, state.opened)
-      result = await saveOps({ ops: [...inserts, { type: 'update', tab, id: state.id, opened: state.opened, values: pick(record, changed), label }] })
-      if (result.status === 'saved') afterSave(state.id)
+    // 新增：先產生 id（照片檔名、得獎消息都要用），記進草稿：斷線後其實已經存進去，再存一次才會認出是同一筆
+    if (!state.id && !state.newId) {
+      state.newId = makeId(tab, formToRecord(tab, values), (store.records[tab] ?? []).map((row) => row.id), new Date())
+      remember()
     }
+    // 論文得獎：每一則先給消息 id，同樣記進草稿，再存一次才不會變成兩則
+    const giveIds = (taken = []) => {
+      const awards = state.values.awards ?? []
+      const used = [...(store.records.news ?? []).map((n) => n.id), ...taken, ...awards.map((a) => a.id).filter(Boolean)]
+      const withIds = awards.map((award) => {
+        if (award.id && !taken.includes(award.id)) return award
+        const id = makeId('news', award, used)
+        used.push(id)
+        return { ...award, id }
+      })
+      state.values = { ...state.values, awards: withIds }
+      values = { ...values, awards: withIds }
+      remember()
+    }
+    if ((values.awards ?? []).some((award) => !award.id)) giveIds()
+
+    // 照片：先上傳（新檔名，同步只下載新檔名），再和其他欄位一起寫進試算表
+    if (state.photo && !state.uploaded) {
+      const field = fieldsOf(tab).find((f) => f.input === 'photo')
+      const name = photoName(state.id ?? state.newId, new Date())
+      state.uploading = true
+      try {
+        await uploadPhoto({ blob: state.photo.blob, name, folderId: foldersFor(location.hostname)[field.folder] })
+        state.uploaded = name
+      } catch (error) {
+        state.message = error instanceof GoogleError ? error.message : '上傳照片失敗，請再試一次'
+        return false
+      } finally {
+        state.uploading = false
+      }
+    }
+    if (state.uploaded) values = { ...values, photo: state.uploaded }
+
+    // 這一筆＋新的跨領域合作＋論文得獎的消息，同一份試算表一次寫入
+    const opsFor = (id) => {
+      const record = formToRecord(tab, values)
+      const label = RECORDS[tab].titleOf(record)
+      const main = state.id
+        ? { type: 'update', tab, id, opened: state.opened, values: pick(record, changedFields(tab, values, state.opened).filter((c) => c in record)), label }
+        : { type: 'insert', tab, id, values: { ...record, id }, label }
+      const news = (values.awards ?? []).map((award) => ({
+        type: 'insert', tab: 'news', id: award.id, values: { ...awardNews({ ...record, id }, award), id: award.id }, label: award.title_zh,
+      }))
+      return [...inserts, main, ...news]
+    }
+    // id 被別人用掉（idTaken）：換掉被占用的那幾個 id 再存，最多三次
+    let result
+    const taken = []
+    for (let tries = 0; tries < 3; tries++) {
+      result = await saveOps({ ops: opsFor(state.id ?? state.newId) })
+      if (result.status !== 'conflict' || !result.idTaken) break
+      taken.push(...result.conflicts.filter((c) => c.field === null && c.mine).map((c) => c.id))
+      if (!state.id && taken.includes(state.newId)) {
+        state.newId = makeId(tab, formToRecord(tab, values), [...(store.records[tab] ?? []).map((row) => row.id), ...taken], new Date())
+      }
+      giveIds(taken)
+    }
+    if (result.status === 'saved') afterSave(state.id ?? state.newId)
     if (result.status === 'saved') return true
     return failedSave(result)
   }
@@ -226,5 +291,5 @@ export function useRecordForm({ drafts, notify }) {
     return [{ tab: state.tab, id: state.id ?? 'new', values: formToRecord(state.tab, state.values), isNew: isNew.value }]
   })
 
-  return { state, isNew, key, dirty, open, close, input, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
+  return { state, isNew, key, dirty, open, close, input, setPhoto, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
 }

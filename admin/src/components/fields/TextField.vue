@@ -46,7 +46,7 @@ const hintId = computed(() => `${id.value}-hint`)
       :value="value"
       :lang="isEn ? 'en' : 'zh-Hant'"
       :disabled="disabled"
-      :inputmode="field.input === 'url' ? 'url' : undefined"
+      :inputmode="{ url: 'url', year: 'numeric' }[field.input]"
       :placeholder="field.input === 'url' ? 'https://' : undefined"
       :list="field.suggestions?.length ? `${id}-list` : undefined"
       :aria-invalid="error ? 'true' : undefined"

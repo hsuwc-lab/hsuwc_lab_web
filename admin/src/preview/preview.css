@@ -17,6 +17,14 @@
 }
 /* 中英文都空白：前台不會顯示這段，後台顯示較淡的提示文字當作入口 */
 [data-edit][data-edit-empty] { opacity: 0.6; }
+/* 沒公開的成員：前台不會出現，後台變淡並標「未公開」，才找得到、點得到 */
+[data-edit][data-edit-off] { position: relative; opacity: 0.5; }
+[data-edit][data-edit-off]::after {
+  content: '未公開';
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  padding: 0 6px; border-radius: 4px; font-size: 12px; line-height: 1.6; white-space: nowrap;
+  background: var(--color-text-muted); color: var(--color-bg);
+}
 
 #hwc-edit-badge {
   position: absolute;

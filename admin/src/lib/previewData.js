@@ -7,7 +7,7 @@ import { rowKey } from './rows.js'
 // edits：{ 'settings:people_intro': { value_zh, value_en } }，key 是「分頁:rowKey」（和表單的 target 相同）
 // baseline：上次同步的 JSON（外層的 siteData）；專欄內文與照片檔名只有同步後才有，從這裡補
 // placeholders：{ 目標: 提示文字 }，中英文都空白時顯示，否則前台不顯示那段、後台就找不到入口
-// 回傳 { data: { 分頁: [...] }, emptyTargets: [顯示提示文字的目標] }
+// 回傳 { data: { 分頁: [...] }, emptyTargets: [顯示提示文字的目標], offTargets: [沒公開的成員] }
 // 'professor:基本資料|name' → ['professor', '基本資料|name']
 const splitKey = (target) => [target.slice(0, target.indexOf(':')), target.slice(target.indexOf(':') + 1)]
 
@@ -27,6 +27,7 @@ function emptyRow(tab, key) {
 //         修改的換掉那一筆，新增的（id 還沒產生時是 'new'）放進清單，中間畫面立刻看得到
 export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {}, photo = '', drafts = [] }) {
   const data = {}
+  const offTargets = []
   for (const [tab, { keep }] of Object.entries(TABS)) {
     let list = (records[tab] ?? baseline[tab] ?? []).map((record) => {
       const edit = edits[`${tab}:${rowKey(tab, record)}`]
@@ -34,7 +35,11 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
       return { ...record, ...edit, ...draft?.values }
     })
     for (const draft of drafts.filter((d) => d.tab === tab && d.isNew)) list.push({ ...draft.values, id: draft.id })
-    if (keep) list = list.filter(keep)
+    // 沒公開的成員照樣顯示（後台才找得到、點得到），記在 offTargets，中間畫面把它變淡並標「未公開」
+    if (tab === 'members') {
+      for (const member of list.filter((m) => !keep(m))) offTargets.push(`members:${member.id}`)
+      list = list.map((member) => ({ ...member, show: true }))
+    } else if (keep) list = list.filter(keep)
     data[tab] = list
   }
 
@@ -60,7 +65,8 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
 
   // 照片：試算表填的是雲端上的原始檔名，同步後才有 repo 裡壓縮好的檔案（副檔名可能不同）；還沒同步的照片先不顯示
   const basePhotos = new Map((baseline.members ?? []).map((m) => [m.id, m.photo]))
-  data.members = data.members.map((member) => ({ ...member, photo: basePhotos.get(member.id) ?? '' }))
+  // 剛選好、還沒上傳的照片是 blob: 網址，直接顯示
+  data.members = data.members.map((member) => ({ ...member, photo: String(member.photo).startsWith('blob:') ? member.photo : basePhotos.get(member.id) ?? '' }))
   const baseProfessorPhoto = (baseline.professor ?? []).find((row) => row.section === '基本資料' && row.key === 'photo')
   data.professor = data.professor.map((row) =>
     row.section === '基本資料' && row.key === 'photo'
@@ -91,5 +97,5 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
       : { section, key: '', order: 1, period: '', text_zh: text, text_en: '' })
     emptyTargets.push(target)
   }
-  return { data, emptyTargets }
+  return { data, emptyTargets, offTargets }
 }

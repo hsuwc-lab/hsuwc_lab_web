@@ -19,6 +19,7 @@ const BASE = import.meta.env.BASE_URL
 let router = null
 let startPath = '/zh/'
 let emptyTargets = []
+let offTargets = []     // 沒公開的成員（data-edit 的值）
 let editing = []        // 正在編輯的表單有哪些格子（data-edit 的值）
 let scrollTarget = ''   // 等那一格出現在畫面上（例如剛換頁）再捲過去
 
@@ -30,6 +31,7 @@ window.addEventListener('message', (event) => {
   if (message.type === 'data') {
     setSiteData(message.data)
     emptyTargets = message.emptyTargets ?? []
+    offTargets = message.offTargets ?? []
     if (!router) start()
     else scheduleMark()
   } else if (message.type === 'go') {
@@ -71,6 +73,7 @@ function markAll() {
     el.tabIndex = 0
     el.setAttribute('role', 'button')
     el.toggleAttribute('data-edit-empty', emptyTargets.includes(el.dataset.edit))
+    el.toggleAttribute('data-edit-off', offTargets.includes(el.dataset.edit))
     el.toggleAttribute('data-edit-now', editing.includes(el.dataset.edit))
   }
   placeBadge()

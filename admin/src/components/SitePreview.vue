@@ -6,7 +6,7 @@ import { SOURCE, isOurMessage, toPlain } from '../lib/messages.js'
 import { SHEET_IDS } from '../store.js'
 
 const props = defineProps({
-  data: { type: Object, required: true },          // toPreviewData 的結果 { data, emptyTargets }
+  data: { type: Object, required: true },          // toPreviewData 的結果 { data, emptyTargets, offTargets }
   path: { type: String, required: true },          // 前台網址（/zh/undergrad）
   focus: { type: Object, default: () => ({ targets: [] }) },   // 正在編輯的地方：{ targets, scrollTo, n }
   sheetErrors: { type: Array, default: () => [] },
@@ -24,7 +24,7 @@ let lastPath = ''   // iframe 目前的網址：iframe 自己換頁時不再叫�
 function send(message) {
   if (ready) frame.value?.contentWindow?.postMessage({ source: SOURCE, ...message }, location.origin)
 }
-const sendData = () => send({ type: 'data', data: toPlain(props.data.data), emptyTargets: [...props.data.emptyTargets] })
+const sendData = () => send({ type: 'data', data: toPlain(props.data.data), emptyTargets: [...props.data.emptyTargets], offTargets: [...props.data.offTargets] })
 const sendPath = () => {
   if (props.path === lastPath) return
   lastPath = props.path

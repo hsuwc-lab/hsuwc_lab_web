@@ -10,7 +10,7 @@ import { GoogleError } from './lib/errors.js'
 import { SHEET_IDS, loadAll, missingRowMessage, saveList, saveRecords, store, usedMessage } from './store.js'
 import { siteData } from '../../src/utils/siteData.js'
 import { TABS } from '../../shared/schema.js'
-import { FORMS, PAGES, fieldColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
+import { FORMS, PAGES, fieldColumns, itemColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
 import { toPreviewData } from './lib/previewData.js'
 import { createDrafts } from './lib/drafts.js'
 import { normalize } from './lib/save.js'
@@ -30,7 +30,8 @@ import LeaveDialog from './components/LeaveDialog.vue'
 import PendingView from './components/PendingView.vue'
 import RecordPanel from './components/RecordPanel.vue'
 import RecordList from './components/RecordList.vue'
-import { RECORDS, splitRecordKey } from './records.js'
+import CenterAlert from './components/CenterAlert.vue'
+import { RECORDS, splitRecordKey, fieldsOf, columnsOf } from './records.js'
 import { useRecordForm } from './useRecordForm.js'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
@@ -144,6 +145,37 @@ const rec = useRecordForm({
   notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
+const alert = ref(null)   // 畫面中間淡入淡出的錯誤 { title, text }
+
+// 存檔、刪除的錯誤：表單裡的紅框與說明照舊，另外在畫面中間淡入淡出一次（表單長時，下方的錯誤可能沒看到）
+// 只在錯誤「從沒有變成有」時顯示：打字時紅框逐一消失不會再跳出來。flush: 'sync'：存檔先清空再放新的錯誤，兩次都要看到
+const showAlert = (lines) => { alert.value = { title: '儲存失敗', text: lines.join('\n') } }
+const reasons = (errors) => errors.map((error) => `原因：${error}`)
+function watchErrors(source, labelOf) {
+  watch(() => source().fieldErrors, (now, was) => {
+    if (Object.keys(now ?? {}).length && !Object.keys(was ?? {}).length) {
+      showAlert(Object.entries(now).map(([at, message]) => `原因：「${labelOf(at)}」${message}`))
+    }
+  }, { flush: 'sync' })
+  watch(() => source().errors, (now) => { if (now?.length) showAlert(reasons(now)) }, { flush: 'sync' })
+  watch(() => source().message, (now) => { if (now) showAlert(reasons([now])) }, { flush: 'sync' })
+}
+// 紅框的格子 → 畫面上的名稱：一筆資料是「欄位」，表單是「target.欄位」，清單是「項目.欄位」
+const LANG_NAMES = { zh: '中文', en: 'English' }
+function recordLabel(at) {
+  const field = fieldsOf(rec.state.tab).find((f) => f.key === at || columnsOf(f).includes(at))
+  if (!field) return at
+  return field.languages === 2 ? `${field.label}（${LANG_NAMES[at.slice(-2)]}）` : field.label
+}
+function formLabel(at) {
+  const column = at.slice(at.lastIndexOf('.') + 1)
+  const fields = editingForm.value?.fields ?? []
+  const field = fields.find((f) => (f.target ? at.startsWith(`${f.target}.`) : itemColumns(f).includes(column)))
+  if (!field) return '有一格'
+  return field.languages === 2 ? `${field.label}（${LANG_NAMES[column.slice(-2)]}）` : field.label
+}
+watchErrors(() => rec.state, recordLabel)
+watchErrors(() => form, formLabel)
 // 左邊選單標示目前打開的項目
 const activeKey = computed(() => editing.value || rec.key.value || (listing.value && `list:${listing.value}`))
 // 離開前詢問時的名稱
@@ -716,6 +748,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       </div>
     </template>
     <ToastMessage :toast="toast" @close="toast = null" />
+    <CenterAlert :alert="alert" @close="alert = null" />
   </div>
 </template>
 

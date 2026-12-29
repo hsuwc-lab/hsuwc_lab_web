@@ -1,7 +1,7 @@
 // 試算表的值 ↔ 表單的值、有沒有改過、儲存前的檢查：npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { recordToForm, formToRecord, changedFields, checkRecord } from '../../admin/src/lib/convert.js'
+import { recordToForm, formToRecord, changedFields, checkRecord, awardNews } from '../../admin/src/lib/convert.js'
 
 const award = {
   id: 'n-20261224-1', date: '2026-12-24', category: 'Award', title_zh: '獲獎', title_en: '', summary_zh: '', summary_en: '',
@@ -66,4 +66,38 @@ test('研究著作來回轉換一次內容不變；年份要西元四位數', ()
   assert.deepEqual(formToRecord('publications', form), rest)
   assert.deepEqual(changedFields('publications', form, pub), [])
   assert.deepEqual(checkRecord('publications', { ...form, year: '113' }), { year: '請填西元四位數，例如 2024' })
+})
+
+const member = {
+  id: 'm-2025-cheng-huiwen-ms', name_zh: '鄭惠文', name_en: 'Hui-Wen Cheng', status: 'alumni', degree: 'ms', entry_year: 2025, class_of: 115,
+  photo: 'a.jpg', thesis_title_zh: '論文', thesis_title_en: '', thesis_url: 'https://a.tw/1\nhttps://b.tw/2', show: true,
+}
+test('成員：入學年試算表西元 ↔ 表單民國；畢業年兩邊都是民國；論文網址多行 ↔ 多格', () => {
+  const form = recordToForm('members', member)
+  assert.equal(form.entry_year, '114')
+  assert.equal(form.class_of, '115')
+  assert.deepEqual(form.thesis_url, ['https://a.tw/1', 'https://b.tw/2'])
+  const record = formToRecord('members', { ...form, thesis_url: ['https://a.tw/1', ' ', 'https://c.tw/3'] })
+  assert.equal(record.entry_year, 2025)
+  assert.equal(record.class_of, 115)
+  assert.equal(record.thesis_url, 'https://a.tw/1\nhttps://c.tw/3')
+  assert.deepEqual(changedFields('members', form, member), [])
+})
+test('成員：民國年只收 1～3 位數；畢業年早於入學年擋下；狀態改回現任時畢業年清空、論文保留', () => {
+  const form = recordToForm('members', member)
+  assert.deepEqual(checkRecord('members', { ...form, entry_year: '2025' }), { entry_year: '請填民國年，例如 114' })
+  assert.deepEqual(checkRecord('members', { ...form, class_of: '113' }), { class_of: '畢業年不能早於入學年' })
+  const current = formToRecord('members', { ...form, status: 'current' })
+  assert.equal(current.class_of, '')
+  assert.equal(current.thesis_title_zh, '論文')
+  assert.deepEqual(checkRecord('members', { ...form, thesis_url: ['www.x.tw'] }), { thesis_url: '請貼上完整網址，開頭是 https://' })
+})
+test('論文得獎產生的消息', () => {
+  const news = awardNews(member, { title_zh: '最佳論文獎', title_en: 'Best Paper Award', date: '2026-12-24', honor: true })
+  assert.deepEqual(news, {
+    date: '2026-12-24', category: 'Award', title_zh: '鄭惠文獲最佳論文獎', title_en: 'Hui-Wen Cheng Received Best Paper Award',
+    award_to: 'ms', related_id: 'm-2025-cheng-huiwen-ms', honor: true,
+  })
+  assert.equal(awardNews({ ...member, name_en: '' }, { title_zh: '獎', title_en: 'Award', date: '2026-12-24' }).title_en, '')
+  assert.equal(awardNews(member, { title_zh: '獎', title_en: '', date: '2026-12-24' }).title_en, '')
 })

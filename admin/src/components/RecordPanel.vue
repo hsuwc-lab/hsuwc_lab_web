@@ -13,6 +13,9 @@ import MonthField from './fields/MonthField.vue'
 import PillsField from './fields/PillsField.vue'
 import PeopleField from './fields/PeopleField.vue'
 import CollabField from './fields/CollabField.vue'
+import UrlsField from './fields/UrlsField.vue'
+import AwardsField from './fields/AwardsField.vue'
+import PhotoField from './fields/PhotoField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 
@@ -27,7 +30,7 @@ const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
 const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField,
-  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField,
+  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField,
 }
 const blank = (value) => !String(value ?? '').trim()
 
@@ -41,7 +44,13 @@ const fields = computed(() => fieldsOf(state.value.tab)
     hint: typeof field.hint === 'function' ? field.hint(state.value.values, store.records) : field.hint,
     options: field.options?.(store.records, state.value.values),
     suggestions: field.suggest?.(store.records, columnOf(field)),
+    memberId: state.value.id,
   })))
+// 已存檔的成員不能改身分（id 含身分）
+const locked = (field) => field.lockedWhenSaved && !props.form.isNew.value
+const busy = computed(() => store.saving || state.value.uploading)
+// 照片：目前試算表有填照片、而且這次沒選新的，才能「移除照片」
+const hasPhoto = computed(() => Boolean(state.value.values.photo) && !state.value.photo)
 const bilingual = computed(() => fields.value.some((field) => field.languages === 2))
 const columnOf = (field) => (field.languages === 2 ? `${field.key}_${props.lang}` : field.key)
 function noteOf(field) {
@@ -88,14 +97,22 @@ watch(() => props.focus, async (focus) => {
       </div>
 
       <template v-for="field in fields" :key="field.key">
+        <div v-if="field.input === 'photo'" class="field" :data-field="`rec.${field.key}`">
+          <p class="field-label">{{ field.label }}</p>
+          <PhotoField :form="field" :chosen="Boolean(state.photo)" @photo="form.setPhoto" />
+          <button v-if="hasPhoto" type="button" class="link" @click="form.input('photo', '')">移除照片</button>
+        </div>
         <component
+          v-else
           :is="COMPONENTS[field.input] ?? TextField"
           :field="field"
           :column="columnOf(field)"
           :value="state.values[columnOf(field)]"
           :error="state.fieldErrors[columnOf(field)] ?? ''"
           :note="noteOf(field)"
+          :disabled="locked(field)"
           @input="form.input(columnOf(field), $event)"
+          @open="emit('open', $event)"
         />
         <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
         <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">看詳情頁</button>
@@ -115,10 +132,10 @@ watch(() => props.focus, async (focus) => {
     </div>
 
     <div class="panel-foot">
-      <button v-if="!form.isNew.value" type="button" class="btn danger" :disabled="store.saving" @click="confirming = true">刪除</button>
+      <button v-if="!form.isNew.value" type="button" class="btn danger" :disabled="busy" @click="confirming = true">刪除</button>
       <span class="status">{{ form.dirty.value ? '有還沒儲存的變更' : '沒有變更' }}</span>
-      <button type="button" class="btn" :disabled="!form.dirty.value || store.saving" @click="form.discard">放棄</button>
-      <button type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || store.saving" @click="form.save">{{ store.saving ? '儲存中…' : '儲存' }}</button>
+      <button type="button" class="btn" :disabled="!form.dirty.value || busy" @click="form.discard">放棄</button>
+      <button type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || busy" @click="form.save">{{ state.uploading ? '上傳照片中…' : store.saving ? '儲存中…' : '儲存' }}</button>
     </div>
 
     <ConfirmDialog
