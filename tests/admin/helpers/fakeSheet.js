@@ -4,6 +4,8 @@ import { TABS } from '../../../shared/schema.js'
 import { toRecords } from '../../../shared/convert.js'
 import { planOps, applyOps, matchesSent } from '../../../admin/src/lib/ops.js'
 import { createDrafts } from '../../../admin/src/lib/drafts.js'
+import { validate } from '../../../shared/validate.js'
+import { newErrors } from '../../../admin/src/lib/save.js'
 
 globalThis.location = { hostname: 'localhost' }   // store.js 載入時要用（測試不會真的連 Google）
 const { useRecordForm } = await import('../../../admin/src/useRecordForm.js')
@@ -11,9 +13,10 @@ const { useRecordForm } = await import('../../../admin/src/useRecordForm.js')
 const header = (tab) => Object.keys(TABS[tab].fields)
 
 export function fakeSheet() {
-  let rows = Object.fromEntries(['news', 'members', 'projects', 'collab_fields', 'research', 'professor', 'publications'].map((tab) => [tab, [header(tab)]]))
+  let rows = Object.fromEntries(Object.keys(TABS).map((tab) => [tab, [header(tab)]]))
+  const recordsOf = (from) => Object.fromEntries(Object.entries(from).map(([tab, r]) => [tab, toRecords(r, TABS[tab].fields)]))
   const store = { records: {}, saving: false }
-  const refresh = () => { store.records = Object.fromEntries(Object.entries(rows).map(([tab, r]) => [tab, toRecords(r, TABS[tab].fields)])) }
+  const refresh = () => { store.records = recordsOf(rows) }
   refresh()
   const sheet = {
     store, fail: [], uploads: 0, readFails: false,
@@ -29,7 +32,11 @@ export function fakeSheet() {
       const plan = planOps({ rowsByTab: rows, ops })
       if (plan.status === 'missing') return { status: 'failed', kind: 'missing', message: '少了' }
       if (plan.status === 'conflict') return { status: 'conflict', conflicts: plan.conflicts, idTaken: plan.idTaken, current: plan.current }
-      rows = applyOps(rows, plan.writes)
+      // 和 store.js 一樣：用同步的規則檢查，只擋這次新造成的錯誤（全部不寫）
+      const changed = applyOps(rows, plan.writes)
+      const errors = newErrors(validate(recordsOf(rows)).errors, validate(recordsOf(changed)).errors)
+      if (errors.length) return { status: 'invalid', errors, refs: [] }
+      rows = changed
       // 回應失敗時畫面上的資料沒有更新（真的 store.js 也是）
       if (fail === 'after') return { status: 'failed', kind: 'network', message: '連不上' }
       refresh()
@@ -41,7 +48,11 @@ export function fakeSheet() {
     },
     reloads: 0,
     async reload() { sheet.reloads++ },
-    async uploadPhoto() { sheet.uploads++ },
+    uploadFails: 0,   // 接下來幾次上傳要失敗
+    async uploadPhoto() {
+      if (sheet.uploadFails > 0) { sheet.uploadFails--; throw new Error('上傳失敗') }
+      sheet.uploads++
+    },
   }
   return sheet
 }
