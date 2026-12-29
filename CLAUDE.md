@@ -99,11 +99,11 @@ public/images/    同步下載的照片（members/、professor/、columns/）
 public/            網站圖示 favicon.svg、favicon-48.png、apple-touch-icon.png（180×180）與分享預覽圖 og-image.png（1200×630），都由 Logo 製作
 scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id；讀試算表、照片、專欄文件）
-shared/           同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（試算表的列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）、stats.js（首頁成就數字的算法）；不可 import Node 專用模組或 JSON
+shared/           同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（試算表的列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）、stats.js（首頁成就數字的算法）、clusters.js（大學學群）；不可 import Node 專用模組或 JSON
 tests/            測試（Node 內建的 node:test，`npm test`）：shared/ 是共用規則，admin/ 是後台的純函式
 admin/            後台（/admin/），見「後台」
 ├── index.html、preview.html   後台入口；中間的前台畫面（iframe）
-└── src/          config.js（用戶端 ID、試算表與照片資料夾 id）、google/（auth.js 登入、sheets.js 讀寫試算表、drive.js 上傳照片：只有這三個檔案接觸 Google）、lib/（純函式，可用 Node 測試）、store.js（資料與存檔流程）、forms.js（後台可以改的內容：表單清單）、components/（fields/ 是各種輸入欄位）、preview/（iframe 裡的程式）
+└── src/          config.js（用戶端 ID、試算表與照片資料夾 id）、google/（auth.js 登入、sheets.js 讀寫試算表、drive.js 上傳照片：只有這三個檔案接觸 Google）、lib/（純函式，可用 Node 測試）、store.js（資料與存檔流程）、forms.js（後台可以改的內容：表單清單）、records.js（一筆一筆的資料：消息、成員、研究計畫、研究著作的欄位）、useRecordForm.js（這四種資料的打開、草稿、存檔、刪除流程）、components/（fields/ 是各種輸入欄位）、preview/（iframe 裡的程式）
 .github/workflows/deploy.yml  同步＋建置＋部署
 docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference/（視覺參考稿）
 ```
@@ -637,13 +637,21 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 網址 `https://hsuwc-lab.github.io/hsuwc_lab_web/admin/`（結尾要有 `/`）。架構書 `docs/admin/admin-design.md`，畫面參考 `docs/admin/admin-preview.html`，實作計畫 `docs/admin/admin-plan*.md`。前台不放連結，`admin/index.html`、`admin/preview.html` 都有 `noindex`，不列入 sitemap。
 
-目前（階段 4）能做的：登入登出；中間顯示即時的前台畫面；修改首頁（姓名、職稱與標語、教授照片、簡介、學歷、經歷、開設課程、學術服務、Office Hours、聯絡資訊、學術連結、成就數字、訪客導覽）、研究領域、各頁標題下方的說明、「我的領域不在這裡」、加入專題、想加入實驗室、網站名稱與頁尾，並存進試算表；草稿；兩人同時改的提醒；等待上線頁（列出已存檔、還沒同步上網站的內容，後台表單裡的內容可以還原）。消息、成員、研究計畫、研究著作、歷屆專題、專欄仍在試算表修改。
+目前（階段 5）能做的：登入登出；中間顯示即時的前台畫面；修改首頁（姓名、職稱與標語、教授照片、簡介、學歷、經歷、開設課程、學術服務、Office Hours、聯絡資訊、學術連結、成就數字、訪客導覽）、研究領域、各頁標題下方的說明、「我的領域不在這裡」、加入專題、想加入實驗室、網站名稱與頁尾；新增、修改、刪除消息、成員（含照片、論文得獎）、研究計畫、研究著作（含跨領域合作）；草稿；兩人同時改的提醒；等待上線頁（列出已存檔、還沒同步上網站的內容，可以還原）。歷屆專題、專欄仍在試算表修改（階段 7、8）；新增多筆與 DOI 帶入是階段 6。
 
 可以改的內容都列在 `admin/src/forms.js` 的 `FORMS`，一個表單對應右側打開的一個編輯面板，分三種：
 
 - **欄位表單**（`kind: 'fields'`）：一個表單可以有好幾格，可以跨 settings 與 professor 基本資料（同一份試算表，一次寫入，`store.js` 的 `saveRecords`）
 - **清單表單**（`kind: 'list'`）：教授完整介紹的一個區塊（簡介、學歷、經歷…）、研究領域。可以新增、刪除、排序（用按鈕，不做拖曳），**整份一次存**（`saveList`、`lib/list.js`）：professor 的區塊每一列 `order` 常常都是 1，沒辦法逐列配對，所以把打開時的整份清單和試算表現在的整份比對，一樣才寫入；存檔時 `order` 重新編成 1、2、3…。新的研究領域存檔時才由英文名稱產生 id，已有的 id 不變；還有計畫或著作使用的研究領域不能刪
 - **照片表單**（`kind: 'photo'`）：教授照片
+- **一筆一筆的資料**（`admin/src/records.js` 的 `RECORDS`：消息、成員、研究計畫、研究著作）：一筆一個表單，用 `id` 對應試算表的一列；欄位、必填、出現條件（`showIf`）、隱藏時清空（`clearWhenHidden`）、預設值都寫在 `records.js`，轉換在 `lib/convert.js`，流程在 `useRecordForm.js`，畫面是 `RecordPanel.vue`、「全部消息」這類清單是 `RecordList.vue`
+  - 左邊選單每種資料有「＋ 新增…」與「全部…」；中間畫面點到那一筆就打開它的表單（新增時中間畫面立刻出現這一筆）
+  - **id 由後台產生**（`lib/ids.js`，格式見「id 格式」），使用者看不到也改不了；新增的草稿連同產生的 id 一起存，斷線後再存一次用同一個 id，不會變成兩筆
+  - 存檔是「一組操作」（`store.js` 的 `saveOps`、`lib/ops.js`：新增、修改、刪除），同一份試算表合成一次 `batchUpdate`；新增寫在第一個空白列（只有未勾核取方塊的列也算），布林欄一律寫 true／false、其他空白格不寫；新增的 id 已被別人用掉時換下一個再存，最多三次
+  - **刪除**：先確認；還被引用（成員被計畫、專題、專欄、獲獎消息引用，專題被獲獎消息引用，`lib/refs.js`）時擋下並列出是哪幾筆，消息、計畫可以直接點開
+  - **成員**：已存檔的不能改身分（id 含身分）；入學年畫面填民國、存西元，畢業年兩邊都是民國；照片裁成正方形（圓形預覽），用 `<成員 id>-日期-時間.jpg` 上傳到成員照片資料夾；論文得獎存檔時和成員一起新增成獲獎消息（標題「姓名獲獎項」、`related_id` 是成員 id），之後要改就改那則消息；沒公開的成員在中間畫面照樣出現、變淡並標「未公開」（`previewData.js` 的 `offTargets`，前台元件不改判斷）
+  - **跨領域合作**（計畫、著作）：先選學群（`shared/clusters.js`），再選既有的領域或新增名稱；打名稱時列出相近的既有領域，同名的直接帶入原本的（`lib/collab.js`）。計畫和新領域在同一份試算表一次寫入；著作在教授試算表，先寫領域、再寫著作，著作失敗時表單記住領域已存好，再存一次只存著作
+  - 存檔或刪除的錯誤，除了表單裡的紅框與說明，也會在畫面中間淡入淡出一次（`CenterAlert.vue`，`App.vue` 的 `watchErrors`）
 - 介面上一律用中文名稱，不出現試算表的欄位名稱、key、`＃`、`｜` 這類代號；試算表少了某一列時不自動新增，提示使用者先補上
 
 不能打破的規則：
@@ -657,7 +665,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **前台元件改成可替換資料**：資料一律從 `src/utils/siteData.js` 讀，元件與 `content.js` 要「用到時才讀」（`computed`），不能在載入時就存成常數。前台的畫面與行為不得因此改變
 - **`data-edit` 屬性**（前台為了後台只能加這個屬性，對前台沒有任何作用）：
   - 欄位表單的一格：`data-edit="分頁:key"`（例如 `settings:collab_intro`、`professor:基本資料|tagline`）；清單：`professor:區塊名稱`、`research`；值和 `forms.js` 的 `target` 相同，點到就打開所屬的表單
-  - 只能在試算表改的區塊：`data-edit="sheet:分頁"`（例如 `NewsRow` 的 `sheet:news`）。預覽不標成可以編輯、不擋連結，點了提示「這一塊目前請在試算表修改」並附試算表連結（`preview/main.js`）
+  - 一筆一筆的資料：`data-edit="分頁:id"`（例如 `NewsRow` 的 `news:n-20261224-1`、`MemberCard` 的 `members:<id>`），點到就打開那一筆
+  - 只能在試算表改的區塊：`data-edit="sheet:分頁"`（例如專欄文章頁的 `sheet:columns`）。預覽不標成可以編輯、不擋連結，點了提示「這一塊目前請在試算表修改」並附試算表連結（`preview/main.js`）
 - **照片**：在瀏覽器裁切成 4:5、轉 JPEG 後，用新檔名（`professor-日期-時間.jpg`）上傳到雲端硬碟（`google/drive.js`，只要 `drive.file` 權限），再把檔名寫進 professor「基本資料」`photo` 的 `text_zh`；雲端的舊照片不刪。上傳成功、寫試算表失敗時記住檔名，再存一次只補寫試算表、不重複上傳。正式網址才上傳到正式照片資料夾（`config.js` 的 `foldersFor`），其他一律上傳到測試照片資料夾。照片不存草稿；中間畫面用 `blob:` 網址即時顯示（`content.js` 的 `photoUrl`）
 - **等待上線**（`lib/pending.js`）：試算表現在的內容和上次同步的 JSON 比對。教授完整介紹的每個區塊、研究領域各合成一筆，兩邊並排顯示；`order` 重新編號但順序沒變不算修改。還原＝把上次同步的內容寫回試算表，照存檔的規則檢查
 - **草稿**存在 localStorage（`hwc-admin:test:…`／`hwc-admin:live:…`），只放使用者打的字與打開時看到的內容，不放憑證；讀寫失敗時當成沒有草稿
@@ -798,6 +807,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 - 專欄系列選項格式為「中文／英文」（全形斜線）；「不屬於任何系列」「不加標籤」為特殊選項
 - publications、columns 分頁最後一欄 `edit_url`（編輯回應連結）由 Apps Script 寫入，同步不輸出
 - 已確定：教授只填 Google 表單與 Google 文件，學生不介入專欄與著作的上架；不用表單時間戳記當 id（編輯回應會更新時間戳記）
+- **注意**：後台也能改著作（階段 5）。教授用 Google 表單的「編輯回應」修改同一篇著作時，Apps Script 會用表單的內容整列覆蓋，**蓋掉後台改過的內容**；同一篇著作請只用一種方式修改
 
 ## 資料欄位
 
@@ -853,7 +863,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | news `category` | `News`、`Event`、`Award`、`Publication` |
 | news `award_to` | `professor`（教授）、`phd`（博士生）、`ms`（碩士生）、`undergrad`（專題生）；只有 `category` 為 `Award` 時填 |
 | settings `home_stats` | `pubs`、`projects`、`student_awards`、`student_journals` |
-| collab_fields `group` | 大學學群（中文）：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動；空白時歸到「其他」。增減學群時要同時改 `content.js` 與 `shared/validate.js` 的 `COLLAB_CLUSTERS`、`locales` 的 `collab.clusters`、「選項」分頁 |
+| collab_fields `group` | 大學學群（中文）：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動；空白時歸到「其他」。增減學群時要同時改 `shared/clusters.js` 的 `COLLAB_CLUSTERS`（前台、同步的檢查、後台共用）、`locales` 的 `collab.clusters`、「選項」分頁 |
 
 新增圖示代碼時，要同時在 `ResearchIcon.vue` 加上圖示、在「選項」分頁加上選項。
 
@@ -875,13 +885,15 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 
 | 分頁 | 格式 | 範例 | 產生方式 |
 | --- | --- | --- | --- |
-| members | `m-入學年-姓-名拼音-學位`（學位同 `degree`） | `m-2022-li-muheng-phd` | 學生手填 |
-| projects | `p-起始年月-英文名稱頭字母縮寫`（撞名加數字） | `p-202508-pt` | 學生手填 |
-| news | `n-年月日-流水號` | `n-20261117-1` | 學生手填 |
-| undergrad_projects | `u-年份-流水號` | `u-2025-1` | 學生手填 |
-| collab_fields | 簡短英文，**不可為 `other` 或 `none`**（網址保留字）；會出現在分享網址與 QR code 裡，上線後不要改 | `health` | 學生手填 |
+| members | `m-入學西元年-姓-名-身分`（英文姓名的最後一個字是姓，其餘去掉連字號接在一起；同名時在身分前加 `-2`、`-3`…；沒有英文姓名時 `m-入學年-流水號-身分`；結尾一定是 `-degree`） | `m-2022-li-muheng-phd`、`m-2026-1-ms` | **後台產生**（直接在試算表填時照同樣格式手填） |
+| projects | `p-開始年月-流水號`；舊的 `p-起始年月-英文縮寫`（例如 `p-202508-pt`）不改 | `p-202608-1` | **後台產生** |
+| news | `n-年月日-流水號` | `n-20261117-1` | **後台產生** |
+| undergrad_projects | `u-年份-流水號` | `u-2025-1` | 學生手填（後台在階段 7） |
+| collab_fields | 英文名稱轉小寫、空白換成 `-`；沒有英文時 `field-流水號`；**不可為 `other` 或 `none`**（網址保留字）；會出現在分享網址與 QR code 裡，上線後不要改 | `public-health`、`health` | **後台產生**（計畫或著作新增領域名稱時） |
 | columns | `c-送出日期-時間` | `c-20250501-0930` | **自動**：Apps Script 於表單送出時寫入一次 |
-| publications | `pub-送出日期-時間` | `pub-20250501-0930` | **自動**：同上 |
+| publications | 後台新增：`pub-新增日期-時間-流水號`；Google 表單：`pub-送出日期-時間` | `pub-20261224-1530-1`、`pub-20250501-0930` | **自動**：後台或 Apps Script |
+
+產生規則寫在 `admin/src/lib/ids.js`（`tests/admin/ids.test.js`）；id 一產生就不變，撞到已有的 id 時流水號往後加。
 
 ### 獲獎消息的填寫規則
 

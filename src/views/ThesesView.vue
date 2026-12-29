@@ -89,7 +89,7 @@ function setFilter(key, value) {
       <section v-for="group in groups" :key="group.key" class="class-group">
         <h2 :id="`class-${group.key}`" class="group-title">{{ groupTitle(group.key) }}</h2>
         <ul class="thesis-list">
-          <li v-for="member in group.items" :key="member.id" class="thesis-row" data-edit="sheet:members">
+          <li v-for="member in group.items" :key="member.id" class="thesis-row" :data-edit="`members:${member.id}`">
             <!-- 學位標籤；論文獲獎時旁邊加獲獎標籤（獲獎消息的 related_id 連到這位成員），放不下就排到下一行 -->
             <div class="thesis-labels">
               <span class="label label-blue">{{ t(`people.graduated.${member.degree}`) }}</span>

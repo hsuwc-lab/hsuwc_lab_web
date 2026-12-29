@@ -41,3 +41,7 @@ test('輸出大小：不放大；超過上限時等比縮小；比建議小時�
 test('檔名含時間，同步才會當成新照片下載', () => {
   assert.equal(photoName('professor', new Date(2026, 11, 25, 22, 5, 9)), 'professor-20261225-220509.jpg')
 })
+
+test('成員照片的檔名以成員 id 開頭', () => {
+  assert.equal(photoName('m-2026-lu-yipei-ms', new Date(2026, 11, 29, 14, 5, 0)), 'm-2026-lu-yipei-ms-20261229-140500.jpg')
+})

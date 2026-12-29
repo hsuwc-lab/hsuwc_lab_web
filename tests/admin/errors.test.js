@@ -1,7 +1,7 @@
 // Google 回應的狀態碼 → 錯誤種類 → 畫面上的中文說明
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { kindOf, messageOf, GoogleError } from '../../admin/src/lib/errors.js'
+import { kindOf, messageOf, GoogleError, alertTitle } from '../../admin/src/lib/errors.js'
 
 test('Google 的狀態碼對應到錯誤種類', () => {
   assert.equal(kindOf(401), 'expired')
@@ -24,4 +24,10 @@ test('GoogleError 帶著種類，說明就是中文', () => {
   assert.ok(error instanceof Error)
   assert.equal(error.kind, 'quota')
   assert.equal(error.message, 'Google 暫時限制讀寫次數，請等一分鐘再試')
+})
+
+test('畫面中間的錯誤標題：刪除被引用擋下是「不能刪除」，其他是「儲存失敗」', () => {
+  assert.equal(alertTitle({ refs: [{ tab: 'projects', id: 'p-1', title: '計畫' }] }), '不能刪除')
+  assert.equal(alertTitle({ refs: [] }), '儲存失敗')
+  assert.equal(alertTitle({}), '儲存失敗')
 })

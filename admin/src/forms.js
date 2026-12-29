@@ -7,6 +7,7 @@
 // 介面上的名稱一律用中文，不出現試算表的欄位名稱或 key（tests/admin/forms.test.js）
 import zh from '../../src/locales/zh.json' with { type: 'json' }
 import { parseStats } from '../../shared/stats.js'
+import { splitRecordKey } from './records.js'
 
 // 頁面說明的共同提示（和 README「頁面說明的字數」一致）
 const INTRO_HINT = '最多顯示 2 行，建議中文 36 字、英文 12 個單字以內'
@@ -83,7 +84,7 @@ export const FORMS = [
     note: '只顯示有填的連結，首頁完整介紹與研究成果頁都會出現',
   },
   {
-    id: 'home-stats', page: 'home', label: '成就與榮譽的數字', kind: 'fields',
+    id: 'home-stats', page: 'home', label: '成就與榮譽', kind: 'fields',
     fields: [{ target: S('home_stats'), label: '要顯示的數字', input: 'stats', languages: 1 }],
     note: '勾選的數字依順序顯示在首頁；數字由網站資料自動計算',
   },
@@ -109,9 +110,9 @@ export const FORMS = [
     ],
   },
   {
-    id: 'research-open', page: 'research', path: '/research?fields=none', label: '「我的領域不在這裡」的說明', kind: 'fields',
+    id: 'research-open', page: 'research', path: '/research?fields=none', label: '無相關合作領域說明', kind: 'fields',
     fields: [
-      { target: S('collab_open_text'), label: '說明', input: 'long', languages: 2, hint: '訪客選了「我的領域不在這裡」時顯示，下方會接著顯示 Email。空白時不顯示這個選項', placeholder: '＋ 填寫「我的領域不在這裡」的說明' },
+      { target: S('collab_open_text'), label: '說明', input: 'long', languages: 2, hint: '訪客選了「我的領域不在這裡」時顯示，下方會接著顯示 Email。空白時不顯示這個選項', placeholder: '＋ 填寫無相關合作領域說明' },
     ],
   },
 
@@ -193,9 +194,9 @@ export function itemColumns(field) {
   return field.languages === 1 ? [field.key] : [`${field.key}_zh`, `${field.key}_en`]
 }
 
-// 草稿的 key 是表單 id；之前的版本留下、現在不認得的不算「未儲存」
+// 草稿的 key 是表單 id，或一筆資料的「分頁:id」；之前的版本留下、現在不認得的不算「未儲存」
 export function knownDrafts(keys) {
-  return keys.filter((key) => formOf(key))
+  return keys.filter((key) => formOf(key) || splitRecordKey(key))
 }
 
 // 一格要寫試算表的哪幾欄：settings 是 value_*、教授基本資料是 text_*；只有一種語言的只寫中文那一欄

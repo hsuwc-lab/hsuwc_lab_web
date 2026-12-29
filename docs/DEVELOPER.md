@@ -216,6 +216,21 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 
 清單（教授的一個區塊這種可以新增、刪除、排序的）和照片的寫法，照 `FORMS` 裡現有的「經歷」「研究領域」「教授照片」。
 
+### 替消息、成員、計畫、著作加一個欄位（records.js）
+
+這四種資料是一筆一個表單，欄位寫在 `admin/src/records.js` 的 `RECORDS[分頁].fields`。以「消息加一個『地點』」為例：
+
+1. 先照上面「加一個資料欄位」把欄位加進試算表、`shared/schema.js`、「欄位規格」分頁與 `docs/templates/`（**先加試算表的欄，再合併程式**，反過來每日同步會找不到欄位而失敗）
+2. 在 `RECORDS.news.fields` 加一格，例如 `{ key: 'place', label: '地點', input: 'text', languages: 2 }`：
+   - `key`：雙語（`languages: 2`）時是欄位名稱去掉 `_zh`／`_en`，只有一格時就是欄位名稱
+   - `input`：`text`、`long`、`url`、`choice`（按鈕單選，`options` 給選項）、`select`（下拉選單）、`date`、`month`（年月）、`year`（民國年；試算表存西元時加 `offset: 1911`）、`check`、`pills`（按鈕複選）、`people`（成員複選）、`collab`（跨領域合作）、`urls`（多個網址）、`photo`
+   - 選填的設定：`required`（可以是函式）、`hint`（可以是函式）、`showIf(values)` 什麼時候出現、`clearWhenHidden` 隱藏時存成空白、`check(values)` 會擋存檔的檢查、`warn(values, records, id)` 只提醒不擋、`suggest` 用過的值、`tidy` 打字時整理
+   - 選項的文字讀 `src/locales/zh.json`，不要另寫一份；介面上不要出現欄位名稱或代碼
+3. 前台顯示的地方不用改（`data-edit="news:<id>"` 已經在整列上）
+4. `npm test`（`tests/admin/records.test.js` 會檢查每一格都對得到 `shared/schema.js` 的欄位），再用 `npm run dev` 打開後台：新增一筆、改一筆，確認測試複本那一欄寫對了，而且打開一筆舊資料、什麼都不改時顯示「沒有變更」
+
+轉換有特別規則（例如複選存成半形逗號、民國年）時寫在 `admin/src/lib/convert.js`，並在 `tests/admin/convert.test.js` 加一個「來回轉換一次內容不變」的測試。
+
 ### Google 登入的設定
 
 後台用 Google 的「用戶端 ID」登入，**不使用用戶端密鑰**（不需要、也不可以放進 repo）。登入用的專案和每日同步用的 Service Account 專案分開。
@@ -273,7 +288,7 @@ project_status：ongoing、completed
 news_category：News、Event、Award、Publication
 icon：users、chip、heart、chart、book、cart
 award_to：professor、phd、ms、undergrad
-collab_cluster：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動（大學學群；和 content.js、shared/validate.js 的 COLLAB_CLUSTERS 一致）
+collab_cluster：資訊、工程、數理化、醫藥衛生、生命科學、生物資源、地球與環境、建築與設計、藝術、社會與心理、大眾傳播、外語、文史哲、教育、法政、管理、財經、遊憩與運動（大學學群；和 shared/clusters.js 的 COLLAB_CLUSTERS 一致）
 
 同步程式靠第一列的欄名找資料，不看欄位位置，所以各分頁（包括「選項」）的欄位順序都可以依直覺調整。
 只有下面的資料驗證是試算表自己的功能，要用欄位字母設定：設定時先找到該欄名目前在哪一欄，再把範圍或公式裡的字母換成那一欄。設定好之後如果調整欄位順序，請打開資料驗證確認範圍仍指向正確的欄。

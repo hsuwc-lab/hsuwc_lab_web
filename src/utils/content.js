@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { siteData } from './siteData.js'
 import { memberNames, isAwarded, thesisLinks } from '../../shared/related.js'
 import { countStat, parseStats } from '../../shared/stats.js'
+import { COLLAB_CLUSTERS } from '../../shared/clusters.js'
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
 // 例：pick(row, 'title', 'en') 會先找 title_en，沒有就找 title_zh
@@ -275,12 +276,7 @@ export function getCollabOptions() {
   return COLLAB_OPTIONS.value
 }
 
-// 大學學群：collab_fields 的 group 欄只能填這些（試算表「選項」分頁同一份；英文在 locales 的 clusters）
-// 和 scripts/sync/validate.js 的 COLLAB_CLUSTERS 對應，增減時兩邊都要改
-export const COLLAB_CLUSTERS = [
-  '資訊', '工程', '數理化', '醫藥衛生', '生命科學', '生物資源', '地球與環境', '建築與設計', '藝術',
-  '社會與心理', '大眾傳播', '外語', '文史哲', '教育', '法政', '管理', '財經', '遊憩與運動',
-]
+// 大學學群的清單在 shared/clusters.js（同步的檢查、後台共用；英文在 locales 的 clusters）
 // 合作主題屬於哪個學群：group 空白或不在清單裡的歸到「其他」（other）
 export function collabCluster(field) {
   return COLLAB_CLUSTERS.includes(field.group) ? field.group : 'other'

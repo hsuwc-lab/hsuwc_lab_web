@@ -46,12 +46,17 @@ const hintId = computed(() => `${id.value}-hint`)
       :value="value"
       :lang="isEn ? 'en' : 'zh-Hant'"
       :disabled="disabled"
-      :inputmode="field.input === 'url' ? 'url' : undefined"
+      :inputmode="{ url: 'url', year: 'numeric' }[field.input]"
       :placeholder="field.input === 'url' ? 'https://' : undefined"
+      :list="field.suggestions?.length ? `${id}-list` : undefined"
       :aria-invalid="error ? 'true' : undefined"
       :aria-describedby="hintId"
       @input="emit('input', $event.target.value)"
     />
+    <!-- 用過的值（例如補助單位）：可以從清單選，也可以直接打新的 -->
+    <datalist v-if="field.suggestions?.length" :id="`${id}-list`">
+      <option v-for="item in field.suggestions" :key="item" :value="item"></option>
+    </datalist>
     <div :id="hintId">
       <p v-if="error" class="field-err">{{ error }}</p>
       <p v-if="field.hint" class="hint">{{ field.hint }}</p>

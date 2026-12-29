@@ -1,12 +1,12 @@
 <script setup>
-// 換照片：拖進來或選檔案 → 4:5 的預覽框，用縮放、左右、上下三個滑桿調整範圍 → 輸出 JPEG
+// 換照片：拖進來或選檔案 → 依 ratio 的預覽框（教授 4:5、成員正方形並以圓形預覽），用縮放、左右、上下三個滑桿調整範圍 → 輸出 JPEG
 // 讀檔用 <img>：瀏覽器會依照片的拍攝方向（EXIF）轉正，畫到 canvas 上也是轉正後的樣子
 // 裁切的計算在 lib/photo.js；上傳與寫進試算表由 App.vue 做
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { cropRect, outputSize } from '../../lib/photo.js'
 
 const props = defineProps({
-  form: { type: Object, required: true },        // forms.js 的照片表單（ratio、min、max）
+  form: { type: Object, required: true },        // forms.js 的照片表單，或 records.js 的照片欄位（ratio、min、max、round）
   waiting: { type: Boolean, default: false },    // 試算表已經是新照片、網站還沒更新
   chosen: { type: Boolean, default: false },     // 外層還留著選好的照片；放棄或存好後變成 false，這裡回到選檔案的畫面
 })
@@ -115,12 +115,12 @@ onBeforeUnmount(() => {
       @drop.prevent="onDrop"
     >
       <span class="drop-main">把照片拖到這裡，或按這裡選檔案</span>
-      <span class="drop-sub">JPG 或 PNG，直式照片最好</span>
+      <span class="drop-sub">{{ form.round ? `JPG 或 PNG，建議 ${form.min.width}×${form.min.height} 以上，會裁成正方形` : 'JPG 或 PNG，直式照片最好' }}</span>
       <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" class="sr-only" @change="onPick" />
     </label>
 
     <template v-else>
-      <canvas ref="canvas" class="frame" width="320" height="400" aria-label="裁切後的照片"></canvas>
+      <canvas ref="canvas" class="frame" :class="{ round: form.round }" width="320" :height="Math.round(320 / form.ratio)" aria-label="裁切後的照片"></canvas>
       <div class="sliders">
         <label>縮放<input v-model.number="zoom" type="range" min="1" max="3" step="0.01" /></label>
         <label>左右<input v-model.number="x" type="range" min="0" max="100" step="0.5" /></label>
@@ -147,7 +147,8 @@ onBeforeUnmount(() => {
 .drop-main { font-weight: 600; color: var(--navy); }
 .drop-sub { font-size: 14px; color: var(--mute); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.frame { display: block; width: 240px; height: 300px; margin: 0 auto 16px; border-radius: 4px; border: 1px solid var(--rule); background: var(--soft); }
+.frame { display: block; width: 240px; height: auto; margin: 0 auto 16px; border-radius: 4px; border: 1px solid var(--rule); background: var(--soft); }
+.frame.round { border-radius: 50%; }
 .sliders { display: grid; gap: 8px; }
 .sliders label { display: grid; grid-template-columns: 3em 1fr; align-items: center; gap: 10px; font-size: 15px; }
 .sliders input { width: 100%; accent-color: var(--blue); }

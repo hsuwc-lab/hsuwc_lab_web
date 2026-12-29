@@ -55,3 +55,9 @@ test('列出有草稿的項目', () => {
   createDrafts(storage, 'live').set('settings:b', draft)
   assert.deepEqual(drafts.keys(), ['settings:a'])
 })
+
+test('新增的草稿連同產生的 id 一起存：斷線後再存一次用同一個 id', () => {
+  const drafts = createDrafts(memoryStorage(), 'test')
+  drafts.set('news:new', { opened: null, values: { title_zh: '甲' }, id: 'n-20261229-1' })
+  assert.equal(drafts.get('news:new').id, 'n-20261229-1')
+})

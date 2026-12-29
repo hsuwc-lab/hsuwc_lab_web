@@ -42,3 +42,6 @@ const LOGIN_MESSAGES = {
 export function loginMessageOf(kind) {
   return LOGIN_MESSAGES[kind] ?? LOGIN_MESSAGES.network
 }
+
+// 畫面中間淡入淡出的錯誤（CenterAlert）的標題：刪除被引用擋下時是「不能刪除」，其他是「儲存失敗」
+export const alertTitle = ({ refs } = {}) => (refs?.length ? '不能刪除' : '儲存失敗')

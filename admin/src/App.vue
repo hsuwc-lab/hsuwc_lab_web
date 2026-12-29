@@ -10,14 +10,14 @@ import { GoogleError } from './lib/errors.js'
 import { SHEET_IDS, loadAll, missingRowMessage, saveList, saveRecords, store, usedMessage } from './store.js'
 import { siteData } from '../../src/utils/siteData.js'
 import { TABS } from '../../shared/schema.js'
-import { FORMS, PAGES, fieldColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
+import { FORMS, PAGES, fieldColumns, itemColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
 import { toPreviewData } from './lib/previewData.js'
 import { createDrafts } from './lib/drafts.js'
 import { normalize } from './lib/save.js'
 import { rowKey } from './lib/rows.js'
 import { checkFields, checkList } from './lib/check.js'
 import { listItems, newAreaId, rebase, sameList, usedBy } from './lib/list.js'
-import { loginMessageOf } from './lib/errors.js'
+import { alertTitle, loginMessageOf } from './lib/errors.js'
 import { pendingChanges } from './lib/pending.js'
 import LoginView from './components/LoginView.vue'
 import TopBar from './components/TopBar.vue'
@@ -28,6 +28,11 @@ import ConflictDialog from './components/ConflictDialog.vue'
 import ToastMessage from './components/ToastMessage.vue'
 import LeaveDialog from './components/LeaveDialog.vue'
 import PendingView from './components/PendingView.vue'
+import RecordPanel from './components/RecordPanel.vue'
+import RecordList from './components/RecordList.vue'
+import CenterAlert from './components/CenterAlert.vue'
+import { RECORDS, splitRecordKey, fieldsOf, columnsOf } from './records.js'
+import { useRecordForm } from './useRecordForm.js'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
 
@@ -121,6 +126,7 @@ const savedPhoto = ref('')
 const uploading = ref(false)
 const editingForm = computed(() => formOf(editing.value))
 const dirty = computed(() => {
+  if (rec.state.tab) return rec.dirty.value
   const current = editingForm.value
   if (!current) return false
   if (current.kind === 'photo') return Boolean(form.photo)
@@ -132,6 +138,61 @@ const conflict = ref(null)  // { conflicts, current }
 const toast = ref(null)
 let focusCount = 0
 const focusField = (at) => { focusAt.value = { at, n: ++focusCount } }
+
+// ===== 一筆一筆的資料（消息…）：流程在 useRecordForm.js，這裡只接線 =====
+const rec = useRecordForm({
+  drafts,
+  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l) },
+})
+const listing = ref('')   // 右側「全部消息」：分頁名稱
+const alert = ref(null)   // 畫面中間淡入淡出的錯誤 { title, text }
+
+// 存檔、刪除的錯誤：表單裡的紅框與說明照舊，另外在畫面中間淡入淡出一次（表單長時，下方的錯誤可能沒看到）
+// 只在錯誤「從沒有變成有」時顯示：打字時紅框逐一消失不會再跳出來。flush: 'sync'：存檔先清空再放新的錯誤，兩次都要看到
+// 標題：刪除被引用擋下是「不能刪除」，其他是「儲存失敗」（lib/errors.js 的 alertTitle）
+const showAlert = (lines, from = {}) => { alert.value = { title: alertTitle(from), text: lines.join('\n') } }
+const reasons = (errors) => errors.map((error) => `原因：${error}`)
+function watchErrors(source, labelOf) {
+  watch(() => source().fieldErrors, (now, was) => {
+    if (Object.keys(now ?? {}).length && !Object.keys(was ?? {}).length) {
+      showAlert(Object.entries(now).map(([at, message]) => `原因：「${labelOf(at)}」${message}`))
+    }
+  }, { flush: 'sync' })
+  watch(() => source().errors, (now) => { if (now?.length) showAlert(reasons(now), source()) }, { flush: 'sync' })
+  watch(() => source().message, (now) => { if (now) showAlert(reasons([now])) }, { flush: 'sync' })
+}
+// 紅框的格子 → 畫面上的名稱：一筆資料是「欄位」，表單是「target.欄位」，清單是「項目.欄位」
+const LANG_NAMES = { zh: '中文', en: 'English' }
+function recordLabel(at) {
+  const field = fieldsOf(rec.state.tab).find((f) => f.key === at || columnsOf(f).includes(at))
+  if (!field) return at
+  return field.languages === 2 ? `${field.label}（${LANG_NAMES[at.slice(-2)]}）` : field.label
+}
+function formLabel(at) {
+  const column = at.slice(at.lastIndexOf('.') + 1)
+  const fields = editingForm.value?.fields ?? []
+  const field = fields.find((f) => (f.target ? at.startsWith(`${f.target}.`) : itemColumns(f).includes(column)))
+  if (!field) return '有一格'
+  return field.languages === 2 ? `${field.label}（${LANG_NAMES[column.slice(-2)]}）` : field.label
+}
+watchErrors(() => rec.state, recordLabel)
+watchErrors(() => form, formLabel)
+// 左邊選單標示目前打開的項目
+const activeKey = computed(() => editing.value || rec.key.value || (listing.value && `list:${listing.value}`))
+// 離開前詢問時的名稱
+const leaveLabel = computed(() => (rec.state.tab ? `這筆${RECORDS[rec.state.tab].label}` : editingForm.value?.label ?? ''))
+
+// stay：從中間畫面點進來的停在原頁（例如專題研究頁的專題獲獎）；從選單、清單打開的換到那一頁
+function openRecord({ tab, id }, stay) {
+  editing.value = ''
+  if (!rec.open(tab, id)) {
+    toast.value = { text: '找不到這一筆，可能已經被刪除' }
+    return
+  }
+  if (stay) return
+  if (route.value !== RECORDS[tab].page) goPage(RECORDS[tab].page)
+  sitePath.value = `/${lang.value}${RECORDS[tab].path(rec.state.values)}`
+}
 
 // 表單有還沒儲存的變更時，關閉、改開別的表單、登出前先問一次（LeaveDialog）
 const leaving = ref(null)   // { then: 使用者決定後要做的事 }
@@ -155,7 +216,21 @@ async function leaveSave() {
 }
 
 // 打開表單：可以傳表單 id，也可以傳前台點到的 data-edit（打開所屬的表單，游標放進那一格）
-function openEdit(idOrTarget) {
+function openEdit(idOrTarget, fromPreview = false) {
+  if (idOrTarget.startsWith('list:')) {
+    guard(() => {
+      editing.value = ''
+      rec.close()
+      listing.value = idOrTarget.slice('list:'.length)
+      if (route.value !== RECORDS[listing.value].page) goPage(RECORDS[listing.value].page)
+    })
+    return
+  }
+  const recordAt = splitRecordKey(idOrTarget)
+  if (recordAt) {
+    if (rec.key.value !== idOrTarget) guard(() => openRecord(recordAt, fromPreview))
+    return
+  }
   const byTarget = formOfTarget(idOrTarget)
   const next = byTarget?.form ?? formOf(idOrTarget)
   if (!next) return
@@ -176,6 +251,7 @@ function showForm(next, at) {
   if (next.path) sitePath.value = `/${lang.value}${next.path}`
   // 草稿連同當時看到的內容（opened）一起還原：存檔時才偵測得到別人在這之後的修改
   const draft = upgradeDraft(next, drafts.get(next.id))
+  rec.close()
   editing.value = next.id
   // 照片不存草稿（照片檔案太大，放不進瀏覽器的儲存空間）
   if (next.kind === 'photo') {
@@ -286,6 +362,7 @@ function remember() {
 }
 
 function discard() {
+  if (rec.state.tab) return rec.discard()
   clearMessages()
   const current = editingForm.value
   if (current.kind === 'photo') {
@@ -306,7 +383,10 @@ function dropDraft() {
 }
 // 有還沒儲存的變更時先問一次；沒有變更就直接關閉
 function closeForm() {
-  guard(() => { editing.value = '' })
+  guard(() => {
+    editing.value = ''
+    rec.close()
+  })
 }
 
 // 要寫的列：只放改過的格子（試算表的格式）
@@ -325,6 +405,7 @@ function itemsOf(current) {
 
 // 回傳是否存好（LeaveDialog 存好才離開）
 async function save() {
+  if (rec.state.tab) return rec.save()
   const current = editingForm.value
   clearMessages()
   if (current.kind === 'list') return saveListForm(current)
@@ -521,16 +602,17 @@ function useTheirs() {
 // 中間畫面：空白時前台不顯示的格子，用提示文字當作入口
 const placeholders = Object.fromEntries(FORMS.flatMap((item) => item.fields ?? []).filter((field) => field.placeholder).map((field) => [field.target, field.placeholder]))
 const listPlaceholders = Object.fromEntries(FORMS.filter((item) => item.kind === 'list').map((item) => [item.target, item.placeholder]))
-const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders, lists: Object.values(listEdits), listPlaceholders, photo: photoPreview.value }))
+const preview = computed(() => toPreviewData({ records: store.records, baseline: siteData, edits, placeholders, lists: Object.values(listEdits), listPlaceholders, photo: photoPreview.value, drafts: rec.previewDrafts.value }))
 // 中間畫面標出正在編輯的地方，並捲到那裡（被點到的那一格，或表單的第一格）
 const previewFocus = computed(() => {
+  if (rec.state.tab) return { targets: [rec.key.value], scrollTo: rec.key.value, n: focusAt.value?.n ?? 0 }
   const current = editingForm.value
   if (!current) return { targets: [], scrollTo: '' }
   if (current.kind !== 'fields') return { targets: [current.target], scrollTo: current.target, n: focusAt.value?.n ?? 0 }
   return { targets: current.fields.map((field) => field.target), scrollTo: focusAt.value?.at?.split('.')[0] ?? current.fields[0].target, n: focusAt.value?.n ?? 0 }
 })
 
-// 左邊選單標「還沒填」：表單裡每一格都空白
+// 左邊選單標「尚未填寫」：表單裡每一格都空白
 const emptyForms = computed(() => FORMS.filter((item) => {
   if (item.kind === 'list') return !listOf(item).length
   if (item.kind === 'photo') return !String(rowOf(item.target)?.text_zh ?? '').trim()
@@ -573,6 +655,7 @@ function relogin() {
 function onLogout() {
   guard(() => {
     editing.value = ''
+    rec.close()
     logout()   // 草稿不刪：下次登入還找得回來
   })
 }
@@ -605,7 +688,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       </main>
 
       <div v-else class="body">
-        <SideMenu :page="page" :editing="editing" :unsaved="unsaved" :empty="emptyForms" @open="openEdit" />
+        <SideMenu :page="page" :editing="activeKey" :unsaved="unsaved" :empty="emptyForms" @open="openEdit" />
         <PendingView v-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openEdit" @toast="toast = $event" @restored="onRestored" />
         <SitePreview
           v-else
@@ -613,7 +696,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           :path="sitePath"
           :focus="previewFocus"
           :sheet-errors="store.sheetErrors"
-          @edit="openEdit"
+          @edit="openEdit($event, true)"
           @moved="onMoved"
           @sheet="onSheetOnly"
         />
@@ -642,11 +725,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           @save="save"
           @close="closeForm"
         />
+        <RecordPanel v-else-if="rec.state.tab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
+        <RecordList v-else-if="listing" :tab="listing" :unsaved="unsaved" @open="openEdit" @close="listing = ''" />
       </div>
 
       <LeaveDialog
         v-if="leaving && !conflict"
-        :label="editingForm.label"
+        :label="leaveLabel"
         :saving="store.saving"
         @keep="keepEditing"
         @discard="leaveDiscard"
@@ -664,6 +749,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       </div>
     </template>
     <ToastMessage :toast="toast" @close="toast = null" />
+    <CenterAlert :alert="alert" @close="alert = null" />
   </div>
 </template>
 

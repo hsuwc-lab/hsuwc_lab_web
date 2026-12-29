@@ -1,5 +1,7 @@
 <script setup>
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { photoUrl } from '../utils/content.js'
 import defaultAvatar from '../assets/default-avatar.svg'
 
 // 從外面傳進來的資料
@@ -9,12 +11,12 @@ const props = defineProps({
   to: { type: Object, default: null },        // 有給就整張卡片可以點
 })
 
-const base = import.meta.env.BASE_URL
-const photo = props.member.photo ? `${base}images/members/${props.member.photo}` : defaultAvatar
+// 用 computed、經過 photoUrl：後台預覽會換掉資料，剛選好的照片是 blob: 網址
+const photo = computed(() => (props.member.photo ? photoUrl('members', props.member.photo) : defaultAvatar))
 </script>
 
 <template>
-  <component :is="to ? RouterLink : 'div'" :to="to || undefined" class="member-card" data-edit="sheet:members">
+  <component :is="to ? RouterLink : 'div'" :to="to || undefined" class="member-card" :data-edit="`members:${member.id}`">
     <img :src="photo" alt="" class="member-avatar" loading="lazy" />
     <p class="member-name">{{ member.name_zh }}</p>
     <p v-if="member.name_en" class="member-name-en">{{ member.name_en }}</p>

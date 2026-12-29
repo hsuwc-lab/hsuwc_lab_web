@@ -14,9 +14,11 @@ export function createDrafts(storage, env) {
         return null
       }
     },
-    set(target, { opened, values }) {
+    // id：新增的一筆第一次存檔時產生的 id（斷線後再存一次要用同一個，才不會變成兩筆）
+    // sent：上次送出的內容；basis：產生 id 時 id 會用到的欄位（見 useRecordForm.js）
+    set(target, { opened, values, id, sent, basis }) {
       try {
-        storage.setItem(prefix + target, JSON.stringify({ opened, values }))
+        storage.setItem(prefix + target, JSON.stringify({ opened, values, ...(id && { id }), ...(sent && { sent }), ...(basis && { basis }) }))
       } catch {
         // 存不進去就算了：畫面上的內容還在，只是關掉後找不回來
       }
