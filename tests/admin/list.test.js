@@ -90,3 +90,16 @@ test('研究領域被計畫或著作使用', () => {
   assert.deepEqual(usedBy('hci', records), [{ tab: 'projects', id: 'p1', title: '計畫一' }, { tab: 'publications', id: 'pub1', title: 'Paper' }])
   assert.deepEqual(usedBy('nothing', records), [])
 })
+test('origin 重複或超出範圍時，後面那一項當成新增，不覆蓋別的列', () => {
+  // 刪掉 B 並儲存（試算表剩 A、C）後又按復原：B 帶著舊的 origin 1，和 C 指到同一列
+  const saved = rows.filter((r) => r[4] !== 'B')
+  const opened = listItems(toRecords(saved, TABS.professor.fields), at)
+  const [a, c] = opened
+  const b = { origin: 1, values: { period: '', text_zh: 'B', text_en: '' } }
+  const after = toRecords(applyPlan(saved, planList({ rows: saved, ...at, opened, items: [a, b, c] })), TABS.professor.fields)
+  assert.deepEqual(listItems(after, at).map((i) => i.values.text_zh), ['A', 'B', 'C'])
+  assert.deepEqual(after.filter((r) => r.section === '學歷').map((r) => r.text_zh), ['博士'])
+  const d = { origin: 9, values: { period: '', text_zh: 'D', text_en: '' } }
+  const far = applyPlan(rows, planList({ rows, ...at, opened: open(), items: [...open(), d] }))
+  assert.deepEqual(listItems(toRecords(far, TABS.professor.fields), at).map((i) => i.values.text_zh), ['A', 'B', 'C', 'D'])
+})

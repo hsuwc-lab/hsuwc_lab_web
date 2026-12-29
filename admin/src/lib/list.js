@@ -65,7 +65,8 @@ export function planList({ rows, tab, section, opened, items }) {
   let next = rows.length
   items.forEach((item, index) => {
     const order = index + 1
-    if (item.origin === null || item.origin === undefined) {
+    // origin 重複（例如存檔後還按了復原，帶著舊位置）或超出範圍時當成新增，不可以覆蓋別人那一列
+    if (!found[item.origin] || kept.has(item.origin)) {
       const rowIndex = blanks.length ? blanks.shift() : next++
       appends.push({ rowIndex, values: { ...(section === undefined ? {} : { section }), ...pickValues(tab, item.values), order } })
       return

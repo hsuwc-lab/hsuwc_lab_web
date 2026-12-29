@@ -2,7 +2,7 @@
 // 清單表單的內容：一項一張小卡，有上移、下移、刪除，最下面「＋ 新增一項」
 // 刪除立刻從清單拿掉，按「復原」放回原位；按儲存才會真的刪
 // 清單由 App.vue 管（草稿、中間畫面），這裡改完一律 emit 整份新的清單
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, toRaw, watch } from 'vue'
 import { ICONS, itemColumns } from '../../forms.js'
 import ResearchIcon from '../../../../src/components/ResearchIcon.vue'
 
@@ -29,7 +29,7 @@ function nameOf(item, index) {
 }
 
 function set(item, column, value) {
-  emit('update', props.items.map((it) => (it.key === item.key ? { ...it, values: { ...it.values, [column]: value } } : it)))
+  update(props.items.map((it) => (it.key === item.key ? { ...it, values: { ...it.values, [column]: value } } : it)))
 }
 
 // 移動後焦點跟著那一項（同一個按鈕；移到頭或尾時那個按鈕會停用，改放另一個）
@@ -38,7 +38,7 @@ async function move(index, step) {
   const items = [...props.items]
   const [item] = items.splice(index, 1)
   items.splice(index + step, 0, item)
-  emit('update', items)
+  update(items)
   await nextTick()
   const card = list.value?.querySelector(`[data-key="${item.key}"]`)
   const wanted = card?.querySelector(step < 0 ? '.up' : '.down')
@@ -46,16 +46,25 @@ async function move(index, step) {
 }
 
 const removed = ref(null)   // { item, index }：剛刪掉的，可以復原
+
+// 這裡改出來的清單都經過 update；清單被外面整份換掉（儲存、放棄、不要草稿、處理衝突、換表單）時收掉「復原」，
+// 否則復原的那一項帶著舊的 origin，會和別的項目指到同一列，再存一次就蓋掉別人那一列
+let mine = null
+function update(items) {
+  mine = items
+  emit('update', items)
+}
+watch(() => props.items, (items) => { if (toRaw(items) !== mine) removed.value = null })
 function remove(index) {
   removed.value = { item: props.items[index], index }
-  emit('update', props.items.filter((it, i) => i !== index))
+  update(props.items.filter((it, i) => i !== index))
 }
 function undo() {
   const { item, index } = removed.value
   removed.value = null
   const items = [...props.items]
   items.splice(Math.min(index, items.length), 0, item)
-  emit('update', items)
+  update(items)
 }
 
 let counter = 0
@@ -63,7 +72,7 @@ async function add() {
   const values = {}
   for (const field of props.form.fields) for (const column of itemColumns(field)) values[column] = ''
   const key = `n${Date.now().toString(36)}${counter++}`
-  emit('update', [...props.items, { key, origin: null, values }])
+  update([...props.items, { key, origin: null, values }])
   await nextTick()
   list.value?.querySelector(`[data-key="${key}"] input, [data-key="${key}"] textarea`)?.focus()
 }
