@@ -83,7 +83,7 @@ test('成員：入學年試算表西元 ↔ 表單民國；畢業年兩邊都是
   assert.equal(record.thesis_url, 'https://a.tw/1\nhttps://c.tw/3')
   assert.deepEqual(changedFields('members', form, member), [])
 })
-test('成員：民國年只收 1～3 位數；畢業年早於入學年擋下；狀態改回現任時畢業年清空、論文保留', () => {
+test('成員：民國年只收 1～3 位數；畢業年早於入學年擋下；狀態改回在學時畢業年清空、論文保留', () => {
   const form = recordToForm('members', member)
   assert.deepEqual(checkRecord('members', { ...form, entry_year: '2025' }), { entry_year: '請填民國年，例如 114' })
   assert.deepEqual(checkRecord('members', { ...form, class_of: '113' }), { class_of: '畢業年不能早於入學年' })

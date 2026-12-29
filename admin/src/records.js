@@ -155,11 +155,11 @@ export const RECORDS = {
     page: 'people',
     path: () => '/people',
     titleOf: (record) => record?.name_zh || record?.name_en || '（沒有姓名）',
-    // 現任在前，同一組依入學年新到舊
+    // 在學在前，同一組依入學年新到舊
     sort: (a, b) => Number(a.status === 'alumni') - Number(b.status === 'alumni') || (b.entry_year ?? 0) - (a.entry_year ?? 0),
     metaOf: (record) => [
       zh.degrees[record.degree] ?? record.degree,
-      record.status === 'alumni' ? `${record.class_of ?? ''} 級畢業` : '現任',
+      record.status === 'alumni' ? `${record.class_of ?? ''} 級畢業` : '在學',
       record.show ? '' : '未公開',
     ],
     fields: [
@@ -178,14 +178,14 @@ export const RECORDS = {
         hint: '身分存檔後不能改。碩士畢業後讀博士，請另外新增一筆',
         options: () => ['phd', 'ms', 'exchange', 'undergrad'].map((value) => ({ value, label: zh.degrees[value] })),
       },
-      { key: 'status', label: '狀態', input: 'choice', languages: 1, required: true, options: () => [{ value: 'current', label: '現任' }, { value: 'alumni', label: '已畢業' }] },
+      { key: 'status', label: '狀態', input: 'choice', languages: 1, required: true, options: () => [{ value: 'current', label: '在學' }, { value: 'alumni', label: '已畢業' }] },
       { key: 'entry_year', label: '入學年', input: 'year', offset: 1911, languages: 1, required: true, hint: '民國年，例如 114' },
       {
         key: 'class_of', label: '畢業年', input: 'year', languages: 1, required: true, showIf: isAlumni, clearWhenHidden: true, hint: '民國年，例如 115',
         // 入學年格式不對時只報入學年那一格
         check: (values) => (/^\d{1,3}$/.test(String(values.entry_year).trim()) && Number(values.class_of) < Number(values.entry_year) ? '畢業年不能早於入學年' : ''),
       },
-      // 論文改回現任時保留（不 clearWhenHidden）：只是暫時藏起來，改回已畢業還在
+      // 論文改回在學時保留（不 clearWhenHidden）：只是暫時藏起來，改回已畢業還在
       { key: 'thesis_title_zh', label: '論文題目（中文）', input: 'text', languages: 1, showIf: hasThesis },
       { key: 'thesis_title_en', label: '論文題目（英文）', input: 'text', languages: 1, showIf: hasThesis },
       {
