@@ -1,4 +1,4 @@
-// 讀寫試算表（Sheets API v4）。後台只有這個檔案和 auth.js 會連到 Google
+// 讀寫試算表（Sheets API v4）。後台只有 google/ 底下的檔案（auth.js、sheets.js、drive.js）會連到 Google
 // 讀的格式和同步腳本（scripts/sync/google.js 的 readSheets）相同：同一套轉換與檢查可以直接用
 // 寫入一律用 spreadsheets.batchUpdate 的 updateCells（見 lib/rows.js）：一次送出，全部成功或全部不寫
 import { getToken, markExpired } from './auth.js'
@@ -7,19 +7,22 @@ import { GoogleError, kindOf } from '../lib/errors.js'
 const API = 'https://sheets.googleapis.com/v4/spreadsheets'
 const TIMEOUT = 20000   // 20 秒沒有回應就當成連不上
 
-async function request(url, options = {}) {
+// 共用的請求：帶上登入憑證、逾時當成斷線、401 顯示「登入已過期」（drive.js 也用這個）
+// options.headers 可以蓋掉預設的 Content-Type；options.timeout 是毫秒（上傳照片比較久）
+export async function request(url, options = {}) {
   const token = getToken()
   if (!token) {
     markExpired()   // 畫面顯示「登入已過期」與登入按鈕
     throw new GoogleError('expired')
   }
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT)
+  const { timeout = TIMEOUT, headers = {}, ...rest } = options
+  const timer = setTimeout(() => controller.abort(), timeout)
   let response
   try {
     response = await fetch(url, {
-      ...options,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      ...rest,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...headers },
       signal: controller.signal,
     })
   } catch {
@@ -50,10 +53,14 @@ export async function readTabs(spreadsheetId, tabs) {
   return result
 }
 
-// 每個分頁的 sheetId（updateCells 要用數字 id，不是分頁名稱）：{ 分頁名稱: sheetId }
+// 每個分頁的 sheetId（updateCells 要用數字 id，不是分頁名稱）與總列數（新增的列超過時要先加列）
+// { 分頁名稱: { sheetId, rowCount } }
 export async function readSheetIds(spreadsheetId) {
-  const data = await request(`${API}/${spreadsheetId}?fields=sheets.properties(sheetId,title)`)
-  return Object.fromEntries(data.sheets.map(({ properties }) => [properties.title, properties.sheetId]))
+  const data = await request(`${API}/${spreadsheetId}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`)
+  return Object.fromEntries(data.sheets.map(({ properties }) => [
+    properties.title,
+    { sheetId: properties.sheetId, rowCount: properties.gridProperties?.rowCount ?? 0 },
+  ]))
 }
 
 export async function applyRequests(spreadsheetId, requests) {

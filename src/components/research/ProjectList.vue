@@ -43,7 +43,7 @@ const groups = computed(() =>
   <section v-for="group in groups" :key="group.status" class="project-group">
     <h2 class="group-title">{{ t(`projects.status.${group.status}`) }}</h2>
     <ul class="project-list">
-      <li v-for="project in group.items" :key="project.id" class="project">
+      <li v-for="project in group.items" :key="project.id" class="project" data-edit="sheet:projects">
         <p class="project-area">{{ project.areas.join('、') }}</p>
         <h3 class="project-title">
           <RouterLink :to="{ name: 'project-detail', params: { id: project.id } }">{{ project.title }}</RouterLink>

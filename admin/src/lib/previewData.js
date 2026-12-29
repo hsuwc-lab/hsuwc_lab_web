@@ -4,11 +4,26 @@
 import { TABS } from '../../../shared/schema.js'
 import { rowKey } from './rows.js'
 
-// edits：{ 'settings:people_intro': { value_zh, value_en } }，key 是「分頁:rowKey」
+// edits：{ 'settings:people_intro': { value_zh, value_en } }，key 是「分頁:rowKey」（和表單的 target 相同）
 // baseline：上次同步的 JSON（外層的 siteData）；專欄內文與照片檔名只有同步後才有，從這裡補
 // placeholders：{ 目標: 提示文字 }，中英文都空白時顯示，否則前台不顯示那段、後台就找不到入口
 // 回傳 { data: { 分頁: [...] }, emptyTargets: [顯示提示文字的目標] }
-export function toPreviewData({ records, baseline, edits, placeholders }) {
+// 'professor:基本資料|name' → ['professor', '基本資料|name']
+const splitKey = (target) => [target.slice(0, target.indexOf(':')), target.slice(target.indexOf(':') + 1)]
+
+// 試算表少了那一列時，提示文字放在一列新的資料上（只在中間畫面，不寫進試算表）
+function emptyRow(tab, key) {
+  if (tab === 'professor') {
+    const [section, rowKeyName] = key.split('|')
+    return { section, key: rowKeyName, order: null, period: '', text_zh: '', text_en: '' }
+  }
+  return { key, value_zh: '', value_en: '' }
+}
+
+// lists：還沒存的清單 [{ tab, section?, items: [{ key, values }] }]，整份取代那個區塊
+// listPlaceholders：{ 'professor:學歷': 提示文字 }，清單是空的時放一項提示，否則前台整塊不顯示、找不到入口
+// photo：還沒上傳（或剛上傳、還沒同步）的教授照片，blob: 網址
+export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {}, photo = '' }) {
   const data = {}
   for (const [tab, { keep }] of Object.entries(TABS)) {
     let list = (records[tab] ?? baseline[tab] ?? []).map((record) => {
@@ -17,6 +32,18 @@ export function toPreviewData({ records, baseline, edits, placeholders }) {
     })
     if (keep) list = list.filter(keep)
     data[tab] = list
+  }
+
+  // 還沒存的清單：order 照清單的順序重新編號；新的研究領域還沒有 id，先用暫時的（編輯時中間畫面要開 ?area=）
+  for (const { tab, section, items } of lists) {
+    const others = data[tab].filter((record) => section !== undefined && record.section !== section)
+    const list = items.map((item, index) => ({
+      ...(section === undefined ? {} : { section, key: '' }),
+      ...item.values,
+      ...(tab === 'research' ? { id: item.values.id || `new-${item.key}` } : {}),
+      order: index + 1,
+    }))
+    data[tab] = [...others, ...list]
   }
 
   // 專欄：JSON 沒有 Google 文件連結，改放同步轉出來的內文；新文章還沒同步過，內文是空的
@@ -32,19 +59,32 @@ export function toPreviewData({ records, baseline, edits, placeholders }) {
   data.members = data.members.map((member) => ({ ...member, photo: basePhotos.get(member.id) ?? '' }))
   const baseProfessorPhoto = (baseline.professor ?? []).find((row) => row.section === '基本資料' && row.key === 'photo')
   data.professor = data.professor.map((row) =>
-    row.section === '基本資料' && row.key === 'photo' ? { ...row, text_zh: baseProfessorPhoto?.text_zh ?? '', text_en: baseProfessorPhoto?.text_en ?? '' } : row,
+    row.section === '基本資料' && row.key === 'photo'
+      ? { ...row, text_zh: photo || (baseProfessorPhoto?.text_zh ?? ''), text_en: photo ? '' : baseProfessorPhoto?.text_en ?? '' }
+      : row,
   )
 
-  // 中英文都空白的說明：中文填提示文字
+  // 中英文都空白的格子：中文填提示文字（settings 是 value_*、教授基本資料是 text_*；前台空白時用另一語言，所以兩格都要空白）
   const emptyTargets = []
   for (const [target, text] of Object.entries(placeholders)) {
-    const [tab, key] = target.split(':')
+    const [tab, key] = splitKey(target)
+    const prefix = tab === 'settings' ? 'value' : 'text'
     const index = data[tab].findIndex((record) => rowKey(tab, record) === key)
     const record = data[tab][index]
-    if (record && (String(record.value_zh ?? '').trim() || String(record.value_en ?? '').trim())) continue
-    const filled = { key, value_en: '', ...record, value_zh: text }
+    if (record && (String(record[`${prefix}_zh`] ?? '').trim() || String(record[`${prefix}_en`] ?? '').trim())) continue
+    const filled = { ...emptyRow(tab, key), ...record, [`${prefix}_zh`]: text }
     if (index === -1) data[tab].push(filled)
     else data[tab][index] = filled
+    emptyTargets.push(target)
+  }
+  // 空的清單：放一項提示（教授的區塊放在 text_zh、研究領域放在名稱）
+  for (const [target, text] of Object.entries(listPlaceholders)) {
+    const [tab, section] = target.includes(':') ? splitKey(target) : [target, undefined]
+    const has = data[tab].some((record) => section === undefined || (record.section === section && (String(record.text_zh ?? '').trim() || String(record.text_en ?? '').trim())))
+    if (has) continue
+    data[tab].push(tab === 'research'
+      ? { id: 'new', order: 1, title_zh: text, title_en: '', desc_zh: '', desc_en: '', icon: '' }
+      : { section, key: '', order: 1, period: '', text_zh: text, text_en: '' })
     emptyTargets.push(target)
   }
   return { data, emptyTargets }

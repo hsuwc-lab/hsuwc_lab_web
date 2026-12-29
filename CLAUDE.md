@@ -99,11 +99,11 @@ public/images/    同步下載的照片（members/、professor/、columns/）
 public/            網站圖示 favicon.svg、favicon-48.png、apple-touch-icon.png（180×180）與分享預覽圖 og-image.png（1200×630），都由 Logo 製作
 scripts/static-pages.js 建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml
 scripts/sync/     同步腳本（config.js 放試算表與資料夾 id；讀試算表、照片、專欄文件）
-shared/           同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（試算表的列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）；不可 import Node 專用模組或 JSON
+shared/           同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（試算表的列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）、stats.js（首頁成就數字的算法）；不可 import Node 專用模組或 JSON
 tests/            測試（Node 內建的 node:test，`npm test`）：shared/ 是共用規則，admin/ 是後台的純函式
 admin/            後台（/admin/），見「後台」
 ├── index.html、preview.html   後台入口；中間的前台畫面（iframe）
-└── src/          config.js（用戶端 ID、試算表 id）、google/（auth.js 登入、sheets.js 讀寫：只有這兩個檔案接觸 Google）、lib/（純函式，可用 Node 測試）、store.js（資料與存檔流程）、pageTexts.js（可以改的頁面文字）、components/、preview/（iframe 裡的程式）
+└── src/          config.js（用戶端 ID、試算表與照片資料夾 id）、google/（auth.js 登入、sheets.js 讀寫試算表、drive.js 上傳照片：只有這三個檔案接觸 Google）、lib/（純函式，可用 Node 測試）、store.js（資料與存檔流程）、forms.js（後台可以改的內容：表單清單）、components/（fields/ 是各種輸入欄位）、preview/（iframe 裡的程式）
 .github/workflows/deploy.yml  同步＋建置＋部署
 docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference/（視覺參考稿）
 ```
@@ -201,6 +201,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - **深藍背景（`--color-navy`，同 Footer）、白色文字**，底部一條半透明白色細分隔線；捲動時固定在頂部
 - 選單文字為 80% 不透明度的白色，目前所在頁面為純白＋白色底線；電腦版下拉選單維持白底深字
+- 電腦版下拉選單在滑鼠移上去或鍵盤焦點在裡面時打開；滑鼠點過「研究團隊」或下拉選單的連結後，滑鼠移開就收起（`NavBar.vue` 的 `releaseFocus` 拿掉滑鼠點出來的焦點，鍵盤的焦點保留）
 - 左：品牌區＝Logo 圖案（`LogoMark.vue`，高 36px）＋兩行文字。第一行為實驗室簡稱（settings `lab_short_name`，Georgia），第二行為目前語言的實驗室全名（小字）；簡稱空白時第一行改顯示全名
   - 1260px 以上，圖案掛在品牌文字左側的頁邊空白（絕對定位），文字仍和頁面內容切齊、選單位置不受影響；1259px 以下圖案排回文字左邊
 - 中：主選單，目前所在區段以純白粗體＋白色底線標示；只有「研究團隊」有下拉選單
@@ -636,7 +637,14 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 網址 `https://hsuwc-lab.github.io/hsuwc_lab_web/admin/`（結尾要有 `/`）。架構書 `docs/admin/admin-design.md`，畫面參考 `docs/admin/admin-preview.html`，實作計畫 `docs/admin/admin-plan*.md`。前台不放連結，`admin/index.html`、`admin/preview.html` 都有 `noindex`，不列入 sitemap。
 
-目前（階段 3）能做的：登入登出；中間顯示即時的前台畫面；修改四段頁面說明（settings 的 `collab_intro`、`column_intro`、`undergrad_intro`、`people_intro`）並存進試算表；草稿；兩人同時改的提醒；等待上線頁（列出已存檔、還沒同步上網站的內容，四段說明可以還原）。其他內容仍在試算表修改。
+目前（階段 4）能做的：登入登出；中間顯示即時的前台畫面；修改首頁（姓名、職稱與標語、教授照片、簡介、學歷、經歷、開設課程、學術服務、Office Hours、聯絡資訊、學術連結、成就數字、訪客導覽）、研究領域、各頁標題下方的說明、「我的領域不在這裡」、加入專題、想加入實驗室、網站名稱與頁尾，並存進試算表；草稿；兩人同時改的提醒；等待上線頁（列出已存檔、還沒同步上網站的內容，後台表單裡的內容可以還原）。消息、成員、研究計畫、研究著作、歷屆專題、專欄仍在試算表修改。
+
+可以改的內容都列在 `admin/src/forms.js` 的 `FORMS`，一個表單對應右側打開的一個編輯面板，分三種：
+
+- **欄位表單**（`kind: 'fields'`）：一個表單可以有好幾格，可以跨 settings 與 professor 基本資料（同一份試算表，一次寫入，`store.js` 的 `saveRecords`）
+- **清單表單**（`kind: 'list'`）：教授完整介紹的一個區塊（簡介、學歷、經歷…）、研究領域。可以新增、刪除、排序（用按鈕，不做拖曳），**整份一次存**（`saveList`、`lib/list.js`）：professor 的區塊每一列 `order` 常常都是 1，沒辦法逐列配對，所以把打開時的整份清單和試算表現在的整份比對，一樣才寫入；存檔時 `order` 重新編成 1、2、3…。新的研究領域存檔時才由英文名稱產生 id，已有的 id 不變；還有計畫或著作使用的研究領域不能刪
+- **照片表單**（`kind: 'photo'`）：教授照片
+- 介面上一律用中文名稱，不出現試算表的欄位名稱、key、`＃`、`｜` 這類代號；試算表少了某一列時不自動新增，提示使用者先補上
 
 不能打破的規則：
 
@@ -644,9 +652,14 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **只有正式網址連正式試算表**：`config.js` 的 `sheetsFor` 比對整個主機名，`hsuwc-lab.github.io` 才連正式 id（從 `scripts/sync/config.js` import，不抄第二份）；本機與其他網址一律連測試複本，畫面最上方顯示「測試資料」
 - **寫入一律用 `spreadsheets.batchUpdate` 的 `updateCells`**（`lib/rows.js`）：文字寫 `stringValue`（不會被當成公式）、數字 `numberValue`、勾選 `boolValue`、日期寫天數並設定日期格式；`fields` 只寫 `userEnteredValue`（日期加數字格式），不動其他格式與資料驗證。不用 `values:batchUpdate`
 - **列與欄照試算表當下的位置找**：用 key（settings 的 `key`、professor 的 `section|key` 或 `section|order`、其他的 `id`）找列，用標題列找欄，不寫死列號與欄號
-- **存檔順序**（`store.js` 的 `saveRecord`）：重新讀分頁 → 找列 → 只寫自己改過的格子，同一格被別人改過才詢問 → 用同步的規則檢查，只擋這次新造成的錯誤 → 一次寫入 → 再讀一次確認
+- **存檔順序**（`store.js` 的 `saveRecords`；清單 `saveList` 同樣的順序，只是整份比對）：重新讀分頁 → 找列 → 只寫自己改過的格子，同一格被別人改過才詢問 → 用同步的規則檢查，只擋這次新造成的錯誤 → 一次寫入 → 再讀一次確認
 - **前台畫面放在同源的 iframe**（`admin/preview.html`）：跑真正的前台元件，資料由外層用 `postMessage` 傳入（訊息帶 `source: 'hwc-admin'`，兩邊都檢查來源網址）。只有 iframe 可以呼叫 `setSiteData`；**外層不可呼叫**，外層的 `siteData` 是上次同步的內容，等待上線頁拿它當比對基準
-- **前台元件改成可替換資料**：資料一律從 `src/utils/siteData.js` 讀，元件與 `content.js` 要「用到時才讀」（`computed`），不能在載入時就存成常數；可以在後台點開的文字加 `data-edit="分頁:key"`（例如 `PageHeader` 的 `leadEdit`）。前台的畫面與行為不得因此改變
+- **前台元件改成可替換資料**：資料一律從 `src/utils/siteData.js` 讀，元件與 `content.js` 要「用到時才讀」（`computed`），不能在載入時就存成常數。前台的畫面與行為不得因此改變
+- **`data-edit` 屬性**（前台為了後台只能加這個屬性，對前台沒有任何作用）：
+  - 欄位表單的一格：`data-edit="分頁:key"`（例如 `settings:collab_intro`、`professor:基本資料|tagline`）；清單：`professor:區塊名稱`、`research`；值和 `forms.js` 的 `target` 相同，點到就打開所屬的表單
+  - 只能在試算表改的區塊：`data-edit="sheet:分頁"`（例如 `NewsRow` 的 `sheet:news`）。預覽不標成可以編輯、不擋連結，點了提示「這一塊目前請在試算表修改」並附試算表連結（`preview/main.js`）
+- **照片**：在瀏覽器裁切成 4:5、轉 JPEG 後，用新檔名（`professor-日期-時間.jpg`）上傳到雲端硬碟（`google/drive.js`，只要 `drive.file` 權限），再把檔名寫進 professor「基本資料」`photo` 的 `text_zh`；雲端的舊照片不刪。上傳成功、寫試算表失敗時記住檔名，再存一次只補寫試算表、不重複上傳。正式網址才上傳到正式照片資料夾（`config.js` 的 `foldersFor`），其他一律上傳到測試照片資料夾。照片不存草稿；中間畫面用 `blob:` 網址即時顯示（`content.js` 的 `photoUrl`）
+- **等待上線**（`lib/pending.js`）：試算表現在的內容和上次同步的 JSON 比對。教授完整介紹的每個區塊、研究領域各合成一筆，兩邊並排顯示；`order` 重新編號但順序沒變不算修改。還原＝把上次同步的內容寫回試算表，照存檔的規則檢查
 - **草稿**存在 localStorage（`hwc-admin:test:…`／`hwc-admin:live:…`），只放使用者打的字與打開時看到的內容，不放憑證；讀寫失敗時當成沒有草稿
 - **沒存的內容不能默默丟掉**：表單有變更時，關閉（✕、Esc）、改開別的項目、登出前先跳出「這一段還沒儲存」（繼續編輯／放棄變更／儲存）；重新整理或關閉分頁時由瀏覽器詢問。左邊選單的頁面名稱旁顯示「N 項未儲存」
 

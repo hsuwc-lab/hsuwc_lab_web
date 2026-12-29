@@ -1,13 +1,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getProfessor, getProfessorRow, getProfessorSection, pick } from '../../utils/content.js'
+import { getProfessor, getProfessorRow, getProfessorSection, photoUrl, pick } from '../../utils/content.js'
 import ScrollHint from './ScrollHint.vue'
 import ProfessorName from './ProfessorName.vue'
 import HeroTeam from './HeroTeam.vue'
 
 const { locale } = useI18n()
-const base = import.meta.env.BASE_URL
 
 // 照片的 alt：中英文姓名（姓名本身由 ProfessorName.vue 顯示）
 const fullName = computed(() => {
@@ -42,15 +41,15 @@ const photo = computed(() => getProfessor('photo', 'zh'))   // 照片檔名只�
       <!-- 左欄：照片在上、職稱＋姓名在下 -->
       <div class="hero-main">
         <div class="hero-photo-col hero-fade">
-          <img v-if="photo" :src="`${base}images/professor/${photo}`" :alt="fullName" class="hero-photo" />
-          <div v-else class="hero-photo hero-photo-empty" aria-hidden="true"></div>
+          <img v-if="photo" :src="photoUrl('professor', photo)" :alt="fullName" class="hero-photo" data-edit="professor:基本資料|photo" />
+          <div v-else class="hero-photo hero-photo-empty" aria-hidden="true" data-edit="professor:基本資料|photo"></div>
         </div>
         <!-- 電腦版收合時，這裡的姓名由完整介紹標題那一份接手（見 HomeView.vue 的 updateName），本身改為透明 -->
-        <div class="hero-head">
+        <div class="hero-head" data-edit="professor:基本資料|name">
           <ProfessorName tag="h1" />
         </div>
         <!-- 職稱：外層 overflow: hidden 用來藏起每行最前面的分隔線（見下方樣式） -->
-        <div v-if="roles.length" class="hero-roles hero-fade">
+        <div v-if="roles.length" class="hero-roles hero-fade" data-edit="professor:基本資料|roles">
           <ul class="roles-list">
             <li v-for="role in roles" :key="role">{{ role }}</li>
           </ul>
@@ -59,10 +58,10 @@ const photo = computed(() => getProfessor('photo', 'zh'))   // 照片檔名只�
 
       <!-- 右欄：標語＋簡介＋研究團隊（教授帶領的學生，接在教授自己的介紹下面） -->
       <div class="hero-intro hero-fade">
-        <p v-if="taglineParts.length" class="hero-tagline">
+        <p v-if="taglineParts.length" class="hero-tagline" data-edit="professor:基本資料|tagline">
           <template v-for="(part, index) in taglineParts" :key="index">{{ part.space ? ' ' : '' }}<span class="tagline-part">{{ part.text }}</span></template>
         </p>
-        <p v-for="(item, index) in bio" :key="index" class="hero-bio">{{ item.text }}</p>
+        <p v-for="(item, index) in bio" :key="index" class="hero-bio" data-edit="professor:簡介">{{ item.text }}</p>
         <HeroTeam />
       </div>
     </div>

@@ -1,15 +1,20 @@
 <script setup>
 // 等待上線：已存進試算表、但網站還沒更新的內容（每天凌晨 3 點同步後才會上網站）
-// 這個階段只有四段頁面說明可以「修改」「還原」；其他資料只列出來，請在試算表修改
+// 後台表單裡的內容可以「修改」「還原」：欄位表單的格子、清單（教授完整介紹的區塊、研究領域）、教授照片
+// 其他資料只列出來，請在試算表修改
 import { computed, onMounted, ref } from 'vue'
-import { loadAll, saveRecord, store } from '../store.js'
-import { PAGE_TEXTS, textOf } from '../pageTexts.js'
+import { loadAll, saveList, saveRecords, store } from '../store.js'
+import { fieldColumns, formOfTarget, splitTarget } from '../forms.js'
+import { rowKey } from '../lib/rows.js'
+import { listItems, rebase } from '../lib/list.js'
+import { listLines } from '../lib/pending.js'
 
 const props = defineProps({
   changes: { type: Array, required: true },    // pendingChanges 的結果
   baseline: { type: Object, required: true },  // 上次同步的內容（外層的 siteData）
 })
-const emit = defineEmits(['edit', 'toast'])
+// restored：還原或復原寫進試算表之後通知外層（例如照片要換回中間畫面的舊照片）
+const emit = defineEmits(['edit', 'toast', 'restored'])
 
 // 資料種類的中文名稱與順序
 const GROUPS = [
@@ -18,7 +23,8 @@ const GROUPS = [
   ['collab_fields', '跨領域合作'], ['settings', '網站文字'],
 ]
 const KIND = { added: '新增', changed: '修改', removed: '刪除' }
-const FIELD_NAMES = { value_zh: '中文', value_en: 'English' }
+const MARK = { added: '新增', removed: '刪除', changed: '修改' }
+const FIELD_NAMES = { value_zh: '中文', value_en: 'English', text_zh: '中文', text_en: 'English' }
 
 const groups = computed(() =>
   GROUPS.map(([tab, label]) => ({ tab, label, items: props.changes.filter((c) => c.tab === tab) })).filter((g) => g.items.length),
@@ -32,9 +38,26 @@ const show = (value) => {
 }
 const isLong = (item) => String(item.before ?? '').length > 80 || String(item.after ?? '').length > 80
 
-// 可以在後台修改、還原的：四段頁面說明（刪除的列無法用改格子的方式還原）
-const targetOf = (change) => `${change.tab}:${change.key}`
-const editable = (change) => change.kind !== 'removed' && Boolean(textOf(targetOf(change)))
+// 可以在後台修改、還原的：屬於某個表單的內容
+// 欄位表單與照片是改格子，刪除的列無法這樣還原；清單整份寫回，整個區塊被刪掉也能還原
+const infoOf = (target) => formOfTarget(target)
+const editable = (change) => {
+  const info = infoOf(change.target)
+  if (!info) return false
+  return info.form.kind === 'list' || change.kind !== 'removed'
+}
+// 名稱：表單的名稱，表單有好幾格時再加上是哪一格
+function labelOf(target) {
+  const { form, field } = infoOf(target)
+  return field && form.fields.length > 1 ? `${form.label}・${field.label}` : form.label
+}
+const isPhoto = (change) => change.tab === 'professor' && change.key === '基本資料|photo'
+const linesOf = (change) => listLines(change)
+// 每一項都沒變、只是順序不同（例如經歷調換了先後）：兩邊都沒有標記，另外寫一行說明
+const onlyOrder = (change) => {
+  const { before, after } = linesOf(change)
+  return before.length > 0 && after.length > 0 && ![...before, ...after].some((line) => line.mark)
+}
 
 // 進入這一頁時重新讀一次試算表：別人剛存的、直接在試算表改的都會列出來
 const loadError = ref('')
@@ -45,17 +68,46 @@ const checked = ref([])
 const busy = ref(false)
 const failures = ref([])
 
-const FIELDS = ['value_zh', 'value_en']
-const pick = (row) => Object.fromEntries(FIELDS.map((f) => [f, row?.[f] ?? '']))
-const currentOf = (text) => pick(store.records[text.tab]?.find((r) => r.key === text.key))
-const baselineOf = (text) => pick(props.baseline[text.tab]?.find((r) => r.key === text.key))
+// 一筆內容「現在」與「上次同步」的樣子；write 把它寫成指定的樣子（還原、復原共用）
+// 欄位表單：那幾格；照片：檔名（同步過的照片在網站上已經有 <主檔名>.jpg，寫回上次同步的檔名，同步會直接沿用）
+// 清單：整份（每一項的欄位）
+function cellsOf(target) {
+  const { field } = infoOf(target)
+  const columns = field ? fieldColumns(field) : ['text_zh']
+  const { tab, key } = splitTarget(target)
+  const pick = (list) => {
+    const row = list?.find((r) => rowKey(tab, r) === key)
+    return Object.fromEntries(columns.map((column) => [column, row?.[column] ?? '']))
+  }
+  return {
+    current: () => pick(store.records[tab]),
+    baseline: () => pick(props.baseline[tab]),
+    write: (opened, values) => saveRecords({ items: [{ tab, key, label: labelOf(target), opened, values }] }),
+  }
+}
+function listOf(target) {
+  const { form } = infoOf(target)
+  const at = { tab: form.tab, section: form.section }
+  const values = (records) => listItems(records[form.tab], at).map((item) => item.values)
+  return {
+    current: () => values(store.records),
+    baseline: () => values(props.baseline),
+    // 以試算表現在的清單為 opened，要寫的每一項依 id（研究領域）或位置對回原本的列
+    write: (_opened, list) => {
+      const opened = listItems(store.records[form.tab], at)
+      const items = rebase(list.map((v) => ({ origin: null, values: v })), opened, form.tab)
+      return saveList({ ...at, opened, items })
+    },
+  }
+}
+const accessOf = (target) => (infoOf(target).form.kind === 'list' ? listOf(target) : cellsOf(target))
 
-// 還原＝把上次同步的內容寫回試算表，照存檔的規則檢查
+// 還原＝把上次同步的內容寫回試算表，照存檔的規則檢查（研究領域還有計畫或著作在用時不能刪，會擋下並說明）
 // 回傳 { target, before（還原前試算表的內容）, result }
 async function restoreOne(target) {
-  const text = textOf(target)
-  const before = currentOf(text)
-  const result = await saveRecord({ tab: text.tab, key: text.key, opened: before, values: baselineOf(text) })
+  const access = accessOf(target)
+  const before = access.current()
+  const result = await access.write(before, access.baseline())
   return { target, before, result }
 }
 
@@ -73,11 +125,14 @@ async function restore(targets) {
   for (const target of targets) {
     const { before, result } = await restoreOne(target)
     if (result.status === 'saved') done.push({ target, before })
-    else failures.value.push(`${textOf(target).label}：${reasonOf(result)}`)
+    else failures.value.push(`${labelOf(target)}：${reasonOf(result)}`)
   }
   busy.value = false
   checked.value = checked.value.filter((t) => !done.some((d) => d.target === t))
-  if (done.length) emit('toast', { text: '已還原', action: { label: '復原', run: () => undo(done) } })
+  if (done.length) {
+    emit('restored', done.map((d) => d.target))
+    emit('toast', { text: '已還原', action: { label: '復原', run: () => undo(done) } })
+  }
 }
 
 // 復原：把還原前的內容寫回去
@@ -85,15 +140,16 @@ async function undo(done) {
   busy.value = true
   failures.value = []
   for (const { target, before } of done) {
-    const text = textOf(target)
-    const result = await saveRecord({ tab: text.tab, key: text.key, opened: baselineOf(text), values: before })
-    if (result.status !== 'saved') failures.value.push(`${text.label}：${reasonOf(result)}`)
+    const access = accessOf(target)
+    const result = await access.write(access.baseline(), before)
+    if (result.status !== 'saved') failures.value.push(`${labelOf(target)}：${reasonOf(result)}`)
   }
   busy.value = false
+  emit('restored', done.map((d) => d.target))
   if (!failures.value.length) emit('toast', { text: '已復原' })
 }
 
-const restorable = computed(() => props.changes.filter(editable).map(targetOf))
+const restorable = computed(() => props.changes.filter(editable).map((change) => change.target))
 </script>
 
 <template>
@@ -124,19 +180,32 @@ const restorable = computed(() => props.changes.filter(editable).map(targetOf))
               v-if="editable(change)"
               v-model="checked"
               type="checkbox"
-              :value="targetOf(change)"
-              :aria-label="`勾選 ${textOf(targetOf(change)).label}`"
+              :value="change.target"
+              :aria-label="`勾選 ${labelOf(change.target)}`"
             />
             <span class="kind" :class="change.kind">{{ KIND[change.kind] }}</span>
-            <span class="title">{{ editable(change) ? textOf(targetOf(change)).label : change.title }}</span>
+            <span class="title">{{ editable(change) ? labelOf(change.target) : change.title }}</span>
             <template v-if="editable(change)">
-              <button type="button" class="link" @click="emit('edit', targetOf(change))">修改</button>
-              <button type="button" class="link" :disabled="busy" @click="restore([targetOf(change)])">還原</button>
+              <button type="button" class="link" @click="emit('edit', change.target)">修改</button>
+              <button type="button" class="link" :disabled="busy" @click="restore([change.target])">還原</button>
             </template>
           </div>
-          <ul v-if="change.fields.length" class="fields">
+          <!-- 清單：上次同步（網站上）與現在（試算表）兩邊並排，每項一行 -->
+          <p v-if="change.list && onlyOrder(change)" class="order-note">只調換了順序</p>
+          <div v-if="change.list" class="lists">
+            <div v-for="side in ['before', 'after']" :key="side" class="list-side">
+              <p class="list-head">{{ side === 'before' ? '網站上' : '等待上線' }}</p>
+              <ol v-if="linesOf(change)[side].length">
+                <li v-for="(line, index) in linesOf(change)[side]" :key="index" :class="line.mark && `is-${line.mark}`">
+                  <span v-if="line.mark" class="mark">{{ MARK[line.mark] }}</span>{{ line.text || '（空白）' }}
+                </li>
+              </ol>
+              <p v-else class="list-empty">（沒有內容）</p>
+            </div>
+          </div>
+          <ul v-else-if="change.fields.length" class="fields">
             <li v-for="item in change.fields" :key="item.field">
-              <span class="field">{{ FIELD_NAMES[item.field] ?? item.field }}</span>
+              <span class="field">{{ isPhoto(change) ? '檔名' : FIELD_NAMES[item.field] ?? item.field }}</span>
               <template v-if="isLong(item)">內容有修改</template>
               <template v-else><span class="before">{{ show(item.before) }}</span> → <span class="after">{{ show(item.after) }}</span></template>
             </li>
@@ -172,5 +241,16 @@ h1 { font: 32px/1.25 var(--disp); }
 .fields li { white-space: pre-line; }
 .field { display: inline-block; min-width: 6em; margin-right: 8px; color: var(--ink); }
 .after { color: var(--ink); }
+.order-note { margin-top: 6px; padding-left: 30px; font-size: 14px; color: var(--mute); }
+.lists { margin-top: 8px; padding-left: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 14px; }
+.list-head { color: var(--mute); margin-bottom: 4px; }
+.list-side ol { padding-left: 1.6em; list-style: decimal; color: var(--mute); }
+.list-side li { padding: 2px 0; color: var(--ink); white-space: pre-line; }
+.list-side li.is-removed { color: var(--mute); text-decoration: line-through; }
+.list-empty { color: var(--mute); }
+.mark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 12px; border-radius: 4px; background: var(--bsoft); color: var(--blue); text-decoration: none; }
+.is-added .mark { background: light-dark(#e8f2ec, #1c3127); color: light-dark(#2f6b4a, #9acdb0); }
+.is-removed .mark { background: var(--warn); color: var(--warnt); }
+@media (max-width: 720px) { .lists { grid-template-columns: 1fr; padding-left: 0; } }
 .foot { margin-top: 40px; font-size: 14px; color: var(--mute); }
 </style>

@@ -47,7 +47,7 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
     <!-- 加入專題：放在獲獎之後、歷屆專題之前；包成淺底面板，和上下兩個白底清單區隔 -->
     <section v-if="hasJoin" id="join" class="undergrad-section join-panel">
       <h2 class="undergrad-heading">{{ t('undergrad.join') }}</h2>
-      <RichText :text="joinText" :heading-level="3" />
+      <RichText :text="joinText" :heading-level="3" data-edit="settings:undergrad_text" />
     </section>
 
     <section class="undergrad-section">
@@ -58,7 +58,7 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
       <div v-for="group in groups" :key="group.key" class="year-group">
         <h3 class="group-title">{{ group.key }}</h3>
         <ul class="project-list">
-          <li v-for="project in group.items" :key="project.id" class="project-row">
+          <li v-for="project in group.items" :key="project.id" class="project-row" data-edit="sheet:undergrad_projects">
             <p class="project-title">
               {{ pick(project, 'title', locale) }}
               <!-- 獲獎標籤：只看獲獎消息有沒有連到這個專題（related_id），樣式與文字同消息頁的分類標籤 -->

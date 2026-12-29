@@ -1,12 +1,13 @@
-/* 後台預覽才有的樣式：標出可以點開來改的地方。顏色用前台的變數，深色模式也看得清楚 */
-[data-edit] {
+/* 後台預覽才有的樣式：標出可以點開來改的地方。顏色用前台的變數，深色模式也看得清楚
+   data-edit="sheet:…" 是只能在試算表改的區塊，不加任何樣式（preview/main.js） */
+[data-edit]:not([data-edit^="sheet:"]) {
   outline: 1px dashed var(--color-blue);
   outline-offset: 4px;
   border-radius: 2px;
   cursor: pointer;
 }
-[data-edit]:hover,
-[data-edit]:focus-visible {
+[data-edit]:not([data-edit^="sheet:"]):hover,
+[data-edit]:not([data-edit^="sheet:"]):focus-visible {
   outline-style: solid;
   background: var(--color-blue-soft);
 }

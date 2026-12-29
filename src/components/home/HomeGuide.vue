@@ -28,7 +28,7 @@ const items = computed(() => GUIDE.map((item) => ({ ...item, desc: getSetting(it
           <!-- 整格可點：標題、說明、「研究成果 →」都在同一個連結裡 -->
           <RouterLink :to="item.to" class="guide-link">
             <span class="guide-title">{{ t(item.label) }}</span>
-            <span v-if="item.desc" class="guide-desc">{{ item.desc }}</span>
+            <span v-if="item.desc" class="guide-desc" :data-edit="`settings:${item.text}`">{{ item.desc }}</span>
             <span class="guide-more">{{ t(item.more) }} →</span>
           </RouterLink>
         </li>

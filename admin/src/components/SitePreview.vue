@@ -8,10 +8,10 @@ import { SHEET_IDS } from '../store.js'
 const props = defineProps({
   data: { type: Object, required: true },          // toPreviewData 的結果 { data, emptyTargets }
   path: { type: String, required: true },          // 前台網址（/zh/undergrad）
-  focus: { type: String, default: '' },            // 正在編輯的項目
+  focus: { type: Object, default: () => ({ targets: [] }) },   // 正在編輯的地方：{ targets, scrollTo, n }
   sheetErrors: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['edit', 'moved'])
+const emit = defineEmits(['edit', 'moved', 'sheet'])
 
 const src = `${import.meta.env.BASE_URL}admin/preview.html`
 const sheetUrl = (id) => `https://docs.google.com/spreadsheets/d/${id}/edit`
@@ -39,9 +39,11 @@ function onMessage(event) {
     lastPath = ''
     sendPath()   // 先告訴它要開哪一頁，再給資料（收到資料才掛載）
     sendData()
-    send({ type: 'focus', target: props.focus })
+    sendFocus()
   } else if (message.type === 'edit') {
     emit('edit', message.target)
+  } else if (message.type === 'sheet') {
+    emit('sheet', message.tab)
   } else if (message.type === 'moved') {
     lastPath = message.path
     emit('moved', message.path)
@@ -50,7 +52,8 @@ function onMessage(event) {
 
 watch(() => props.data, sendData)
 watch(() => props.path, sendPath)
-watch(() => props.focus, (target) => send({ type: 'focus', target }))
+const sendFocus = () => send({ type: 'focus', targets: [...props.focus.targets], scrollTo: props.focus.scrollTo ?? '' })
+watch(() => props.focus, sendFocus)
 
 // 中間寬度不到 1280px 時，iframe 用 1280px 寬再等比縮小，前台維持電腦版（前台導覽列 1259px 以下會收合成選單按鈕）；
 // 視窗 720px 以下不縮小，直接顯示手機版
@@ -89,7 +92,7 @@ onBeforeUnmount(() => {
       <ul><li v-for="error in sheetErrors" :key="error">{{ error }}</li></ul>
     </div>
     <p v-else class="preview-note">
-      目前可以修改各頁標題下方的說明。其他內容請先在試算表修改：
+      消息、成員、研究計畫、研究著作、歷屆專題、專欄請先在試算表修改：
       <a :href="sheetUrl(SHEET_IDS.student)" target="_blank" rel="noopener">學生維護</a>、<a :href="sheetUrl(SHEET_IDS.professor)" target="_blank" rel="noopener">教授維護</a>
     </p>
     <div ref="box" class="preview-box">

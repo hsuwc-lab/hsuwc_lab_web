@@ -49,3 +49,19 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 表單的一格（fields/ 底下的元件共用） */
+.field { margin-bottom: 22px; }
+.field-label { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 600; }
+.field-label .req { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--bad); }
+.field input, .field textarea {
+  width: 100%; min-height: 44px; padding: 8px 11px; border: 1px solid light-dark(#a9b6c4, #4a5b6e);
+  border-radius: 4px; background: var(--bg); line-height: 1.55;
+}
+.field textarea { resize: vertical; }
+.field input[disabled], .field textarea[disabled] { background: var(--soft); color: var(--mute); }
+.field.has-error input, .field.has-error textarea { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.field-err { margin-top: 4px; font-size: 14px; color: var(--bad); }
+.field .hint { margin-top: 4px; font-size: 14px; color: var(--mute); }
+.rich-tools { display: flex; gap: 8px; margin-bottom: 6px; }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }

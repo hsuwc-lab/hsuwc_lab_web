@@ -63,7 +63,7 @@ const email = computed(() => getSetting('email', locale.value))
     <section v-if="joinText" id="join" class="people-section join-panel">
       <div class="join-body">
         <h2 class="people-heading">{{ t('people.joinTitle') }}</h2>
-        <p class="join-text">{{ joinText }}</p>
+        <p class="join-text" data-edit="settings:join_text">{{ joinText }}</p>
         <div v-if="email" class="join-email">
           <span>{{ email }}</span>
           <CopyButton :text="email" />

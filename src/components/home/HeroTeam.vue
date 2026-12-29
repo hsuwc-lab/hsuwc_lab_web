@@ -32,7 +32,7 @@ const members = computed(() =>
         </h2>
       </template>
 
-      <div v-for="member in members" :key="member.id" class="person">
+      <div v-for="member in members" :key="member.id" class="person" data-edit="sheet:members">
         <img :src="member.photo ? `${base}images/members/${member.photo}` : defaultAvatar" alt="" class="avatar" />
         <p class="person-name">{{ member.nameZh }}</p>
         <!-- 沒有英文名時保留一行空白，讓每格的學籍身分對齊同一高度 -->

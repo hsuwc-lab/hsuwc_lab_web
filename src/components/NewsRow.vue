@@ -19,7 +19,7 @@ const summary = computed(() => pick(props.item, 'summary', locale.value))
 </script>
 
 <template>
-  <li class="news-row">
+  <li class="news-row" data-edit="sheet:news">
     <span class="news-date">{{ date }}</span>
     <span class="tag" :class="`tag-${item.category.toLowerCase()}`">{{ t(`categories.${item.category}`) }}</span>
     <div class="news-body">

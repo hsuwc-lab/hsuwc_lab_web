@@ -12,13 +12,15 @@ import { createSiteRouter } from '../../../src/router/index.js'
 import i18n from '../../../src/locales/index.js'
 import { setSiteData } from '../../../src/utils/siteData.js'
 import { SOURCE, isOurMessage } from '../lib/messages.js'
+import { COLLAPSE_QUERY, collapsedTop, navHeight } from '../../../src/utils/homeCollapse.js'
 import './preview.css'
 
 const BASE = import.meta.env.BASE_URL
 let router = null
 let startPath = '/zh/'
 let emptyTargets = []
-let editing = ''
+let editing = []        // 正在編輯的表單有哪些格子（data-edit 的值）
+let scrollTarget = ''   // 等那一格出現在畫面上（例如剛換頁）再捲過去
 
 const send = (message) => window.parent.postMessage({ source: SOURCE, ...message }, location.origin)
 
@@ -34,9 +36,9 @@ window.addEventListener('message', (event) => {
     if (!router) startPath = message.path
     else if (router.currentRoute.value.fullPath !== message.path) router.push(message.path)
   } else if (message.type === 'focus') {
-    editing = message.target ?? ''
+    editing = message.targets ?? []
+    scrollTarget = message.scrollTo ?? ''
     markAll()
-    document.querySelector(`[data-edit="${CSS.escape(editing)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 })
 
@@ -54,6 +56,9 @@ async function start() {
 
 // ===== 可以編輯的地方：前台元件上有 data-edit 屬性的元素 =====
 // 標記用 data 屬性而不是 class：Vue 重新渲染時會覆蓋 class，但不會動它不認得的屬性
+// data-edit="sheet:分頁"（例如 sheet:news）是目前只能在試算表改的區塊：不標成可以編輯、不擋連結，點了只提示去試算表
+const EDITABLE = '[data-edit]:not([data-edit^="sheet:"])'
+const SHEET_ONLY = '[data-edit^="sheet:"]'
 let markQueued = false
 function scheduleMark() {
   if (markQueued) return
@@ -62,13 +67,30 @@ function scheduleMark() {
 }
 
 function markAll() {
-  for (const el of document.querySelectorAll('[data-edit]')) {
+  for (const el of document.querySelectorAll(EDITABLE)) {
     el.tabIndex = 0
     el.setAttribute('role', 'button')
     el.toggleAttribute('data-edit-empty', emptyTargets.includes(el.dataset.edit))
-    el.toggleAttribute('data-edit-now', el.dataset.edit === editing)
+    el.toggleAttribute('data-edit-now', editing.includes(el.dataset.edit))
   }
   placeBadge()
+  if (scrollTarget) {
+    const el = document.querySelector(`[data-edit="${CSS.escape(scrollTarget)}"]`)
+    if (el) { scrollTarget = ''; scrollToEdit(el) }
+  }
+}
+
+// 捲到正在編輯的地方。首頁的 Hero 黏在畫面上、往下捲會收合淡出，不能用 scrollIntoView：
+// Hero 裡的東西捲到最上面；完整介紹捲到收合完成的位置；頁尾捲到底；其他區塊讓頂端對齊導覽列下緣
+// 這些都是首頁捲動的停靠點（homeSnap.js），程式捲動時沒有記錄方向，停下來後也不會被拉走
+function scrollToEdit(el) {
+  const top = (y) => window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' })
+  if (el.closest('footer')) return top(document.documentElement.scrollHeight)
+  if (!document.documentElement.classList.contains('home-page')) return el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  if (el.closest('.hero')) return top(0)
+  if (el.closest('#profile') && matchMedia(COLLAPSE_QUERY).matches) return top(collapsedTop())
+  const section = el.closest('section') ?? el
+  top(section.getBoundingClientRect().top + window.scrollY - navHeight())
 }
 
 // 「編輯」標籤：一個浮在頁面上的小標籤。說明文字有行數限制（overflow: hidden），用 ::after 會被裁掉
@@ -89,7 +111,7 @@ function placeBadge() {
   badge.style.left = `${rect.right + window.scrollX - badge.offsetWidth}px`
 }
 
-const editTarget = (event) => event.target.closest?.('[data-edit]')
+const editTarget = (event) => event.target.closest?.(EDITABLE)
 document.addEventListener('pointerover', (event) => { hovered = editTarget(event); placeBadge() })
 document.addEventListener('focusin', (event) => { hovered = editTarget(event); placeBadge() })
 window.addEventListener('resize', placeBadge)
@@ -104,6 +126,9 @@ document.addEventListener('click', (event) => {
     send({ type: 'edit', target: el.dataset.edit })
     return
   }
+  // 只能在試算表改的區塊：通知外層顯示提示，連結照常（站內連結會換頁）
+  const sheet = event.target.closest?.(SHEET_ONLY)
+  if (sheet) send({ type: 'sheet', tab: sheet.dataset.edit.slice('sheet:'.length) })
   const link = event.target.closest?.('a[href]')
   if (link && new URL(link.href, location.href).origin !== location.origin) {
     event.preventDefault()

@@ -1,0 +1,61 @@
+<script setup>
+// 一格文字：一行（text、url、email）或多行（long、lines）。rich 另外用 RichTextField.vue
+// 表單元件（EditPanel）決定這一格現在顯示哪個語言的欄位（column），這裡只負責畫面
+import { computed } from 'vue'
+
+const props = defineProps({
+  field: { type: Object, required: true },     // forms.js 的一格
+  column: { type: String, required: true },    // 這一格寫試算表的哪一欄（value_zh、text_en…）
+  value: { type: String, default: '' },
+  error: { type: String, default: '' },        // 儲存前檢查的錯誤
+  note: { type: String, default: '' },         // 依內容變化的提示（英文版會顯示中文…）
+  disabled: { type: Boolean, default: false }, // 試算表少了這一列
+})
+const emit = defineEmits(['input'])
+
+// 輸入框的 id：表單打開時把游標放進被點到的那一格（EditPanel 依 data-field 找）
+const id = computed(() => `f-${props.field.target}-${props.column}`.replace(/[^\w-]/g, '_'))
+const isEn = computed(() => props.column.endsWith('_en'))
+const multiline = computed(() => ['long', 'lines'].includes(props.field.input))
+const type = computed(() => ({ url: 'url', email: 'email' })[props.field.input] ?? 'text')
+const required = computed(() => props.field.required && !isEn.value)
+const hintId = computed(() => `${id.value}-hint`)
+</script>
+
+<template>
+  <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
+    <label class="field-label" :for="id">
+      {{ field.label }}
+      <span v-if="required" class="req">必填</span>
+    </label>
+    <textarea
+      v-if="multiline"
+      :id="id"
+      :rows="field.input === 'lines' ? 3 : 4"
+      :value="value"
+      :lang="isEn ? 'en' : 'zh-Hant'"
+      :disabled="disabled"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="hintId"
+      @input="emit('input', $event.target.value)"
+    ></textarea>
+    <input
+      v-else
+      :id="id"
+      :type="type"
+      :value="value"
+      :lang="isEn ? 'en' : 'zh-Hant'"
+      :disabled="disabled"
+      :inputmode="field.input === 'url' ? 'url' : undefined"
+      :placeholder="field.input === 'url' ? 'https://' : undefined"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="hintId"
+      @input="emit('input', $event.target.value)"
+    />
+    <div :id="hintId">
+      <p v-if="error" class="field-err">{{ error }}</p>
+      <p v-if="field.hint" class="hint">{{ field.hint }}</p>
+      <p v-if="note" class="hint">{{ note }}</p>
+    </div>
+  </div>
+</template>
