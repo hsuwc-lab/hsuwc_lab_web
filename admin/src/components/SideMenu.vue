@@ -9,7 +9,7 @@ const props = defineProps({
   page: { type: String, required: true },
   editing: { type: String, default: '' },        // 目前打開的：表單 id、一筆資料的「分頁:id」或「list:分頁」
   unsaved: { type: Array, default: () => [] },   // 有草稿（還沒存）的表單，標示「未儲存」
-  empty: { type: Array, default: () => [] },     // 每一格都空白的表單，標示「還沒填」
+  empty: { type: Array, default: () => [] },     // 每一格都空白的表單，標示「尚未填寫」
 })
 const emit = defineEmits(['open'])
 
@@ -30,7 +30,7 @@ const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(
         <button v-for="id in item.forms" :key="id" type="button" class="menu-sec" :class="{ on: editing === id }" @click="emit('open', id)">
           <span>{{ formOf(id).label }}</span>
           <span v-if="unsaved.includes(id)" class="unsaved">未儲存</span>
-          <span v-else-if="empty.includes(id)" class="empty">還沒填</span>
+          <span v-else-if="empty.includes(id)" class="empty">尚未填寫</span>
         </button>
         <template v-for="{ tab, label } in recordsOf(item.id)" :key="tab">
           <button type="button" class="menu-sec" :class="{ on: editing === recordKey(tab, null) }" @click="emit('open', recordKey(tab, null))">
@@ -48,7 +48,7 @@ const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(
     <button v-for="id in SHARED.forms" :key="id" type="button" class="menu-sec" :class="{ on: editing === id }" @click="emit('open', id)">
       <span>{{ formOf(id).label }}</span>
       <span v-if="unsaved.includes(id)" class="unsaved">未儲存</span>
-      <span v-else-if="empty.includes(id)" class="empty">還沒填</span>
+      <span v-else-if="empty.includes(id)" class="empty">尚未填寫</span>
     </button>
   </nav>
 </template>

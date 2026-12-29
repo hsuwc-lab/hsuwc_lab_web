@@ -8,7 +8,7 @@ import { validate } from '../../shared/validate.js'
 import { sheetsFor } from './config.js'
 import { readTabs, readSheetIds, applyRequests } from './google/sheets.js'
 import { findRow } from './lib/rows.js'
-import { planOps, applyOps, opRequests } from './lib/ops.js'
+import { planOps, applyOps, opRequests, matchesSent } from './lib/ops.js'
 import { references } from './lib/refs.js'
 import { planSave, newErrors, normalize } from './lib/save.js'
 import { planList, applyPlan, planRequests, listItems, sameList, usedBy } from './lib/list.js'
@@ -194,6 +194,18 @@ export async function saveOps({ ops, force = false }) {
   } finally {
     store.saving = false
   }
+}
+
+// 之前送出、沒收到結果的內容，哪些其實已經寫進試算表：重新讀用到的分頁（每份試算表讀一次），
+// 同一個 id 的那一列和送出的內容相同就算。entries：[{ tab, id, values }]；回傳其中已經寫進去的
+// 讀不到時丟出錯誤（GoogleError），由呼叫端說明
+export async function findSent(entries) {
+  const rows = {}
+  for (const source of ['student', 'professor']) {
+    const tabs = [...new Set(entries.map((e) => e.tab))].filter((tab) => TABS[tab].from === source)
+    if (tabs.length) Object.assign(rows, await readTabs(SHEET_IDS[source], tabs))
+  }
+  return entries.filter(({ tab, id, values }) => matchesSent(rows, tab, id, values))
 }
 
 // 試算表少了某一列：說明用畫面上的名稱，括號裡附上試算表裡要補的位置（補的人是在試算表裡找）

@@ -189,12 +189,15 @@ export function displayValue(tab, column, value, records) {
   return String(value)
 }
 
-// 多筆一起還原時的順序：先刪除，引用別人的先刪（消息→計畫、著作→成員→跨領域合作）；
-// 再做新增與修改，被引用的先加（跨領域合作→成員→計畫、著作→消息），才不會因為順序被擋下
+// 多筆一起還原時的順序，才不會因為順序被擋下：
+//   1. 新增，被引用的先加（跨領域合作→成員→專題→計畫、著作→消息）
+//   2. 修改（例如計畫拿掉某位成員，之後才刪得掉那位成員）
+//   3. 刪除，引用別人的先刪（消息→計畫、著作→專題→成員→跨領域合作）
+// 「復原」照反過來的順序做，同樣不會被擋下
 const RANK = { collab_fields: 0, members: 1, undergrad_projects: 2, projects: 3, publications: 3, news: 4 }
 export function restoreOrder(steps) {
   const rank = (step) => RANK[step.tab] ?? 5
-  const deletes = steps.filter((s) => s.type === 'delete').sort((a, b) => rank(b) - rank(a))
-  const others = steps.filter((s) => s.type !== 'delete').sort((a, b) => rank(a) - rank(b))
-  return [...deletes, ...others]
+  const of = (type) => steps.filter((s) => s.type === type)
+  const up = (a, b) => rank(a) - rank(b)
+  return [...of('insert').sort(up), ...of('update').sort(up), ...of('delete').sort((a, b) => up(b, a))]
 }

@@ -57,3 +57,16 @@ export function makeId(tab, values, usedIds, now = new Date()) {
   if (tab === 'collab_fields') return slugId(values.name_en, used, 'field')
   throw new Error(`不認得的分頁 ${tab}`)
 }
+
+// id 會用到的欄位：新增還沒存好之前這些欄位改了，產生好的 id 就要重新產生（例如成員改了身分，id 結尾要跟著換）
+// 著作的 id 只看新增的時間，不必重新產生
+const ID_FIELDS = { members: ['degree', 'entry_year', 'name_en'], news: ['date'], projects: ['start'] }
+export function idBasis(tab, record) {
+  return JSON.stringify((ID_FIELDS[tab] ?? []).map((field) => String(record[field] ?? '').trim()))
+}
+
+// 已經寫進試算表之後，哪些改變一定要換 id：成員的身分（id 結尾要和 degree 一致，否則同步會失敗）
+// 其他欄位改了照樣用原本的 id，修改那一列就好
+export function idMustChange(tab, before, after) {
+  return tab === 'members' && before.degree !== after.degree
+}

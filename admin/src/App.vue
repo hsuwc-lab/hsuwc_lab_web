@@ -17,7 +17,7 @@ import { normalize } from './lib/save.js'
 import { rowKey } from './lib/rows.js'
 import { checkFields, checkList } from './lib/check.js'
 import { listItems, newAreaId, rebase, sameList, usedBy } from './lib/list.js'
-import { loginMessageOf } from './lib/errors.js'
+import { alertTitle, loginMessageOf } from './lib/errors.js'
 import { pendingChanges } from './lib/pending.js'
 import LoginView from './components/LoginView.vue'
 import TopBar from './components/TopBar.vue'
@@ -149,7 +149,8 @@ const alert = ref(null)   // 畫面中間淡入淡出的錯誤 { title, text }
 
 // 存檔、刪除的錯誤：表單裡的紅框與說明照舊，另外在畫面中間淡入淡出一次（表單長時，下方的錯誤可能沒看到）
 // 只在錯誤「從沒有變成有」時顯示：打字時紅框逐一消失不會再跳出來。flush: 'sync'：存檔先清空再放新的錯誤，兩次都要看到
-const showAlert = (lines) => { alert.value = { title: '儲存失敗', text: lines.join('\n') } }
+// 標題：刪除被引用擋下是「不能刪除」，其他是「儲存失敗」（lib/errors.js 的 alertTitle）
+const showAlert = (lines, from = {}) => { alert.value = { title: alertTitle(from), text: lines.join('\n') } }
 const reasons = (errors) => errors.map((error) => `原因：${error}`)
 function watchErrors(source, labelOf) {
   watch(() => source().fieldErrors, (now, was) => {
@@ -157,7 +158,7 @@ function watchErrors(source, labelOf) {
       showAlert(Object.entries(now).map(([at, message]) => `原因：「${labelOf(at)}」${message}`))
     }
   }, { flush: 'sync' })
-  watch(() => source().errors, (now) => { if (now?.length) showAlert(reasons(now)) }, { flush: 'sync' })
+  watch(() => source().errors, (now) => { if (now?.length) showAlert(reasons(now), source()) }, { flush: 'sync' })
   watch(() => source().message, (now) => { if (now) showAlert(reasons([now])) }, { flush: 'sync' })
 }
 // 紅框的格子 → 畫面上的名稱：一筆資料是「欄位」，表單是「target.欄位」，清單是「項目.欄位」
@@ -611,7 +612,7 @@ const previewFocus = computed(() => {
   return { targets: current.fields.map((field) => field.target), scrollTo: focusAt.value?.at?.split('.')[0] ?? current.fields[0].target, n: focusAt.value?.n ?? 0 }
 })
 
-// 左邊選單標「還沒填」：表單裡每一格都空白
+// 左邊選單標「尚未填寫」：表單裡每一格都空白
 const emptyForms = computed(() => FORMS.filter((item) => {
   if (item.kind === 'list') return !listOf(item).length
   if (item.kind === 'photo') return !String(rowOf(item.target)?.text_zh ?? '').trim()

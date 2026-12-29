@@ -1,7 +1,7 @@
 // 新增時產生 id：npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { makeId } from '../../admin/src/lib/ids.js'
+import { makeId, idBasis, idMustChange } from '../../admin/src/lib/ids.js'
 import { validate } from '../../shared/validate.js'
 
 const now = new Date(2026, 11, 29, 14, 5)
@@ -40,4 +40,21 @@ test('產生的成員 id 都通過同步的檢查', () => {
   const members = ids.map((id) => ({ id, name_zh: '甲', degree: id.split('-').at(-1), status: 'current', entry_year: 2026, show: true, thesis_url: '' }))
   assert.deepEqual(validate({ ...empty, members }).errors, [])
   for (const id of ids) assert.match(id, /^m-\d{4}(-[a-z0-9]+)+$/)
+})
+
+// ===== 修正：id 會用到的欄位改了要重新產生 =====
+test('idBasis：只看 id 會用到的欄位', () => {
+  const m = { degree: 'ms', entry_year: 2026, name_en: 'Yi-Pei Lu', name_zh: '呂' }
+  assert.equal(idBasis('members', m), idBasis('members', { ...m, name_zh: '改' }))
+  assert.notEqual(idBasis('members', m), idBasis('members', { ...m, degree: 'phd' }))
+  assert.notEqual(idBasis('members', m), idBasis('members', { ...m, entry_year: 2025 }))
+  assert.notEqual(idBasis('members', m), idBasis('members', { ...m, name_en: 'Lu' }))
+  assert.notEqual(idBasis('news', { date: '2026-12-24' }), idBasis('news', { date: '2026-12-25' }))
+  assert.notEqual(idBasis('projects', { start: '2026-08' }), idBasis('projects', { start: '2026-09' }))
+  assert.equal(idBasis('publications', { year: 2024 }), idBasis('publications', { year: 2025 }))
+})
+test('idMustChange：已經寫進去的成員改了身分，id 結尾不符，一定要換', () => {
+  assert.equal(idMustChange('members', { degree: 'ms' }, { degree: 'phd' }), true)
+  assert.equal(idMustChange('members', { degree: 'ms', entry_year: 2025 }, { degree: 'ms', entry_year: 2026 }), false)
+  assert.equal(idMustChange('news', { date: '2026-12-24' }, { date: '2026-12-25' }), false)
 })

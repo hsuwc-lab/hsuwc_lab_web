@@ -1,12 +1,14 @@
 // 一筆資料（消息、成員、研究計畫、研究著作）的表單流程：打開、草稿、存檔、刪除
 // 畫面在 components/RecordPanel.vue；App.vue 只負責接線（離開前詢問、中間畫面）
 // 草稿的 key 是「分頁:id」，新增的是「分頁:new」，連同第一次存檔時產生的 id 一起存：斷線後再存一次用同一個 id
+// 斷線時可能其實已經寫進去了，所以草稿也記著「每一次送出的內容」（sent）：再存時試算表那一列和其中任何一次相同，
+// 就當成是自己存的、改成修改；這張表單用過的舊 id 如果是自己的列，就在同一次寫入刪掉
 import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf, columnsOf, recordKey } from './records.js'
 import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden, awardNews } from './lib/convert.js'
-import { makeId } from './lib/ids.js'
-import { resolveCollab } from './lib/collab.js'
-import { saveOps, store } from './store.js'
+import { makeId, idBasis, idMustChange } from './lib/ids.js'
+import { resolveCollab, sameField } from './lib/collab.js'
+import { saveOps, findSent, loadAll, store } from './store.js'
 import { TABS } from '../../shared/schema.js'
 import { uploadPhoto } from './google/drive.js'
 import { foldersFor } from './config.js'
@@ -24,8 +26,28 @@ function columnLabel(tab, column) {
 const shown = (value) => (value === true ? '是' : value === false ? '否' : String(value ?? ''))
 const pick = (record, columns) => Object.fromEntries(columns.map((column) => [column, record[column]]))
 
+// ===== 每一次送出的內容：[{ tab, id, values }] =====
+// 舊草稿的 sent 是單一物件 { main, news, collab }，讀到時換成清單
+function sentList(sent, tab) {
+  if (!sent) return []
+  if (Array.isArray(sent)) return sent
+  return [
+    ...(sent.main ? [{ tab, id: sent.main.id, values: sent.main.values }] : []),
+    ...(sent.news ?? []).map((values) => ({ tab: 'news', id: values.id, values })),
+    ...(sent.collab ?? []).map((values) => ({ tab: 'collab_fields', id: values.id, values })),
+  ]
+}
+// 加進清單；完全相同的內容不重複記
+function addSent(list, entries) {
+  const seen = new Set(list.map((entry) => JSON.stringify(entry)))
+  return [...list, ...entries.filter((entry) => !seen.has(JSON.stringify(entry)) && seen.add(JSON.stringify(entry)))]
+}
+const sentFor = (list, tab, id) => list.filter((entry) => entry.tab === tab && entry.id === id).map((entry) => entry.values)
+
 // drafts：lib/drafts.js；notify：{ toast(訊息), unsaved()（左邊選單重新數「未儲存」）, focus(格子), lang(語言) }
-export function useRecordForm({ drafts, notify }) {
+// deps：測試時換成假的試算表（tests/admin/recordForm.test.js）；平常不用傳
+export function useRecordForm({ drafts, notify, deps = {} }) {
+  const io = { saveOps, findSent, store, uploadPhoto, reload: () => loadAll({ quiet: true }), ...deps }
   const state = reactive({
     tab: '', id: null,
     opened: null,    // 打開時試算表的那一列（存檔時比對別人有沒有改過）；新增是 null
@@ -36,6 +58,9 @@ export function useRecordForm({ drafts, notify }) {
     // 照片：photo 是選好、裁好的新照片 { blob, url }（values.photo 先放它的 blob: 網址，中間畫面才看得到）；
     // uploaded 是已經上傳、還沒寫進試算表的檔名（再存一次只補寫試算表，不重複上傳）。照片不存草稿
     photo: null, uploaded: '', uploading: false,
+    // sent：存好之前每一次送出的內容 [{ tab, id, values }]（這一筆、論文得獎的消息、新的跨領域合作）；存好、放棄時清掉
+    // basis：產生 newId 時 id 會用到的欄位（lib/ids.js 的 idBasis）；這些欄位改了，newId 要重新產生
+    sent: null, basis: '',
   })
   const isNew = computed(() => Boolean(state.tab) && !state.id)
   const key = computed(() => (state.tab ? recordKey(state.tab, state.id) : ''))
@@ -47,7 +72,7 @@ export function useRecordForm({ drafts, notify }) {
     state.message = ''
     state.fieldErrors = {}
   }
-  const current = (tab, id) => store.records[tab]?.find((row) => row.id === id) ?? null
+  const current = (tab, id) => io.store.records[tab]?.find((row) => row.id === id) ?? null
 
   // 打開一筆（id 是 null 代表新增）；找不到（別人剛刪掉）回傳 false
   function open(tab, id) {
@@ -56,7 +81,7 @@ export function useRecordForm({ drafts, notify }) {
     const draft = drafts.get(recordKey(tab, id))
     state.tab = tab
     state.id = id
-    state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(store.records, new Date()) })
+    state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(io.store.records, new Date()) })
     state.opened = draft?.opened ?? (record && { ...record })
     state.values = draft?.values ?? recordToForm(tab, record ?? state.initial)
     // 草稿裡的 blob: 網址在重新整理後就失效了（照片不存草稿），換回原本的照片
@@ -64,6 +89,8 @@ export function useRecordForm({ drafts, notify }) {
     state.photo = null
     state.uploaded = ''
     state.newId = draft?.id ?? ''
+    state.sent = sentList(draft?.sent, tab)
+    state.basis = draft?.basis ?? ''
     state.restored = Boolean(draft)
     state.conflict = null
     clearMessages()
@@ -75,7 +102,7 @@ export function useRecordForm({ drafts, notify }) {
   }
 
   function remember() {
-    if (dirty.value || state.newId) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId })
+    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis })
     else drafts.remove(key.value)
     notify.unsaved()
   }
@@ -100,20 +127,38 @@ export function useRecordForm({ drafts, notify }) {
     input('photo', photo?.url ?? state.opened?.photo ?? '')
   }
 
-  function discard() {
+  // 放棄：連同產生好的 id 與送出過的內容一起清掉，草稿才會刪掉（選單不再顯示「未儲存」）
+  // 曾經送出、但沒收到結果的：重新讀試算表，其實已經存進去的要告訴使用者（不然以為放棄了，網站隔天卻出現）
+  async function discard() {
+    const unsure = state.sent ?? []
     clearMessages()
     state.photo = null
     state.uploaded = ''
+    state.newId = ''
+    state.sent = null
+    state.basis = ''
     state.values = recordToForm(state.tab, state.opened ?? state.initial)
     state.restored = false
     remember()
+    if (unsure.length) await checkUnsure(unsure)
+  }
+  async function checkUnsure(entries) {
+    let found
+    try {
+      found = await io.findSent(entries)
+    } catch {
+      notify.toast({ text: '上次可能已經存進去，恢復連線後請到「等待上線」確認' })
+      return
+    }
+    if (!found.length) return
+    notify.toast({ text: '這一筆其實已經存進試算表。不要的話，請到「等待上線」還原' })
+    await io.reload()   // 上方「等待上線」的筆數跟著更新
   }
   // 不要找回的草稿：改回試算表現在的內容
   function dropDraft() {
     clearMessages()
     if (state.id) state.opened = { ...current(state.tab, state.id) }
-    state.newId = ''
-    discard()
+    return discard()
   }
 
   // 存好之後：表單換成試算表現在的內容（新增的變成修改這一筆）
@@ -121,6 +166,8 @@ export function useRecordForm({ drafts, notify }) {
     if (!state.id) drafts.remove(recordKey(state.tab, null))
     state.id = id
     state.newId = ''
+    state.sent = null
+    state.basis = ''
     state.opened = { ...current(state.tab, id) }
     state.values = recordToForm(state.tab, state.opened)
     state.restored = false
@@ -150,27 +197,59 @@ export function useRecordForm({ drafts, notify }) {
     let values = state.values
     if ('collab_fields' in values) {
       const chosen = values.collab_fields
-      const resolved = resolveCollab({ chosen: chosen.filter((item) => typeof item === 'string'), added: chosen.filter((item) => typeof item !== 'string'), records: store.records.collab_fields })
-      inserts = resolved.inserts.map((row) => ({ type: 'insert', tab: 'collab_fields', id: row.id, values: row, label: row.name_zh }))
-      values = { ...values, collab_fields: resolved.ids }
+      const resolved = resolveCollab({ chosen: chosen.filter((item) => typeof item === 'string'), added: chosen.filter((item) => typeof item !== 'string'), records: io.store.records.collab_fields })
+      // 之前送出過的同名新領域：沿用那時的 id 與內容（可能其實已經寫進去；內容相同時不會再新增一列）
+      const sentCollab = (state.sent ?? []).filter((entry) => entry.tab === 'collab_fields').map((entry) => entry.values)
+      const reuse = new Map(resolved.inserts.map((row) => [row.id, sameField(row.name_zh, sentCollab)]).filter(([, sent]) => sent))
+      inserts = resolved.inserts.map((row) => reuse.get(row.id) ?? row).map((row) => ({
+        type: 'insert', tab: 'collab_fields', id: row.id, values: row, sent: sentFor(state.sent ?? [], 'collab_fields', row.id), label: row.name_zh,
+      }))
+      values = { ...values, collab_fields: resolved.ids.map((id) => reuse.get(id)?.id ?? id) }
+    }
+    // 送出前先記下這次送的內容（加進清單，不蓋掉之前的）：斷線但其實寫進去了，下次存檔才認得出來
+    const rememberSent = (ops) => {
+      state.sent = addSent(state.sent ?? [], ops.filter((op) => op.type === 'insert').map(({ tab: t, id, values: v }) => ({ tab: t, id, values: v })))
+      remember()
     }
     // 著作在教授的試算表、領域在學生的試算表，不能一次寫：先寫領域，成功了表單就記住 id，再存一次只存著作
     if (inserts.length && TABS[tab].from !== TABS.collab_fields.from) {
-      const step = await saveOps({ ops: inserts })
+      rememberSent(inserts)
+      const step = await io.saveOps({ ops: inserts })
       if (step.status !== 'saved') return failedSave(step)
       state.values = values
       remember()
       inserts = []
     }
     // 新增：先產生 id（照片檔名、得獎消息都要用），記進草稿：斷線後其實已經存進去，再存一次才會認出是同一筆
-    if (!state.id && !state.newId) {
-      state.newId = makeId(tab, formToRecord(tab, values), (store.records[tab] ?? []).map((row) => row.id), new Date())
-      remember()
+    // id 會用到的欄位（成員的身分、入學年、英文姓名，消息的日期，計畫的開始年月）在那之後改了：
+    //   上次沒寫進去 → 重新產生 id；上次其實寫進去了 → 照用原本的 id 修改那一列，
+    //   但成員改了身分（id 結尾要跟著換）→ 同一次寫入刪掉舊的那一列、用新 id 新增，得獎消息的 related_id 跟著換
+    if (!state.id) {
+      const record = formToRecord(tab, values)
+      const basis = idBasis(tab, record)
+      if (state.newId && basis !== state.basis) {
+        const mine = sentFor(state.sent ?? [], tab, state.newId).map((v) => ({ tab, id: state.newId, values: v }))
+        let written = []
+        try {
+          if (mine.length) written = await io.findSent(mine)
+        } catch (error) {
+          state.message = error instanceof GoogleError ? error.message : '讀不到試算表，請再試一次'
+          return false
+        }
+        // 寫進去了而且 id 不必換：照用原本的 id 修改那一列；其他情況換新 id（舊的列是自己的，下面會一起刪掉）
+        if (written.length && !idMustChange(tab, written[0].values, record)) state.basis = basis
+        else state.newId = ''
+      }
+      if (!state.newId) {
+        state.newId = makeId(tab, record, (io.store.records[tab] ?? []).map((row) => row.id), new Date())
+        state.basis = basis
+        remember()
+      }
     }
     // 論文得獎：每一則先給消息 id，同樣記進草稿，再存一次才不會變成兩則
     const giveIds = (taken = []) => {
       const awards = state.values.awards ?? []
-      const used = [...(store.records.news ?? []).map((n) => n.id), ...taken, ...awards.map((a) => a.id).filter(Boolean)]
+      const used = [...(io.store.records.news ?? []).map((n) => n.id), ...taken, ...awards.map((a) => a.id).filter(Boolean)]
       const withIds = awards.map((award) => {
         if (award.id && !taken.includes(award.id)) return award
         const id = makeId('news', award, used)
@@ -189,7 +268,7 @@ export function useRecordForm({ drafts, notify }) {
       const name = photoName(state.id ?? state.newId, new Date())
       state.uploading = true
       try {
-        await uploadPhoto({ blob: state.photo.blob, name, folderId: foldersFor(location.hostname)[field.folder] })
+        await io.uploadPhoto({ blob: state.photo.blob, name, folderId: foldersFor(location.hostname)[field.folder] })
         state.uploaded = name
       } catch (error) {
         state.message = error instanceof GoogleError ? error.message : '上傳照片失敗，請再試一次'
@@ -204,23 +283,30 @@ export function useRecordForm({ drafts, notify }) {
     const opsFor = (id) => {
       const record = formToRecord(tab, values)
       const label = RECORDS[tab].titleOf(record)
+      const sent = state.sent ?? []
       const main = state.id
         ? { type: 'update', tab, id, opened: state.opened, values: pick(record, changedFields(tab, values, state.opened).filter((c) => c in record)), label }
-        : { type: 'insert', tab, id, values: { ...record, id }, label }
+        : { type: 'insert', tab, id, values: { ...record, id }, sent: sentFor(sent, tab, id), label }
       const news = (values.awards ?? []).map((award) => ({
-        type: 'insert', tab: 'news', id: award.id, values: { ...awardNews({ ...record, id }, award), id: award.id }, label: award.title_zh,
+        type: 'insert', tab: 'news', id: award.id, values: { ...awardNews({ ...record, id }, award), id: award.id },
+        sent: sentFor(sent, 'news', award.id), label: award.title_zh,
       }))
-      return [...inserts, main, ...news]
+      // 這張表單之前用過的其他 id（例如成員改了身分）：那一列是自己送出的才刪，不是自己的、或沒寫進去就跳過
+      const oldIds = state.id ? [] : [...new Set(sent.filter((entry) => entry.tab === tab && entry.id !== id).map((entry) => entry.id))]
+      const moves = oldIds.map((old) => ({ type: 'delete', tab, id: old, ifMine: sentFor(sent, tab, old), label }))
+      return [...inserts, ...moves, main, ...news]
     }
     // id 被別人用掉（idTaken）：換掉被占用的那幾個 id 再存，最多三次
     let result
     const taken = []
     for (let tries = 0; tries < 3; tries++) {
-      result = await saveOps({ ops: opsFor(state.id ?? state.newId) })
+      const ops = opsFor(state.id ?? state.newId)
+      rememberSent(ops)
+      result = await io.saveOps({ ops })
       if (result.status !== 'conflict' || !result.idTaken) break
       taken.push(...result.conflicts.filter((c) => c.field === null && c.mine).map((c) => c.id))
       if (!state.id && taken.includes(state.newId)) {
-        state.newId = makeId(tab, formToRecord(tab, values), [...(store.records[tab] ?? []).map((row) => row.id), ...taken], new Date())
+        state.newId = makeId(tab, formToRecord(tab, values), [...(io.store.records[tab] ?? []).map((row) => row.id), ...taken], new Date())
       }
       giveIds(taken)
     }
@@ -262,7 +348,7 @@ export function useRecordForm({ drafts, notify }) {
   async function remove() {
     clearMessages()
     const label = RECORDS[state.tab].titleOf(state.opened)
-    const result = await saveOps({ ops: [{ type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })
+    const result = await io.saveOps({ ops: [{ type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })
     if (result.status === 'saved') {
       drafts.remove(key.value)
       notify.unsaved()
@@ -277,8 +363,9 @@ export function useRecordForm({ drafts, notify }) {
       remember()
       state.message = '這一筆在你打開之後被別人改過，已換成最新的內容。確定要刪除，請再按一次「刪除」'
     } else if (result.status === 'invalid') {
-      state.errors = result.errors
+      // 先放 refs 再放錯誤：畫面中間的提示看 refs 決定標題（「不能刪除」）
       state.refs = result.refs
+      state.errors = result.errors
     } else {
       state.message = result.message
     }

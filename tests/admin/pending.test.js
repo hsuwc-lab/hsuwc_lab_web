@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { pendingChanges, listLines, displayValue, fieldLabel, restoreOrder } from '../../admin/src/lib/pending.js'
+import { references } from '../../admin/src/lib/refs.js'
 
 const news = (id, title, extra = {}) => ({ id, date: '2026-12-24', category: 'News', title_zh: title, title_en: '', summary_zh: '', summary_en: '', link: '', award_to: '', honor: false, related_id: '', ...extra })
 
@@ -139,12 +140,42 @@ test('欄位名稱用 records.js 的中文', () => {
   assert.equal(fieldLabel('members', 'entry_year'), '入學年')
   assert.equal(fieldLabel('news', 'related_id'), '得獎對象')
 })
-test('多筆還原的順序：刪除先做、引用別人的先刪；新增時被引用的先加', () => {
+test('多筆還原的順序：先新增（被引用的先加）→ 再修改 → 最後刪除（引用別人的先刪）', () => {
   const steps = [
     { tab: 'members', type: 'delete' }, { tab: 'news', type: 'delete' },
     { tab: 'news', type: 'insert' }, { tab: 'members', type: 'insert' }, { tab: 'collab_fields', type: 'insert' }, { tab: 'projects', type: 'update' },
   ]
   assert.deepEqual(restoreOrder(steps).map((s) => `${s.type}:${s.tab}`), [
-    'delete:news', 'delete:members', 'insert:collab_fields', 'insert:members', 'update:projects', 'insert:news',
+    'insert:collab_fields', 'insert:members', 'insert:news', 'update:projects', 'delete:news', 'delete:members',
   ])
+})
+
+// 情境：新增成員 M、把他加進既有計畫 P、有一則連到他的得獎消息 N；三筆一起還原要一次成功，接著復原也要全部成功
+// 每一步照 store.js 的規則：刪除時還有人引用就失敗（lib/refs.js）
+test('成員＋計畫＋得獎消息一起還原、再復原，每一步都不會被引用擋下', () => {
+  const M = { id: 'm-2026-a-ms', name_zh: '甲' }
+  const P = { id: 'p-1', title_zh: '計畫', member_ids: 'm-2024-b-phd,m-2026-a-ms' }
+  const N = { id: 'n-1', title_zh: '甲獲獎', related_id: 'm-2026-a-ms' }
+  let records = { members: [{ id: 'm-2024-b-phd' }, M], projects: [P], news: [N], undergrad_projects: [], columns: [] }
+  const steps = [
+    { tab: 'members', type: 'delete', op: { type: 'delete', tab: 'members', id: M.id }, undo: { type: 'insert', tab: 'members', id: M.id, values: M } },
+    { tab: 'projects', type: 'update', op: { type: 'update', tab: 'projects', id: 'p-1', values: { member_ids: 'm-2024-b-phd' } }, undo: { type: 'update', tab: 'projects', id: 'p-1', values: { member_ids: P.member_ids } } },
+    { tab: 'news', type: 'delete', op: { type: 'delete', tab: 'news', id: N.id }, undo: { type: 'insert', tab: 'news', id: N.id, values: N } },
+  ]
+  const run = (op) => {
+    if (op.type === 'delete') {
+      const refs = references(op.tab, op.id, { ...records, [op.tab]: records[op.tab].filter((r) => r.id !== op.id) })
+      if (refs.length) return false
+      records = { ...records, [op.tab]: records[op.tab].filter((r) => r.id !== op.id) }
+    } else if (op.type === 'insert') records = { ...records, [op.tab]: [...records[op.tab], op.values] }
+    else records = { ...records, [op.tab]: records[op.tab].map((r) => (r.id === op.id ? { ...r, ...op.values } : r)) }
+    return true
+  }
+  const ordered = restoreOrder(steps)
+  assert.ok(ordered.every((step) => run(step.op)), '還原有一步被擋下')
+  assert.deepEqual(records.members.map((m) => m.id), ['m-2024-b-phd'])
+  // 復原：反過來的順序
+  assert.ok([...ordered].reverse().every((step) => run(step.undo)), '復原有一步被擋下')
+  assert.equal(records.projects[0].member_ids, P.member_ids)
+  assert.deepEqual(records.news.map((n) => n.related_id), [M.id])
 })
