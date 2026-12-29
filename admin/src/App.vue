@@ -692,7 +692,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           @save="save"
           @close="closeForm"
         />
-        <RecordPanel v-else-if="rec.state.tab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @open="openEdit" />
+        <RecordPanel v-else-if="rec.state.tab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
         <RecordList v-else-if="listing" :tab="listing" :unsaved="unsaved" @open="openEdit" @close="listing = ''" />
       </div>
 

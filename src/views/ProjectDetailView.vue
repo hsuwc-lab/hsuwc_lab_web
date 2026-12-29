@@ -55,7 +55,7 @@ function memberLink(member) {
   <template v-if="project">
     <PageHeader :title="text('title')" :eyebrow="t(`projects.status.${project.status}`)" :crumbs="crumbs" share grow-title />
 
-    <div class="container content detail" data-edit="sheet:projects">
+    <div class="container content detail" :data-edit="`projects:${project.id}`">
       <aside class="detail-side">
         <dl class="facts">
           <div><dt>{{ t('projects.period') }}</dt><dd>{{ period }}</dd></div>

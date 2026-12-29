@@ -9,6 +9,10 @@ import ChoiceField from './fields/ChoiceField.vue'
 import SelectField from './fields/SelectField.vue'
 import DateField from './fields/DateField.vue'
 import CheckField from './fields/CheckField.vue'
+import MonthField from './fields/MonthField.vue'
+import PillsField from './fields/PillsField.vue'
+import PeopleField from './fields/PeopleField.vue'
+import CollabField from './fields/CollabField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 
@@ -17,11 +21,14 @@ const props = defineProps({
   lang: { type: String, required: true },
   focus: { type: Object, default: null },   // { at: 'rec.欄位', n }
 })
-const emit = defineEmits(['lang', 'close', 'open'])
+const emit = defineEmits(['lang', 'close', 'open', 'path'])
 
 const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
-const COMPONENTS = { choice: ChoiceField, select: SelectField, date: DateField, check: CheckField }
+const COMPONENTS = {
+  choice: ChoiceField, select: SelectField, date: DateField, check: CheckField,
+  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField,
+}
 const blank = (value) => !String(value ?? '').trim()
 
 // 這一次要顯示的格子：showIf 為假的不顯示；提示、選項、必填依目前的內容算好
@@ -33,12 +40,15 @@ const fields = computed(() => fieldsOf(state.value.tab)
     required: typeof field.required === 'function' ? field.required(state.value.values) : field.required,
     hint: typeof field.hint === 'function' ? field.hint(state.value.values, store.records) : field.hint,
     options: field.options?.(store.records, state.value.values),
+    suggestions: field.suggest?.(store.records, columnOf(field)),
   })))
 const bilingual = computed(() => fields.value.some((field) => field.languages === 2))
 const columnOf = (field) => (field.languages === 2 ? `${field.key}_${props.lang}` : field.key)
 function noteOf(field) {
-  if (field.languages !== 2 || props.lang !== 'en') return ''
   const values = state.value.values
+  const warning = field.warn?.(values, store.records, state.value.id)
+  if (warning) return warning
+  if (field.languages !== 2 || props.lang !== 'en') return ''
   return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
 }
 
@@ -77,17 +87,19 @@ watch(() => props.focus, async (focus) => {
         <button type="button" role="tab" :aria-selected="lang === 'en'" :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
       </div>
 
-      <component
-        :is="COMPONENTS[field.input] ?? TextField"
-        v-for="field in fields"
-        :key="field.key"
-        :field="field"
-        :column="columnOf(field)"
-        :value="state.values[columnOf(field)]"
-        :error="state.fieldErrors[columnOf(field)] ?? ''"
-        :note="noteOf(field)"
-        @input="form.input(columnOf(field), $event)"
-      />
+      <template v-for="field in fields" :key="field.key">
+        <component
+          :is="COMPONENTS[field.input] ?? TextField"
+          :field="field"
+          :column="columnOf(field)"
+          :value="state.values[columnOf(field)]"
+          :error="state.fieldErrors[columnOf(field)] ?? ''"
+          :note="noteOf(field)"
+          @input="form.input(columnOf(field), $event)"
+        />
+        <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
+        <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">看詳情頁</button>
+      </template>
 
       <div v-if="state.errors.length" class="err" role="alert">
         <p>這次不能存，原因：</p>
@@ -136,6 +148,7 @@ watch(() => props.focus, async (focus) => {
 .err { margin: 0 0 16px; color: var(--bad); font-size: 14px; }
 .err ul { padding-left: 1.2em; list-style: disc; }
 .refs .link { padding: 4px 0; }
+.detail { margin: -14px 0 18px; padding: 4px 0; font-size: 14px; }
 .panel-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--rule); }
 .status { flex: 1; font-size: 14px; color: var(--mute); }
 .danger { border-color: var(--bad); color: var(--bad); }

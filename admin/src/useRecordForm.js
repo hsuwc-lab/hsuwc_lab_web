@@ -5,7 +5,9 @@ import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf, columnsOf, recordKey } from './records.js'
 import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden } from './lib/convert.js'
 import { makeId } from './lib/ids.js'
+import { resolveCollab } from './lib/collab.js'
 import { saveOps, store } from './store.js'
+import { TABS } from '../../shared/schema.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
 
@@ -69,7 +71,8 @@ export function useRecordForm({ drafts, notify }) {
 
   // 打字：隱藏的格子立刻清空（例如分類改掉「獲獎」）；紅框只重新檢查原本有問題的格子
   function input(at, value) {
-    state.values = clearHidden(state.tab, { ...state.values, [at]: value })
+    const tidy = fieldsOf(state.tab).find((field) => field.key === at)?.tidy
+    state.values = clearHidden(state.tab, { ...state.values, [at]: tidy ? tidy(value) : value })
     state.errors = []
     state.message = ''
     if (Object.keys(state.fieldErrors).length) {
@@ -117,7 +120,25 @@ export function useRecordForm({ drafts, notify }) {
       notify.focus(`rec.${first}`)
       return false
     }
-    const record = formToRecord(tab, state.values)
+    // 跨領域合作新增的名稱：換成 id，新的領域一起寫進 collab_fields 分頁
+    // 存好之前表單照舊留著新名稱（存失敗時再存一次才會再新增）
+    let inserts = []
+    let values = state.values
+    if ('collab_fields' in values) {
+      const chosen = values.collab_fields
+      const resolved = resolveCollab({ chosen: chosen.filter((item) => typeof item === 'string'), added: chosen.filter((item) => typeof item !== 'string'), records: store.records.collab_fields })
+      inserts = resolved.inserts.map((row) => ({ type: 'insert', tab: 'collab_fields', id: row.id, values: row, label: row.name_zh }))
+      values = { ...values, collab_fields: resolved.ids }
+    }
+    // 著作在教授的試算表、領域在學生的試算表，不能一次寫：先寫領域，成功了表單就記住 id，再存一次只存著作
+    if (inserts.length && TABS[tab].from !== TABS.collab_fields.from) {
+      const step = await saveOps({ ops: inserts })
+      if (step.status !== 'saved') return failedSave(step)
+      state.values = values
+      remember()
+      inserts = []
+    }
+    const record = formToRecord(tab, values)
     const label = RECORDS[tab].titleOf(record)
     let result
     if (!state.id) {
@@ -128,18 +149,23 @@ export function useRecordForm({ drafts, notify }) {
           state.newId = makeId(tab, record, [...(store.records[tab] ?? []).map((row) => row.id), ...taken], new Date())
           remember()   // 先記下 id：斷線後其實已經存進去，再存一次才會認出是同一筆
         }
-        result = await saveOps({ ops: [{ type: 'insert', tab, id: state.newId, values: { ...record, id: state.newId }, label }] })
+        result = await saveOps({ ops: [...inserts, { type: 'insert', tab, id: state.newId, values: { ...record, id: state.newId }, label }] })
         if (result.status !== 'conflict' || !result.idTaken) break
         taken.push(state.newId)
         state.newId = ''
       }
       if (result.status === 'saved') afterSave(state.newId)
     } else {
-      const changed = changedFields(tab, state.values, state.opened)
-      result = await saveOps({ ops: [{ type: 'update', tab, id: state.id, opened: state.opened, values: pick(record, changed), label }] })
+      const changed = changedFields(tab, values, state.opened)
+      result = await saveOps({ ops: [...inserts, { type: 'update', tab, id: state.id, opened: state.opened, values: pick(record, changed), label }] })
       if (result.status === 'saved') afterSave(state.id)
     }
     if (result.status === 'saved') return true
+    return failedSave(result)
+  }
+
+  function failedSave(result) {
+    const { tab } = state
     if (result.status === 'conflict' && result.idTaken) {
       state.message = '有人同時在新增資料，請稍後再按一次儲存'
     } else if (result.status === 'conflict') {

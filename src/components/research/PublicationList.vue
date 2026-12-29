@@ -34,7 +34,7 @@ const groups = computed(() => {
   <section v-for="group in groups" :key="group.year" class="year-group">
     <h2 class="year">{{ group.year }}</h2>
     <ol class="pub-list">
-      <li v-for="item in group.items" :key="item.id" class="pub" data-edit="sheet:publications">
+      <li v-for="item in group.items" :key="item.id" class="pub" :data-edit="`publications:${item.id}`">
         <p class="pub-labels">
           <span class="label label-blue">{{ t(`publications.types.${item.type}`) }}</span>
           <span v-for="index in item.indexes" :key="index" class="label">{{ index }}</span>

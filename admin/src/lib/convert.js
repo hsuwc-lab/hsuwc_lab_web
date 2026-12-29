@@ -1,9 +1,16 @@
 // 一筆資料：試算表的值 ↔ 表單的值、有沒有改過、儲存前的檢查
-// 表單的值是 { 表單的格子: 值 }（雙語的是 key_zh、key_en；勾選是布林；其他是文字）
+// 表單的值是 { 表單的格子: 值 }（雙語的是 key_zh、key_en；勾選是布林；複選是陣列；其他是文字）
 // 純函式（tests/admin/convert.test.js）
 import { TABS } from '../../../shared/schema.js'
 import { fieldsOf, columnsOf } from '../records.js'
 import { normalize } from './save.js'
+
+// 複選的格子：表單裡是陣列，試算表是半形逗號分隔（讀的時候逗號後的空白也認得）
+const MULTI = ['pills', 'people', 'collab']
+const splitList = (text) => String(text ?? '').split(',').map((part) => part.trim()).filter(Boolean)
+// 跨領域合作新增、還沒存的名稱是物件 { name_zh, name_en, group }（存檔時才換成 id，見 lib/collab.js）；
+// 比對與中間畫面先用「new:名稱」代表，才看得出有變更
+const listItem = (item) => (typeof item === 'string' ? item : `new:${item.name_zh}`)
 
 const shown = (field, values) => !field.showIf || field.showIf(values)
 const blank = (value) => !String(value ?? '').trim()
@@ -16,6 +23,7 @@ export function recordToForm(tab, record) {
       const value = record?.[column]
       const formKey = field.languages === 2 ? column : field.key
       if (field.input === 'check') form[formKey] = value === true
+      else if (MULTI.includes(field.input)) form[formKey] = splitList(value)
       else if (field.accepts && !blank(value) && !field.accepts(value)) form[formKey] = ''
       else form[formKey] = value == null ? '' : String(value)
     }
@@ -28,7 +36,9 @@ export function clearHidden(tab, values) {
   const result = { ...values }
   for (const field of fieldsOf(tab)) {
     if (!field.clearWhenHidden || shown(field, values)) continue
-    for (const column of columnsOf(field)) result[field.languages === 2 ? column : field.key] = field.input === 'check' ? false : ''
+    for (const column of columnsOf(field)) {
+      result[field.languages === 2 ? column : field.key] = field.input === 'check' ? false : MULTI.includes(field.input) ? [] : ''
+    }
   }
   return result
 }
@@ -44,6 +54,7 @@ export function formToRecord(tab, values) {
     for (const column of columnsOf(field)) {
       const value = clean[field.languages === 2 ? column : field.key]
       if (field.input === 'check') record[column] = value === true
+      else if (MULTI.includes(field.input)) record[column] = (value ?? []).map(listItem).join(',')
       else if (types[column] === 'number') record[column] = blank(value) ? '' : Number(value)
       else if (column in record && blank(value)) continue
       else record[column] = String(value ?? '').trim()
@@ -68,7 +79,8 @@ export function checkRecord(tab, values) {
     const at = field.languages === 2 ? `${field.key}_zh` : field.key
     const value = values[at]
     const required = typeof field.required === 'function' ? field.required(values) : field.required
-    if (required && (field.input === 'check' ? !value : blank(value))) errors[at] = '必填'
+    const empty = field.input === 'check' ? !value : MULTI.includes(field.input) ? !value?.length : blank(value)
+    if (required && empty) errors[at] = '必填'
     else if (field.input === 'url' && !blank(value) && !/^https?:\/\//i.test(String(value).trim())) errors[at] = '請貼上完整網址，開頭是 https://'
     if (field.check && !errors[at]) {
       const message = field.check(values)

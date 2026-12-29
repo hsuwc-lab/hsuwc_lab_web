@@ -1,5 +1,6 @@
 import { TABS } from './schema.js'
 import { STAT_KEYS } from './stats.js'
+import { COLLAB_CLUSTERS } from './clusters.js'
 import { splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId } from './related.js'
 
 const DEGREES = ['phd', 'ms', 'exchange', 'undergrad']
@@ -12,12 +13,6 @@ const PROFESSOR_URLS = ['orcid_url', 'scholar_url', 'scopus_url', 'cv_url']
 const HOME_STATS = STAT_KEYS
 // collab_fields 不能用的 id：網址 ?fields=none 代表「我的領域不在這裡」，other 保留給「其他」
 const COLLAB_RESERVED_IDS = ['other', 'none']
-// collab_fields 的 group：大學學群；和前端 src/utils/content.js 的 COLLAB_CLUSTERS 對應
-const COLLAB_CLUSTERS = [
-  '資訊', '工程', '數理化', '醫藥衛生', '生命科學', '生物資源', '地球與環境', '建築與設計', '藝術',
-  '社會與心理', '大眾傳播', '外語', '文史哲', '教育', '法政', '管理', '財經', '遊憩與運動',
-]
-
 // 檢查全部資料，回傳 { errors: […], warnings: […] }
 export function validate(data) {
   const errors = []
