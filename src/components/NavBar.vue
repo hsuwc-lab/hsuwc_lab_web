@@ -56,6 +56,13 @@ const languageLink = (lang) => ({
   hash: route.hash,
 })
 
+// 滑鼠點了「研究團隊」或下拉選單裡的連結後，焦點會留在那個連結上，:focus-within 讓下拉選單在滑鼠移開後還開著
+// 所以滑鼠點的（event.detail 是點擊次數，大於 0）就把焦點拿掉；鍵盤按 Enter 的 detail 是 0，保留焦點，
+// 鍵盤使用者按 Tab 才能接著往下走，不會跳回頁首
+function releaseFocus(event) {
+  if (event.detail > 0) event.currentTarget.blur()
+}
+
 // 手機版選單開關；換頁後自動收起
 const menuOpen = ref(false)
 watch(() => route.fullPath, () => {
@@ -99,12 +106,13 @@ watch(() => route.fullPath, () => {
                 class="menu-link"
                 :class="{ 'is-active': currentSection === item.name }"
                 :aria-current="currentSection === item.name ? 'page' : undefined"
+                @click="item.children && releaseFocus($event)"
               >
                 {{ t(item.label) }}
               </RouterLink>
               <ul v-if="item.children" class="submenu">
                 <li v-for="child in item.children" :key="child.name">
-                  <RouterLink :to="{ name: child.name }" class="submenu-link">
+                  <RouterLink :to="{ name: child.name }" class="submenu-link" @click="releaseFocus">
                     {{ t(child.label) }}
                   </RouterLink>
                 </li>
@@ -184,6 +192,7 @@ watch(() => route.fullPath, () => {
   border: 1px solid var(--color-rule);
   border-radius: var(--radius);
 }
+/* :focus-within 給鍵盤用；滑鼠點過連結後焦點會留在連結上，由 releaseFocus 拿掉，滑鼠移開才會收起 */
 .has-sub:hover .submenu,
 .has-sub:focus-within .submenu { display: block; }
 .submenu-link { display: block; padding: 6px 16px; font-size: 0.9rem; color: var(--color-text); text-decoration: none; }
