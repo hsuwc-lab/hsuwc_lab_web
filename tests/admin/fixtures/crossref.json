@@ -1,0 +1,152 @@
+{
+  "10.4018/JGIM.318661": {
+    "type": "journal-article",
+    "title": [
+      "Semantic Technology and Anthropomorphism"
+    ],
+    "subtitle": [
+      "Exploring the Impacts of Voice Assistant Personality on User Trust, Perceived Risk, and Attitude"
+    ],
+    "author": [
+      {
+        "given": "Wen-Chin",
+        "family": "Hsu"
+      },
+      {
+        "given": "Mu-Heng",
+        "family": "Lee"
+      }
+    ],
+    "container-title": [
+      "Journal of Global Information Management"
+    ],
+    "volume": "31",
+    "issue": "1",
+    "page": "1-21",
+    "published-print": {
+      "date-parts": [
+        [
+          2023,
+          2,
+          24
+        ]
+      ]
+    },
+    "issued": {
+      "date-parts": [
+        [
+          2023,
+          2,
+          24
+        ]
+      ]
+    }
+  },
+  "10.1177/0165551518782824": {
+    "type": "journal-article",
+    "title": [
+      "Visualising and mapping the intellectual structure of medical big data"
+    ],
+    "subtitle": [],
+    "author": [
+      {
+        "given": "Wen-Chin",
+        "family": "Hsu"
+      },
+      {
+        "given": "Jia-Huan",
+        "family": "Li"
+      }
+    ],
+    "container-title": [
+      "Journal of Information Science"
+    ],
+    "volume": "45",
+    "issue": "2",
+    "page": "239-258",
+    "published-print": {
+      "date-parts": [
+        [
+          2019,
+          4
+        ]
+      ]
+    },
+    "published-online": {
+      "date-parts": [
+        [
+          2018,
+          7,
+          16
+        ]
+      ]
+    },
+    "issued": {
+      "date-parts": [
+        [
+          2018,
+          7,
+          16
+        ]
+      ]
+    }
+  },
+  "10.1109/InCIT60207.2023.10413100": {
+    "type": "proceedings-article",
+    "title": [
+      "Explainable AI supported Evaluation and Comparison on Credit Card Fraud Detection Models"
+    ],
+    "subtitle": [],
+    "author": [
+      {
+        "given": "Chanisara",
+        "family": "Kotrachai"
+      },
+      {
+        "given": "Praewsuphang",
+        "family": "Chanruangrat"
+      },
+      {
+        "given": "Tipajin",
+        "family": "Thaipisutikul"
+      },
+      {
+        "given": "Worapan",
+        "family": "Kusakunniran"
+      },
+      {
+        "given": "Wen-Chin",
+        "family": "Hsu"
+      },
+      {
+        "given": "Yi-Chun",
+        "family": "Sun"
+      }
+    ],
+    "container-title": [
+      "2023 7th International Conference on Information Technology (InCIT)"
+    ],
+    "page": "86-91",
+    "published-print": {
+      "date-parts": [
+        [
+          2023,
+          11,
+          16
+        ]
+      ]
+    },
+    "issued": {
+      "date-parts": [
+        [
+          2023,
+          11,
+          16
+        ]
+      ]
+    },
+    "event": {
+      "location": "Chiang Rai, Thailand"
+    }
+  }
+}

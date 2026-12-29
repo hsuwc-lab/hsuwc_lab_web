@@ -3,13 +3,13 @@
 //   input：text 一行、long 多行、url、choice 按鈕單選、select 下拉選單、date 日期、month 年月、check 勾選、
 //          pills 按鈕複選、people 成員複選、collab 跨領域合作（後三種在表單裡是陣列，存成半形逗號分隔）、
 //          year 民國年（offset 1911：試算表存西元）、urls 多個網址（陣列，存成換行分隔）、photo 照片、
-//          awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
+//          doi DOI＋「帶入」按鈕（著作）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
 //   languages：2 = 中英文各一格（key_zh、key_en）；1 = 只有一格，寫在 column（沒寫就是 key）
 //   required：true 或 (values) => boolean；showIf 為假時不顯示、不檢查；clearWhenHidden：隱藏時存成空白
 //   hint：文字或 (values, records) => 文字；options：(records, values) => [{ value, label }]
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
-//   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values) => 錯誤訊息（擋存檔）；detail：旁邊放「看詳情頁」
+//   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, id) => 錯誤訊息（擋存檔）；detail：旁邊放「看詳情頁」
 //   column＋accepts：好幾格寫同一欄時（得獎的專題、得獎的學位論文都寫 related_id），讀回來時靠 accepts 分給對的那一格
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
 import zh from '../../src/locales/zh.json' with { type: 'json' }
@@ -25,7 +25,6 @@ const areaOptions = (records) => [...(records.research ?? [])].sort((a, b) => (a
 const professorName = (records, column) => records.professor?.find((row) => row.section === '基本資料' && row.key === 'name')?.[column] ?? ''
 // 收錄等級：常用的幾個，加上現有資料用過的
 const INDEXES = ['SSCI', 'SCI', 'TSSCI', 'EI', 'Scopus', 'Q1', 'Q2', 'Q3', 'Q4']
-const normalizeDoi = (text) => String(text ?? '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').toLowerCase()
 
 const isAlumni = (values) => values.status === 'alumni'
 const hasThesis = (values) => isAlumni(values) && ['phd', 'ms'].includes(values.degree)
@@ -112,6 +111,17 @@ export const RECORDS = {
     sort: (a, b) => (b.year ?? 0) - (a.year ?? 0),
     metaOf: (record) => [record.year, zh.publications.types[record.type] ?? record.type, record.venue],
     fields: [
+      // DOI 放最上面：貼上後由 Crossref 帶入其他欄位（useRecordForm 的 importDoi）；和現有著作相同時由 DoiField 提醒
+      {
+        key: 'doi', label: 'DOI', input: 'doi', languages: 1, hint: '例如 10.4018/JGIM.318661；貼上完整網址也可以。選填，華藝登記的中文期刊查不到，請直接填寫',
+        tidy: (text) => String(text).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
+        // 已經有這篇著作就不能再存一篇（使用者決定，2026-12-29）；編輯那一篇自己不算
+        check: (values, records, id) => {
+          const doi = String(values.doi ?? '').trim().toLowerCase()
+          const same = doi && (records.publications ?? []).some((p) => p.id !== id && String(p.doi ?? '').trim().toLowerCase() === doi)
+          return same ? '已經有這篇著作，請打開那一篇修改' : ''
+        },
+      },
       { key: 'type', label: '類型', input: 'choice', languages: 1, required: true, options: () => options(zh.publications.types) },
       {
         key: 'title', label: '論文標題', input: 'text', languages: 1, required: true,
@@ -127,15 +137,6 @@ export const RECORDS = {
         check: (values) => (/^\d{4}$/.test(String(values.year ?? '').trim()) ? '' : '請填西元四位數，例如 2024'),
       },
       { key: 'details', label: '卷期頁', input: 'text', languages: 1, hint: '例如 Vol. 76, 103604' },
-      {
-        key: 'doi', label: 'DOI', input: 'text', languages: 1, hint: '例如 10.1016/j.jretconser.2023.103604；貼上完整網址也可以',
-        tidy: (text) => String(text).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
-        warn: (values, records, id) => {
-          const doi = normalizeDoi(values.doi)
-          const same = doi && (records.publications ?? []).find((p) => p.id !== id && normalizeDoi(p.doi) === doi)
-          return same ? `這個 DOI 已經有一篇著作：「${same.title}」` : ''
-        },
-      },
       { key: 'url', label: '論文網址', input: 'url', languages: 1, hint: '沒有 DOI 時才需要' },
       { key: 'author_role', label: '教授的作者角色', input: 'choice', languages: 1, options: () => [{ value: '', label: '不填' }, ...options(zh.publications.roles)] },
       {

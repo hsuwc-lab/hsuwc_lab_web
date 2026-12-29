@@ -43,11 +43,11 @@ test('DOI 貼上完整網址時去掉 https://doi.org/', () => {
   assert.equal(doi.tidy(' https://doi.org/10.1016/j.x.2023 '), '10.1016/j.x.2023')
   assert.equal(doi.tidy('10.1/x'), '10.1/x')
 })
-test('DOI 或標題和現有著作相同時提醒', () => {
-  const doi = fieldsOf('publications').find((field) => field.key === 'doi')
-  const records = { publications: [{ id: 'pub-1', doi: '10.1/x', title: '甲' }] }
-  assert.match(doi.warn({ doi: '10.1/X' }, records, null), /甲/)
-  assert.equal(doi.warn({ doi: '10.1/x' }, records, 'pub-1'), '')
+test('標題和現有著作相同時提醒（DOI 相同的提醒在表單，見 doiForm.test.js）', () => {
+  const title = fieldsOf('publications').find((field) => field.key === 'title')
+  const records = { publications: [{ id: 'pub-1', doi: '10.1/x', title: '甲', year: 2023 }] }
+  assert.match(title.warn({ title: ' 甲 ' }, records, null), /2023/)
+  assert.equal(title.warn({ title: '甲' }, records, 'pub-1'), '')
 })
 test('新的研究計畫：主持人預設帶入教授姓名', () => {
   const professor = [{ section: '基本資料', key: 'name', text_zh: '許文錦', text_en: 'Wen-Chin Hsu' }]

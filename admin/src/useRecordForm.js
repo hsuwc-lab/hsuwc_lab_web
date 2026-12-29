@@ -14,6 +14,8 @@ import { uploadPhoto } from './google/drive.js'
 import { foldersFor } from './config.js'
 import { photoName } from './lib/photo.js'
 import { GoogleError } from './lib/errors.js'
+import { lookupDoi } from './crossref.js'
+import { parseDois, mergeImported } from './lib/doi.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
 
@@ -47,7 +49,7 @@ const sentFor = (list, tab, id) => list.filter((entry) => entry.tab === tab && e
 // drafts：lib/drafts.js；notify：{ toast(訊息), unsaved()（左邊選單重新數「未儲存」）, focus(格子), lang(語言) }
 // deps：測試時換成假的試算表（tests/admin/recordForm.test.js）；平常不用傳
 export function useRecordForm({ drafts, notify, deps = {} }) {
-  const io = { saveOps, findSent, store, uploadPhoto, reload: () => loadAll({ quiet: true }), ...deps }
+  const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, reload: () => loadAll({ quiet: true }), ...deps }
   const state = reactive({
     tab: '', id: null,
     opened: null,    // 打開時試算表的那一列（存檔時比對別人有沒有改過）；新增是 null
@@ -61,7 +63,10 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     // sent：存好之前每一次送出的內容 [{ tab, id, values }]（這一筆、論文得獎的消息、新的跨領域合作）；存好、放棄時清掉
     // basis：產生 newId 時 id 會用到的欄位（lib/ids.js 的 idBasis）；這些欄位改了，newId 要重新產生
     sent: null, basis: '',
+    // DOI 帶入（著作）：locked 是帶入後鎖定、不能改的欄位（存進草稿）；doi 是查詢中與查詢結果的提示
+    locked: [], doi: { loading: false, message: '' },
   })
+  let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
   const isNew = computed(() => Boolean(state.tab) && !state.id)
   const key = computed(() => (state.tab ? recordKey(state.tab, state.id) : ''))
   const dirty = computed(() => Boolean(state.tab) && changedFields(state.tab, state.values, state.opened ?? state.initial).length > 0)
@@ -91,34 +96,96 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.newId = draft?.id ?? ''
     state.sent = sentList(draft?.sent, tab)
     state.basis = draft?.basis ?? ''
+    state.locked = draft?.locked ?? []
+    stopQuery()
     state.restored = Boolean(draft)
     state.conflict = null
     clearMessages()
     return true
   }
   function close() {
+    stopQuery()
     state.tab = ''
     state.id = null
   }
 
   function remember() {
-    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis })
+    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked })
     else drafts.remove(key.value)
     notify.unsaved()
   }
 
   // 打字：隱藏的格子立刻清空（例如分類改掉「獲獎」）；紅框只重新檢查原本有問題的格子
   function input(at, value) {
+    if (at === 'doi') stopQuery()
     const tidy = fieldsOf(state.tab).find((field) => field.key === at)?.tidy
     state.values = clearHidden(state.tab, { ...state.values, [at]: tidy ? tidy(value) : value })
     state.errors = []
     state.message = ''
     if (Object.keys(state.fieldErrors).length) {
-      const now = checkRecord(state.tab, state.values)
+      const now = checkRecord(state.tab, state.values, { records: io.store.records, id: state.id })
       state.fieldErrors = Object.fromEntries(Object.keys(state.fieldErrors).filter((k) => now[k]).map((k) => [k, now[k]]))
     }
     remember()
   }
+
+  // ===== DOI 帶入（著作）=====
+  function stopQuery() {
+    query?.controller.abort()
+    query = null
+    state.doi = { loading: false, message: '' }
+  }
+  const NOT_FOUND = { notFound: '這個 DOI 查不到，請直接填寫', network: '連不上 Crossref，可以稍後再按「帶入」，或直接填寫' }
+  // 查 Crossref，把結果帶進表單並鎖定：
+  //   新增：空白的、之前帶入的、預設值（類型、年份）換成帶入的；使用者自己打的保留並提示
+  //   編輯已存檔的著作：帶入的資料覆蓋原本的內容（使用者決定，2026-12-29），提示取代了哪些；不要的話按「放棄」
+  async function importDoi() {
+    const doi = parseDois(state.values.doi)[0]
+    stopQuery()
+    if (!doi) {
+      state.doi = { loading: false, message: '請先貼上 DOI，例如 10.4018/JGIM.318661' }
+      return
+    }
+    // 已經有這篇著作：不查、不帶入（DoiField 會顯示「已經有這篇著作」與「打開」）
+    if (doiDuplicate.value) return
+    const controller = new AbortController()
+    query = { controller }
+    state.doi = { loading: true, message: '' }
+    const result = await io.lookupDoi(doi, controller.signal)
+    if (query?.controller !== controller) return   // 查詢途中改了 DOI、換了表單或又按了一次：這個結果不用
+    query = null
+    if (result.status !== 'found') {
+      state.doi = { loading: false, message: NOT_FOUND[result.status] }
+      return
+    }
+    const keys = Object.keys(result.values)
+    const defaults = state.id ? {} : recordToForm(state.tab, state.initial)
+    const replaceable = state.id ? keys : [...state.locked, ...keys.filter((k) => state.values[k] === defaults[k])]
+    const before = pick(state.values, keys)
+    const merged = mergeImported({ values: before, imported: result.values, replaceable })
+    state.values = { ...state.values, ...merged.values }
+    state.locked = merged.locked
+    const labelsOf = (list) => list.map((k) => fieldsOf(state.tab).find((f) => f.key === k)?.label ?? k).join('、')
+    // 原本有內容、被換掉的（類型這種按鈕也算）
+    const replaced = merged.locked.filter((k) => String(before[k] ?? '').trim() && String(before[k]).trim() !== String(merged.values[k]).trim())
+    const message = state.id
+      ? replaced.length ? `已用 DOI 的資料取代：${labelsOf(replaced)}；不要的話按「放棄」` : ''
+      : merged.kept.length ? `已保留你填的：${labelsOf(merged.kept)}` : ''
+    state.doi = { loading: false, message }
+    remember()
+  }
+  // 「資料有錯，我要修改」：帶入的欄位整批解鎖
+  function unlock() {
+    state.locked = []
+    remember()
+  }
+  // DOI 和現有的其他著作相同（不分大小寫）：{ id, title }
+  const doiDuplicate = computed(() => {
+    if (state.tab !== 'publications') return null
+    const doi = String(state.values.doi ?? '').trim().toLowerCase()
+    const same = doi && (io.store.records.publications ?? []).find((p) => p.id !== state.id && String(p.doi ?? '').trim().toLowerCase() === doi)
+    return same ? { id: same.id, title: same.title } : null
+  })
 
   // 選好新照片（或按「換一張」清掉）
   function setPhoto(photo) {
@@ -137,6 +204,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.newId = ''
     state.sent = null
     state.basis = ''
+    state.locked = []
+    stopQuery()
     state.values = recordToForm(state.tab, state.opened ?? state.initial)
     state.restored = false
     remember()
@@ -168,6 +237,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.newId = ''
     state.sent = null
     state.basis = ''
+    state.locked = []
     state.opened = { ...current(state.tab, id) }
     state.values = recordToForm(state.tab, state.opened)
     state.restored = false
@@ -182,7 +252,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   async function save() {
     const { tab } = state
     clearMessages()
-    const fieldErrors = checkRecord(tab, state.values)
+    const fieldErrors = checkRecord(tab, state.values, { records: io.store.records, id: state.id })
     if ((state.values.awards ?? []).some((award) => !String(award.title_zh ?? '').trim() || !award.date)) fieldErrors.awards = '每個得獎都要填獎項名稱與日期'
     const first = Object.keys(fieldErrors)[0]
     if (first) {
@@ -378,5 +448,5 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return [{ tab: state.tab, id: state.id ?? 'new', values: formToRecord(state.tab, state.values), isNew: isNew.value }]
   })
 
-  return { state, isNew, key, dirty, open, close, input, setPhoto, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
+  return { state, isNew, key, dirty, open, close, input, setPhoto, importDoi, unlock, doiDuplicate, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
 }
