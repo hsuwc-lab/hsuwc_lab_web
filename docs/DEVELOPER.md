@@ -36,7 +36,7 @@ src/locales/     zh.json、en.json 介面文字
 src/styles/      tokens.css（顏色、字體）、base.css
 public/images/   同步下載的照片
 scripts/sync/    同步腳本（config.js 放試算表與資料夾 id；讀試算表、照片、專欄文件）
-shared/          同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）
+shared/          同步腳本、前台與後台共用的規則：schema.js（欄位白名單）、convert.js（列轉成物件）、validate.js（錯誤與警告）、related.js（專題成員、獲獎關聯、多個網址）、stats.js（首頁成就數字的算法）
 tests/           測試（npm test）：shared/ 的共用規則、admin/ 的後台純函式
 admin/           後台：index.html（入口）、preview.html（中間的前台畫面）、src/（見下方「後台」）
 scripts/static-pages.js  建置後產生每個網址的 HTML、404.html、collaborate.html、intro.html、sitemap.xml（npm run build 會跑）
@@ -63,7 +63,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 npm test          # 跑 tests/ 裡的測試，不需要網路或金鑰
 ```
 
-測的是 `shared/` 的共用規則（同步會擋下哪些錯誤、印出哪些警告，以及專題成員姓名、獲獎標籤、論文連結怎麼判斷）與 `admin/src/lib/` 的後台純函式（找列與欄、存檔比對、草稿、預覽資料、等待上線）。用的是 Node 內建的 `node:test`，沒有另外裝測試套件。改了 `shared/` 的任何檔案都要跑一次；新增規則時先在 `tests/shared/` 寫測試。
+測的是 `shared/` 的共用規則（同步會擋下哪些錯誤、印出哪些警告，以及專題成員姓名、獲獎標籤、論文連結怎麼判斷）與 `admin/src/` 的後台規則（找列與欄、存檔比對、清單的整份存檔、照片裁切、草稿、預覽資料、等待上線、表單清單 `forms.js`）。用的是 Node 內建的 `node:test`，沒有另外裝測試套件。改了 `shared/` 的任何檔案都要跑一次；新增規則時先在 `tests/shared/` 寫測試。
 
 `shared/` 同時給 Node（同步腳本）和瀏覽器（前台、之後的後台）用，所以裡面不能 import `node:fs` 之類的 Node 專用模組，也不能 import JSON；需要資料時由呼叫的人傳進去（前台由 `src/utils/content.js` 傳入 JSON）。
 
@@ -196,8 +196,25 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 網址：`https://hsuwc-lab.github.io/hsuwc_lab_web/admin/`（結尾要有 `/`）。本機：`npm run dev` 後打開 `http://localhost:5173/hsuwc_lab_web/admin/`。
 
 - 本機和正式網址以外的地方，**一律連兩份試算表的測試複本**（id 在 `admin/src/config.js` 的 `TEST_SHEETS`），畫面最上方會有「測試資料：存檔不會影響正式網站」。只有 `hsuwc-lab.github.io` 連正式試算表
-- 研究室帳號要有兩份測試複本的編輯權限
-- 規則與檔案分工見 CLAUDE.md「後台」；改了 `admin/src/lib/` 要跑 `npm test`
+- 照片也一樣：本機上傳的照片一律放進雲端硬碟的**「測試照片」資料夾**（`config.js` 的 `TEST_FOLDER`，成員與教授共用），只有正式網址上傳到正式的照片資料夾。測試時要把測試複本 professor 的 `photo` 改回原本的檔名，不然等待上線頁會一直列著
+- 研究室帳號要有兩份測試複本與測試照片資料夾的編輯權限
+- 規則與檔案分工見 CLAUDE.md「後台」；改了 `admin/src/` 要跑 `npm test`
+
+### 新增一個可以在後台改的內容
+
+後台可以改什麼，全部列在 `admin/src/forms.js` 的 `FORMS`。以「新增一段 settings 的說明」為例：
+
+1. 試算表先要有這一列（settings 的 `key`，或 professor「基本資料」的 `key`）。後台不會自動新增列，少了會提示使用者先補上。新的欄位或 key 照上面「加一個資料欄位」做（`shared/schema.js`、試算表的「欄位規格」分頁、`docs/templates/`）
+2. 前台顯示這段文字的元素加上 `data-edit="settings:<key>"`（教授基本資料是 `professor:基本資料|<key>`）。這是前台唯一可以為後台加的東西，畫面與行為不能因此改變
+3. 在 `FORMS` 裡加一格：放進原有的表單（同一個面板一起改的），或新增一個表單（`id`、所在頁面 `page`、中文名稱 `label`、`kind: 'fields'`）。每一格要寫：
+   - `target`：和 `data-edit` 一樣的值
+   - `label`、`hint`：中文；不要出現欄位名稱、key 這類代號
+   - `input`：`text` 一行、`long` 多行、`rich` 多行＋小標題與條列、`lines` 一行一個、`url`、`email`
+   - `languages`：2 是中英文各一格，1 是只有一格（網址、Email）
+   - `placeholder`：前台在中英文都空白時會整塊不顯示的，才要加，中間畫面會用它當作入口
+4. `npm test`（`tests/admin/forms.test.js` 會檢查每個 `target` 只屬於一個表單、表單 id 不重複），再用 `npm run dev` 打開後台確認：點中間畫面那段字會打開表單、打字時中間畫面跟著變、存檔後測試複本的那一格改了
+
+清單（教授的一個區塊這種可以新增、刪除、排序的）和照片的寫法，照 `FORMS` 裡現有的「經歷」「研究領域」「教授照片」。
 
 ### Google 登入的設定
 
