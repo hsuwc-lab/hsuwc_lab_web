@@ -14,7 +14,7 @@ const photo = props.member.photo ? `${base}images/members/${props.member.photo}`
 </script>
 
 <template>
-  <component :is="to ? RouterLink : 'div'" :to="to || undefined" class="member-card">
+  <component :is="to ? RouterLink : 'div'" :to="to || undefined" class="member-card" data-edit="sheet:members">
     <img :src="photo" alt="" class="member-avatar" loading="lazy" />
     <p class="member-name">{{ member.name_zh }}</p>
     <p v-if="member.name_en" class="member-name-en">{{ member.name_en }}</p>

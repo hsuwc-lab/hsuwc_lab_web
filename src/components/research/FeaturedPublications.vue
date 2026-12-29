@@ -18,7 +18,7 @@ const { t } = useI18n()
     <h2 id="featured-title" class="featured-title">{{ t('publications.featured') }}</h2>
     <!-- 精簡：只有標題、期刊名、年份、閱讀論文；細線分隔，不用卡片 -->
     <ol class="featured-list">
-      <li v-for="item in items" :key="item.id" class="featured-item">
+      <li v-for="item in items" :key="item.id" class="featured-item" data-edit="sheet:publications">
         <p class="featured-name">{{ item.title }}</p>
         <p class="featured-meta">
           <span><em>{{ item.venue }}</em><template v-if="item.venue && item.year">, </template>{{ item.year }}</span>

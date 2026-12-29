@@ -56,6 +56,9 @@ async function start() {
 
 // ===== 可以編輯的地方：前台元件上有 data-edit 屬性的元素 =====
 // 標記用 data 屬性而不是 class：Vue 重新渲染時會覆蓋 class，但不會動它不認得的屬性
+// data-edit="sheet:分頁"（例如 sheet:news）是目前只能在試算表改的區塊：不標成可以編輯、不擋連結，點了只提示去試算表
+const EDITABLE = '[data-edit]:not([data-edit^="sheet:"])'
+const SHEET_ONLY = '[data-edit^="sheet:"]'
 let markQueued = false
 function scheduleMark() {
   if (markQueued) return
@@ -64,7 +67,7 @@ function scheduleMark() {
 }
 
 function markAll() {
-  for (const el of document.querySelectorAll('[data-edit]')) {
+  for (const el of document.querySelectorAll(EDITABLE)) {
     el.tabIndex = 0
     el.setAttribute('role', 'button')
     el.toggleAttribute('data-edit-empty', emptyTargets.includes(el.dataset.edit))
@@ -108,7 +111,7 @@ function placeBadge() {
   badge.style.left = `${rect.right + window.scrollX - badge.offsetWidth}px`
 }
 
-const editTarget = (event) => event.target.closest?.('[data-edit]')
+const editTarget = (event) => event.target.closest?.(EDITABLE)
 document.addEventListener('pointerover', (event) => { hovered = editTarget(event); placeBadge() })
 document.addEventListener('focusin', (event) => { hovered = editTarget(event); placeBadge() })
 window.addEventListener('resize', placeBadge)
@@ -123,6 +126,9 @@ document.addEventListener('click', (event) => {
     send({ type: 'edit', target: el.dataset.edit })
     return
   }
+  // 只能在試算表改的區塊：通知外層顯示提示，連結照常（站內連結會換頁）
+  const sheet = event.target.closest?.(SHEET_ONLY)
+  if (sheet) send({ type: 'sheet', tab: sheet.dataset.edit.slice('sheet:'.length) })
   const link = event.target.closest?.('a[href]')
   if (link && new URL(link.href, location.href).origin !== location.origin) {
     event.preventDefault()

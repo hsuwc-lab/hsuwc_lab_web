@@ -46,7 +46,7 @@ const awardRows = computed(() =>
       <template v-if="awards.length">
         <h3 class="awards-heading">{{ t('home.featuredAwards') }}</h3>
         <ul class="awards">
-          <li v-for="award in awardRows" :key="award.id" class="award">
+          <li v-for="award in awardRows" :key="award.id" class="award" data-edit="sheet:news">
             <span class="award-year">{{ award.year }}</span>
             <span class="award-body">
               <span v-if="award.tag" class="label label-blue award-tag">{{ award.tag }}</span>

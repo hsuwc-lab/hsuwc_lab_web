@@ -51,7 +51,7 @@ const related = computed(() => {
   <template v-if="column">
     <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" share grow-title />
 
-    <div class="container content article">
+    <div class="container content article" data-edit="sheet:columns">
       <p class="article-meta">
         <span>{{ t('column.author') }}：{{ authors.join('、') }}</span>
         <span>{{ date }}</span>

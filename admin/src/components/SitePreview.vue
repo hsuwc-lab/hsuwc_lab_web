@@ -11,7 +11,7 @@ const props = defineProps({
   focus: { type: Object, default: () => ({ targets: [] }) },   // 正在編輯的地方：{ targets, scrollTo, n }
   sheetErrors: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['edit', 'moved'])
+const emit = defineEmits(['edit', 'moved', 'sheet'])
 
 const src = `${import.meta.env.BASE_URL}admin/preview.html`
 const sheetUrl = (id) => `https://docs.google.com/spreadsheets/d/${id}/edit`
@@ -42,6 +42,8 @@ function onMessage(event) {
     sendFocus()
   } else if (message.type === 'edit') {
     emit('edit', message.target)
+  } else if (message.type === 'sheet') {
+    emit('sheet', message.tab)
   } else if (message.type === 'moved') {
     lastPath = message.path
     emit('moved', message.path)
@@ -90,7 +92,7 @@ onBeforeUnmount(() => {
       <ul><li v-for="error in sheetErrors" :key="error">{{ error }}</li></ul>
     </div>
     <p v-else class="preview-note">
-      目前可以修改各頁標題下方的說明。其他內容請先在試算表修改：
+      消息、成員、研究計畫、研究著作、歷屆專題、專欄請先在試算表修改：
       <a :href="sheetUrl(SHEET_IDS.student)" target="_blank" rel="noopener">學生維護</a>、<a :href="sheetUrl(SHEET_IDS.professor)" target="_blank" rel="noopener">教授維護</a>
     </p>
     <div ref="box" class="preview-box">
