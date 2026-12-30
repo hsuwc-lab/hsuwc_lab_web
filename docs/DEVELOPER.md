@@ -223,7 +223,7 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 1. 先照上面「加一個資料欄位」把欄位加進試算表、`shared/schema.js`、「欄位規格」分頁與 `docs/templates/`（**先加試算表的欄，再合併程式**，反過來每日同步會找不到欄位而失敗）
 2. 在 `RECORDS.news.fields` 加一格，例如 `{ key: 'place', label: '地點', input: 'text', languages: 2 }`：
    - `key`：雙語（`languages: 2`）時是欄位名稱去掉 `_zh`／`_en`，只有一格時就是欄位名稱
-   - `input`：`text`、`long`、`url`、`choice`（按鈕單選，`options` 給選項）、`select`（下拉選單）、`date`、`month`（年月）、`year`（民國年；試算表存西元時加 `offset: 1911`）、`check`、`pills`（按鈕複選）、`people`（成員複選）、`collab`（跨領域合作）、`urls`（多個網址）、`photo`、`doi`（DOI＋「帶入」按鈕，只用在著作）、`names`（專題成員：成員 id 與姓名混用，值是 `{ list, pending }`）、`projectAwards`（專題的獲獎消息，不是試算表的欄）
+   - `input`：`text`、`long`、`url`、`choice`（按鈕單選，`options` 給選項）、`select`（下拉選單）、`date`、`month`（年月）、`year`（民國年；試算表存西元時加 `offset: 1911`）、`check`、`pills`（按鈕複選）、`people`（成員複選）、`collab`（跨領域合作）、`urls`（多個網址）、`photo`、`doi`（DOI＋「帶入」按鈕，只用在著作）、`names`（專題成員：成員 id 與姓名混用，值是 `{ list, pending }`）、`doc`（專欄內文的 Google 文件）、`series`（專欄系列，中英文一起改）、`tags`（專欄標籤，值是 `{ list, pending }`）、`projectAwards`（專題的獲獎消息，不是試算表的欄）
    - 選填的設定：`required`（可以是函式）、`hint`（可以是函式）、`showIf(values)` 什麼時候出現、`clearWhenHidden` 隱藏時存成空白、`check(values, records, own)` 會擋存檔的檢查（`records` 是後台讀到的全部資料，`own` 是自己的 id：修改中的那一筆，以及這張表單或卡片送出過的，見 `lib/doi.js` 的 `ownPublications`）、`warn(values, records, id)` 只提醒不擋、`suggest` 用過的值、`tidy` 打字時整理
    - 選項的文字讀 `src/locales/zh.json`，不要另寫一份；介面上不要出現欄位名稱或代碼
 3. 前台顯示的地方不用改（`data-edit="news:<id>"` 已經在整列上）
@@ -238,6 +238,13 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 單筆表單（`useRecordForm.js`）和新增多筆（`useBatch.js`）都呼叫 `admin/src/saveNew.js` 的 `saveNew`：產生 id、上傳照片、新增跨領域合作、論文得獎消息、斷線後再存一次不重複、id 被占用時換號，都只寫在這裡。改這些規則時只改這一份，並跑 `tests/admin/saveNew.test.js`、`recordForm.test.js`、`batchFlow.test.js`（用 `tests/admin/helpers/fakeSheet.js` 的假試算表跑完整流程，包含「寫進去了但回應失敗」）。
 
 儲存途中整個表單鎖住（CLAUDE.md「儲存途中鎖住」）。新增一個會改表單內容的函式（打字、新增、移除、選照片…）時，開頭要加 `if (state.saving) return`（`App.vue` 是 `busy`），只停用按鈕不夠：鍵盤、拖曳、程式呼叫照樣進得來。畫面上的鎖是面板外層的 `<fieldset class="lock" :disabled="…">`，新的輸入框或按鈕放在裡面就會一起停用；`tests/admin/savingLock.test.js` 測途中呼叫不會改變內容、連按兩次只寫一次。
+
+### 專欄的 Google 文件
+
+- 後台用登入者的 `drive.file` 權限在「專欄」資料夾建立文件（`admin/src/google/drive.js` 的 `createDoc`，規則在 `admin/src/lib/doc.js`）。不增加權限：`drive.file` 看不到別處建立的文件，所以**存檔時不檢查貼上的連結讀不讀得到**，改由每日更新後提醒
+- 資料夾 id：正式的寫在 `scripts/sync/config.js` 的 `FOLDERS.columnDocs`；本機與其他網址一律用 `admin/src/config.js` 的 `TEST_DOC_FOLDER`（「後台測試」資料夾），由 `foldersFor(hostname)` 決定
+- 每日更新（`scripts/sync/columns.js`）讀不到文件時用上次 `src/data/columns.json` 的內文，讀不到的寫進 `meta.json` 的 `column_doc_errors`；測試在 `tests/sync/columns.test.js`（`exportDoc` 換成假的，不連 Google）
+- 後台不刪除、不改寫任何 Google 文件的內容
 
 ### DOI 帶入（Crossref）
 
