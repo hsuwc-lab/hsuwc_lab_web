@@ -43,4 +43,6 @@ const awards = computed(() => (store.records.news ?? [])
 .title { flex: 1; min-width: 0; }
 .awards .link { flex: none; padding: 6px 0; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+/* 和其他勾選欄位（CheckField）同樣大小：不然會套到 .field input 的整行寬度 */
+.check input { flex: none; width: 20px; height: 20px; }
 </style>
