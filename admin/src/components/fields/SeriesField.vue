@@ -13,7 +13,9 @@ const props = defineProps({
   error: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
 })
-const emit = defineEmits(['set'])
+// input 也要宣告（雖然不用）：沒宣告時，RecordPanel 的 @input 會掛到最外層元素，
+// 格子裡打字的原生事件冒上去，被當成值寫進表單（變成「[object InputEvent]」）
+const emit = defineEmits(['set', 'input'])
 
 const id = computed(() => `f-${props.field.target}-series`)
 const open = ref(false)
