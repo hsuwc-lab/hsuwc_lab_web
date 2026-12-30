@@ -31,3 +31,19 @@ export function addNames(value, text) {
   }
   return { list, pending: rejected.join('、') }
 }
+
+// 從專題新增獲獎消息時先填好的值（useRecordForm 的 open 的 preset，不算使用者改過）：
+// 標題先寫「成員獲」、摘要用範例句型套上題目，使用者補上比賽與獎項；有影片連結就當相關連結
+// 未公開、找不到的成員不寫進去：消息是公開的
+export function awardPreset(project, members = []) {
+  const names = describeNames(splitNames(project.members), members).filter((row) => row.state === 'member' || row.state === 'text').map((row) => row.name).join('、')
+  const title = project.title_zh || project.title_en || ''
+  return {
+    category: 'Award',
+    award_to: 'undergrad',
+    related_project: project.id,
+    title_zh: names ? `${names}獲` : '',
+    summary_zh: `恭賀${names ? `團隊成員${names}` : '專題團隊'}以「${title}」參賽，獲得「」。`,
+    link: String(project.video_url ?? '').trim(),
+  }
+}

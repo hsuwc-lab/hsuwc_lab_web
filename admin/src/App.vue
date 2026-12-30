@@ -20,6 +20,7 @@ import { listItems, newAreaId, rebase, sameList, usedBy } from './lib/list.js'
 import { loginMessageOf } from './lib/errors.js'
 import { pendingChanges } from './lib/pending.js'
 import { missingEnglish } from './lib/english.js'
+import { awardPreset } from './lib/names.js'
 import LoginView from './components/LoginView.vue'
 import TopBar from './components/TopBar.vue'
 import SideMenu from './components/SideMenu.vue'
@@ -245,7 +246,9 @@ function openRecord({ tab, id }, stay, preset = null) {
 // 新增專題勾了「有獲獎」時，存好後由 useRecordForm 直接呼叫 openAward（專題剛存好，不用再問）
 function openAward(projectId) {
   // 停在專題研究頁：存好之後，中間畫面的題目旁立刻出現「獲獎」
-  openRecord({ tab: 'news', id: null }, true, { category: 'Award', award_to: 'undergrad', related_project: projectId })
+  // 專題的題目、成員、影片連結先帶進去（lib/names.js 的 awardPreset）
+  const project = store.records.undergrad_projects?.find((p) => p.id === projectId) ?? { id: projectId }
+  openRecord({ tab: 'news', id: null }, true, awardPreset(project, store.records.members))
   if (rec.state.restored) toast.value = { text: '你有一則還沒存的消息，先處理完再新增這個專題的獲獎消息' }
 }
 function addProjectAward() {
