@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import AcademicLinks from '../components/AcademicLinks.vue'
 import CopyButton from '../components/CopyButton.vue'
+import RichText from '../components/RichText.vue'
 import ResearchFilters from '../components/research/ResearchFilters.vue'
 import CollabFilter from '../components/research/CollabFilter.vue'
 import ResearchAreaBanner from '../components/research/ResearchAreaBanner.vue'
@@ -207,7 +208,8 @@ const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.
 
       <!-- 選了「我的領域不在這裡」：清單換成說明與聯絡 Email -->
       <div v-if="collab.none" class="open-text">
-        <p class="open-text-body" data-edit="settings:collab_open_text">{{ openText }}</p>
+        <!-- 可以寫小標題（# ）與條列（- ），格式同專題研究頁的「加入專題」（RichText.vue） -->
+        <RichText :text="openText" :heading-level="3" data-edit="settings:collab_open_text" />
         <p v-if="email" class="open-text-email">
           {{ t('common.email') }}：<span class="contact-email"><span class="selectable">{{ email }}</span><CopyButton :text="email" /></span>
         </p>
@@ -281,7 +283,6 @@ const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.
 .link-button:hover { color: var(--color-navy); }
 
 .open-text { padding: 32px 0; border-top: 2px solid var(--color-navy); }
-.open-text-body { max-width: 40em; white-space: pre-line; }   /* 保留儲存格內的換行 */
 .open-text-email { margin-top: 16px; color: var(--color-text-muted); }
 .open-text-email .contact-email { color: var(--color-text-muted); }
 .selectable { user-select: all; }   /* 點一下就能全選，方便複製 Email */

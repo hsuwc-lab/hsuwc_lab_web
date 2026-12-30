@@ -78,7 +78,7 @@
 | 計畫、論文屬於哪些研究領域 | projects／publications 的 `area`（填 research 的 id，半形逗號分隔）；研究成果頁的領域篩選與橫幅的筆數都靠它，論文沒填就不會出現在領域裡 | 學生／教授 |
 | 計畫屬於哪些合作主題 | 「網站資料－學生維護」→ projects 的 `collab_fields`（填 collab_fields 的 id，半形逗號分隔） | 學生 |
 | 論文屬於哪些合作主題 | 「網站資料－教授維護」→ publications 的 `collab_fields`（同上） | 教授 |
-| 研究成果頁標題下方的說明、「我的領域不在這裡」的說明 | 「網站資料－學生維護」→ settings 的 `collab_intro`、`collab_open_text`（選填，可換行；`collab_intro` 在標題帶最多顯示 2 行，超過的會被截掉，字數見下方「頁面說明的字數」；`collab_open_text` 空白時不顯示「我的領域不在這裡」） | 學生 |
+| 研究成果頁標題下方的說明、「我的領域不在這裡」的說明 | 「網站資料－學生維護」→ settings 的 `collab_intro`、`collab_open_text`（選填，可換行；`collab_intro` 在標題帶最多顯示 2 行，超過的會被截掉，字數見下方「頁面說明的字數」；`collab_open_text` 空白時不顯示「我的領域不在這裡」，可以寫小標題與條列，寫法同下方「「加入專題」的寫法」） | 學生 |
 | 消息與獲獎 | 「網站資料－學生維護」→ news | 學生 |
 | 首頁「訪客導覽」三個連結下方的說明 | 「網站資料－學生維護」→ settings 的 `guide_collab_text`（學術合作）、`guide_admissions_text`（研究生招募）、`guide_undergrad_text`（大學部專題）；選填，空白時只顯示連結 | 學生 |
 | 教授專欄、研究團隊頁標題下方的說明 | 「網站資料－學生維護」→ settings 的 `column_intro`、`people_intro`（選填，可換行；研究團隊的成員與學位論文兩頁共用 `people_intro`；標題帶最多顯示 2 行，超過的會被截掉，字數見下方「頁面說明的字數」；空白時不顯示） | 學生 |
