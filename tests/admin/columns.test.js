@@ -164,3 +164,15 @@ test('刪除專欄：這篇的中英文文件都列出來提醒去刪', async ()
     { label: '英文文件：舊文章', url: 'https://docs.google.com/document/d/en1/edit' },
   ]])
 })
+
+test('系列、標籤依使用次數排序（多的在前，同次數依最新一篇）', async () => {
+  const { tagOptions } = await import('../../admin/src/lib/series.js')
+  const columns = [
+    { date: '2025-01-01', series_zh: '甲', tags: 'AI, 健康' },
+    { date: '2025-02-01', series_zh: '乙', tags: 'ai' },
+    { date: '2025-03-01', series_zh: '乙', tags: '健康, 教育' },
+    { date: '2025-04-01', series_zh: '丙', tags: '教育, AI' },
+  ]
+  assert.deepEqual(seriesOptions(columns).map((o) => o.zh), ['乙', '丙', '甲'])
+  assert.deepEqual(tagOptions(columns), ['AI', '教育', '健康'])
+})

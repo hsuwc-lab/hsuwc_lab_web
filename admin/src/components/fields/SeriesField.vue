@@ -1,8 +1,9 @@
 <script setup>
-// 專欄的系列：一個可以打字的格子。打字就搜尋現有系列（lib/series.js，含草稿），點一下選用、同時填好中英文；
-// 打的名稱不在清單上，就直接當新系列（下方可以補英文名稱，選填）；清空就是「不屬於任何系列」
-// 打開舊文章時不改寫它原本的英文名稱：只有使用者打字或選了才改
-import { computed, ref } from 'vue'
+// 專欄的系列：表單上只有一個格子（顯示目前的系列）。點進去時下方浮出清單：第一個是「＋ 新增系列」，
+// 下面依使用次數列出全部（可以捲動）；打字搜尋現有系列（lib/series.js，含草稿），
+// 點一下帶入中英文；沒有相符的、或還沒打字時，清單裡有「＋ 新增系列」，在清單裡直接填中英文。
+// 搜尋的字不寫進表單；打開舊文章時不改寫它原本的英文名稱（只有選了或新增了才改）
+import { computed, nextTick, ref } from 'vue'
 import { store } from '../../store.js'
 import { seriesOptions, searchSeries } from '../../lib/series.js'
 
@@ -18,51 +19,88 @@ const props = defineProps({
 const emit = defineEmits(['set', 'input'])
 
 const id = computed(() => `f-${props.field.target}-series`)
+const root = ref(null)
 const open = ref(false)
+const query = ref('')
+const adding = ref(false)
+const draft = ref({ zh: '', en: '' })
 const options = computed(() => seriesOptions(store.records.columns ?? []))
-const zh = computed(() => String(props.values.series_zh ?? ''))
-const found = computed(() => searchSeries(options.value, zh.value))
-// 清單：打的字還沒完全對上某個系列時才列（已經選好的不再列一次）
-const list = computed(() => (found.value.exact && found.value.exact.zh === zh.value.trim() ? [] : found.value.matches))
-const isNew = computed(() => Boolean(zh.value.trim()) && !found.value.exact)
+const found = computed(() => searchSeries(options.value, query.value))
+const current = computed(() => [props.values.series_zh, props.values.series_en].filter(Boolean).join('／'))
+// 沒有相符的、或還沒打字：可以新增
+const canAdd = computed(() => !query.value.trim() || !found.value.exact)
 
-function type(text) {
-  // 打成某個現有系列的名稱：英文跟著帶；打成新名稱：英文空著讓使用者補
-  const exact = searchSeries(options.value, text).exact
-  emit('set', { series_zh: text, series_en: exact ? exact.en : (found.value.exact ? '' : props.values.series_en ?? '') })
+function start() {
+  if (props.disabled) return
   open.value = true
+  query.value = ''
+  adding.value = false
 }
-function choose(option) {
-  emit('set', { series_zh: option.zh, series_en: option.en })
+function close() {
   open.value = false
+  adding.value = false
+  query.value = ''
+}
+function choose(zh, en) {
+  emit('set', { series_zh: zh, series_en: en })
+  close()
+}
+async function startAdding() {
+  adding.value = true
+  draft.value = { zh: query.value.trim(), en: '' }
+  await nextTick()
+  root.value?.querySelector('.add-zh')?.focus()
+}
+function confirmAdd() {
+  if (!draft.value.zh.trim()) return
+  choose(draft.value.zh.trim(), draft.value.en.trim())
+}
+// 焦點離開這一格（含浮出的清單）才收起
+function onFocusOut(event) {
+  if (!root.value?.contains(event.relatedTarget)) close()
 }
 </script>
 
 <template>
-  <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
+  <div ref="root" class="field series" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`" @focusout="onFocusOut" @keydown.esc="close">
     <label class="field-label" :for="id">{{ field.label }}</label>
     <input
-      :id="id" type="text" :value="values.series_zh" placeholder="打字搜尋或新增系列；空白是不屬於任何系列" :disabled="disabled"
-      autocomplete="off" :aria-expanded="open && list.length > 0" :aria-controls="`${id}-list`"
-      @input="type($event.target.value)" @focus="open = true" @keydown.esc="open = false"
+      :id="id" type="text" autocomplete="off" :disabled="disabled"
+      :value="open ? query : current" :placeholder="open ? '打字搜尋系列' : '不屬於任何系列'"
+      :aria-expanded="open" :aria-controls="`${id}-pop`"
+      @focus="start" @input="query = $event.target.value; adding = false"
     />
-    <ul v-if="open && list.length" :id="`${id}-list`" class="options">
-      <li v-for="o in list" :key="o.zh">
-        <button type="button" class="link" :disabled="disabled" @click="choose(o)">{{ o.zh }}{{ o.en ? `／${o.en}` : '' }}</button>
-      </li>
-    </ul>
-    <p v-if="isNew" class="hint">「{{ zh.trim() }}」是新系列，存檔後就會出現在清單裡</p>
-    <template v-if="isNew">
-      <label :for="`${id}-en`" class="field-label sub">新系列的英文名稱</label>
-      <input :id="`${id}-en`" type="text" lang="en" placeholder="選填" :value="values.series_en" :disabled="disabled" @input="emit('set', { series_zh: values.series_zh ?? '', series_en: $event.target.value })" />
-    </template>
-    <button v-if="zh.trim()" type="button" class="link" :disabled="disabled" @click="emit('set', { series_zh: '', series_en: '' })">改成不屬於任何系列</button>
+    <div v-if="open" :id="`${id}-pop`" class="pop">
+      <template v-if="!adding">
+        <!-- 「新增」放第一個方便點；下面依使用次數多到少列出全部，清單可以捲動看完 -->
+        <button v-if="canAdd" type="button" class="item add" @click="startAdding">＋ 新增系列{{ query.trim() ? `「${query.trim()}」` : '' }}</button>
+        <button v-for="o in found.matches" :key="o.zh" type="button" class="item" @click="choose(o.zh, o.en)">{{ o.zh }}{{ o.en ? `／${o.en}` : '' }}</button>
+        <button v-if="current" type="button" class="item none" @click="choose('', '')">不屬於任何系列</button>
+      </template>
+      <form v-else class="add-form" @submit.prevent="confirmAdd">
+        <input v-model="draft.zh" class="add-zh" type="text" placeholder="系列名稱（中文，必填）" aria-label="系列名稱（中文）" />
+        <input v-model="draft.en" type="text" lang="en" placeholder="Series name (English, optional)" aria-label="系列名稱（English）" />
+        <div class="add-actions">
+          <button type="button" class="btn small" @click="adding = false">取消</button>
+          <button type="submit" class="btn small main" :disabled="!draft.zh.trim()">加入</button>
+        </div>
+      </form>
+    </div>
     <p v-if="error" class="field-err">{{ error }}</p>
   </div>
 </template>
 
 <style scoped>
-.options { margin-top: 4px; }
-.options .link { padding: 6px 0; text-align: left; }
-.sub { margin-top: 10px; font-size: 14px; }
+.series { position: relative; }
+/* 浮在格子下方、蓋在表單上，不把表單撐高 */
+.pop {
+  position: absolute; left: 0; right: 0; z-index: 5; margin-top: 4px; max-height: 260px; overflow-y: auto;
+  border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); box-shadow: 0 4px 16px #0002;
+}
+.item { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; background: none; text-align: left; color: var(--ink); }
+.item:hover, .item:focus-visible { background: var(--bsoft); }
+.item.add { color: var(--blue); font-weight: 600; }
+.item.none { color: var(--mute); border-top: 1px solid var(--rule); }
+.add-form { display: grid; gap: 8px; padding: 10px 12px; }
+.add-actions { display: flex; justify-content: flex-end; gap: 8px; }
 </style>
