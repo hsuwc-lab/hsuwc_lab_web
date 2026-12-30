@@ -1,10 +1,11 @@
 <script setup>
-// 專題成員：上面是已加入的人（可以上移、下移、移除），下面一個輸入框
-// 打字時列出名單上符合的成員，最後一項是「直接加入「…」」；值是 { list: [成員 id 或姓名], pending: 輸入框的字 }
-// 未公開、找不到的成員照樣留在清單裡並說明，要使用者自己移除（不自動拿掉）
+// 專題成員：上面是已加入的人（可以上移、下移、移除），下面一個搜尋框，只能從名單選（維護者決定，不能直接打名字）
+// 名單上沒有時，提示先新增成員（emit add-member，App.vue 打開新增成員並帶入姓名）
+// 值是 { list: [成員 id，或舊資料直接打的姓名], pending: 搜尋框的字 }
+// 未公開、找不到的成員與舊資料的姓名照樣留在清單裡並說明，要使用者自己移除（不自動拿掉）
 import { computed, nextTick, ref } from 'vue'
 import { store } from '../../store.js'
-import { describeNames, addNames } from '../../lib/names.js'
+import { describeNames } from '../../lib/names.js'
 
 const props = defineProps({
   field: { type: Object, required: true },
@@ -14,7 +15,7 @@ const props = defineProps({
   note: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
 })
-const emit = defineEmits(['input'])
+const emit = defineEmits(['input', 'add-member'])
 
 const id = computed(() => `f-${props.field.target}-${props.column}`.replace(/[^\w-]/g, '_'))
 const input = ref(null)
@@ -37,14 +38,13 @@ function pick(memberId) {
   set([...props.value.list, memberId], '')
   input.value?.focus()
 }
-const addTyped = () => emit('input', addNames(props.value, props.value.pending))
-// Enter：名單上剛好一位同名就選那一位，否則加入打的名字；中文輸入法選字時的 Enter 不算
+// Enter：符合的剛好一位（或剛好一位同名）就選他；中文輸入法選字時的 Enter 不算
 function onEnter(event) {
   if (event.isComposing || event.keyCode === 229 || !text.value) return
   event.preventDefault()
   const same = members.value.filter((m) => !props.value.list.includes(m.id) && (m.name_zh === text.value || m.name_en === text.value))
-  if (same.length === 1) pick(same[0].id)
-  else addTyped()
+  const only = same.length === 1 ? same[0].id : matches.value.length === 1 ? matches.value[0].token : ''
+  if (only) pick(only)
 }
 function move(index, step) {
   const list = [...props.value.list]
@@ -61,13 +61,13 @@ async function remove(index) {
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
     <label class="field-label" :for="id">{{ field.label }}</label>
-    <p class="hint">從名單選的人，英文頁會自動顯示英文姓名；直接打的名字，中英文頁都一樣</p>
+    <p class="hint">打姓名搜尋，從名單選；英文頁會自動顯示英文姓名</p>
 
     <ol v-if="rows.length" class="names">
       <li v-for="(row, index) in rows" :key="row.token" :class="row.state">
         <span class="who">
           {{ row.name }}<span v-if="row.extra" class="extra">（{{ row.extra }}）</span>
-          <span v-if="row.state === 'text'" class="tag">直接輸入</span>
+          <span v-if="row.state === 'text'" class="tag">直接輸入（舊資料）</span>
           <span v-if="STATE_NOTE[row.state]" class="state">{{ STATE_NOTE[row.state] }}</span>
         </span>
         <span class="acts">
@@ -79,7 +79,7 @@ async function remove(index) {
     </ol>
 
     <input
-      :id="id" ref="input" type="text" :value="value.pending" placeholder="打姓名，例如 王小明；好幾位用頓號分開"
+      :id="id" ref="input" type="text" :value="value.pending" placeholder="搜尋姓名，例如 王小明"
       :disabled="disabled" :aria-invalid="error ? 'true' : undefined"
       @input="set(value.list, $event.target.value)" @keydown.enter="onEnter"
     />
@@ -89,8 +89,11 @@ async function remove(index) {
           {{ m.name }}<span v-if="m.extra" class="extra">（{{ m.extra }}）</span><span v-if="m.state === 'hidden'" class="state">未公開</span>
         </button>
       </li>
-      <li><button type="button" class="link" :disabled="disabled" @click="addTyped">直接加入「{{ text }}」</button></li>
     </ul>
+    <p v-if="text && !matches.length" class="missing">
+      名單上沒有「{{ text }}」，請先新增這位成員
+      <button type="button" class="btn small" :disabled="disabled" @click="emit('add-member', text)">＋ 新增成員</button>
+    </p>
     <p v-if="error" class="field-err">{{ error }}</p>
     <p v-if="note" class="hint">{{ note }}</p>
   </div>
@@ -108,4 +111,5 @@ async function remove(index) {
 .options { margin-top: 4px; }
 .options .link { padding: 6px 0; text-align: left; }
 .options .state { display: inline; margin-left: 6px; }
+.missing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 14px; color: var(--warnt); }
 </style>

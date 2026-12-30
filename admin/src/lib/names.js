@@ -20,16 +20,18 @@ export function describeNames(list, members = []) {
   })
 }
 
-// 把打的字加進清單：可以一次打好幾個（頓號、逗號分隔），已經有的不重複
-// 長得像成員 id 的不加入、留在輸入框：介面不出現 id，成員要從名單選
-export function addNames(value, text) {
-  const list = [...value.list]
-  const rejected = []
-  for (const name of splitNames(text)) {
-    if (isMemberId(name)) rejected.push(name)
-    else if (!list.includes(name)) list.push(name)
-  }
-  return { list, pending: rejected.join('、') }
+// 成員只能從名單選（維護者決定）：舊資料裡直接打的名字，名單上剛好一位同名（中文姓名）就換成他；
+// 同名不只一位、找不到的照原樣保留（顯示「直接輸入」，可以移除）。回傳 { list, linked: 換了幾位 }
+export function linkNames(list, members = []) {
+  let linked = 0
+  const result = list.map((token) => {
+    if (isMemberId(token)) return token
+    const same = members.filter((m) => m.name_zh === token)
+    if (same.length !== 1) return token
+    linked++
+    return same[0].id
+  })
+  return { list: result, linked }
 }
 
 // 從專題新增獲獎消息時先填好的值（useRecordForm 的 open 的 preset，不算使用者改過）：

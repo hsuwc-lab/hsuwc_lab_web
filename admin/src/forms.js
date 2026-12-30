@@ -105,7 +105,7 @@ export const FORMS = [
     note: '首頁的研究專長和研究成果頁的研究領域是同一份',
     fields: [
       { key: 'title', label: '名稱', input: 'text', languages: 2, required: true },
-      { key: 'desc', label: '一句介紹', input: 'long', languages: 2 },
+      { key: 'desc', label: '介紹', input: 'long', languages: 2 },
       { key: 'icon', label: '圖示', input: 'icon', languages: 1, required: true },
     ],
   },

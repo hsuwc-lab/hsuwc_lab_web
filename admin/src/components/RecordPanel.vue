@@ -30,7 +30,7 @@ const props = defineProps({
   lang: { type: String, required: true },
   focus: { type: Object, default: null },   // { at: 'rec.欄位', n }
 })
-const emit = defineEmits(['lang', 'close', 'open', 'path', 'add-award'])
+const emit = defineEmits(['lang', 'close', 'open', 'path', 'add-award', 'add-member'])
 
 const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
@@ -67,7 +67,7 @@ const bilingual = computed(() => fields.value.some((field) => field.languages ==
 const columnOf = (field) => (field.languages === 2 ? `${field.key}_${props.lang}` : field.key)
 function noteOf(field) {
   const values = state.value.values
-  const warning = field.warn?.(values, store.records, state.value.id)
+  const warning = state.value.notes?.[field.key] || field.warn?.(values, store.records, state.value.id)
   if (warning) return warning
   if (field.languages !== 2 || props.lang !== 'en') return ''
   return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
@@ -156,6 +156,7 @@ watch(() => props.focus, async (focus) => {
           @input="form.input(columnOf(field), $event)"
           @open="emit('open', $event)"
           @add-award="emit('add-award')"
+          @add-member="emit('add-member', $event)"
         />
         <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
         <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">看詳情頁</button>

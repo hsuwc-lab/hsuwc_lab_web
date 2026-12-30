@@ -12,6 +12,7 @@ import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
 import { missingEnglish, recordCells } from './lib/english.js'
 import { overLimit } from './lib/honors.js'
+import { linkNames } from './lib/names.js'
 import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
@@ -55,6 +56,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     cascade: null,
     // 灰字範例 { 格子: 文字 }：從專題新增獲獎消息時的標題、摘要；按 Tab 才帶入（TextField），不是表單的值
     examples: {},
+    // 欄位下方的說明 { 欄位: 文字 }（例如舊專題的成員已換成名單上的成員）
+    notes: {},
   })
   let saving = null  // 進行中的存檔（Promise）：重複按「儲存」拿到同一個結果，只寫一次
   let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
@@ -98,6 +101,16 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.honorAsk = false
     state.cascade = null
     state.examples = draft ? {} : examples
+    state.notes = {}
+    // 專題成員只能從名單選：舊資料直接打的名字，名單上剛好一位同名就換成他（算有變更，存檔後生效）
+    const names = fieldsOf(tab).find((field) => field.input === 'names')
+    if (names && !draft) {
+      const { list, linked } = linkNames(state.values[names.key].list, io.store.records.members)
+      if (linked) {
+        state.values = { ...state.values, [names.key]: { ...state.values[names.key], list } }
+        state.notes = { [names.key]: `已把名單上找得到的 ${linked} 位換成成員，存檔後生效` }
+      }
+    }
     clearMessages()
     return true
   }

@@ -1,7 +1,7 @@
 // 專題成員欄（lib/names.js）：清單每一項的狀態、一次加入好幾個名字：npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { describeNames, addNames } from '../../admin/src/lib/names.js'
+import { describeNames, linkNames } from '../../admin/src/lib/names.js'
 
 const members = [
   { id: 'm-2025-chen-pohan-ms', name_zh: '陳品豪', name_en: 'Po-Han Chen', degree: 'ms', entry_year: 2025, show: true },
@@ -23,12 +23,6 @@ test('describeNames：同名的成員註明身分與入學年', () => {
   assert.equal(a.extra, '碩士生・2020 入學')
   assert.equal(b.extra, '博士生・2023 入學')
   assert.equal(describeNames(['m-2025-chen-pohan-ms'], members)[0].extra, '')
-})
-
-test('addNames：一次加入好幾個、去掉空白、已經有的不重複；像成員 id 的不加入、留在輸入框', () => {
-  assert.deepEqual(addNames({ list: ['王小明'], pending: '' }, ' 王小明、李小華 ，陳大文'), { list: ['王小明', '李小華', '陳大文'], pending: '' })
-  assert.deepEqual(addNames({ list: [], pending: '' }, '李小華、m-2025-chen-pohan-ms'), { list: ['李小華'], pending: 'm-2025-chen-pohan-ms' })
-  assert.deepEqual(addNames({ list: [], pending: '' }, '   '), { list: [], pending: '' })
 })
 
 test('輸入框還沒加入的字：存進草稿、算有變更，重新打開還在', async () => {
@@ -70,4 +64,24 @@ test('awardPreset：專題有英文題目時也有英文範例；英文姓名空
   const team = awardPreset({ ...project, members: '' }, members).examples
   assert.equal(team.title_en, '')
   assert.equal(team.summary_en, 'Congratulations to our undergraduate team on winning "" with "Anthropomorphic Voice Assistants".')
+})
+
+test('linkNames：直接打的名字，名單上剛好一位同名就換成他；同名不只一位、找不到的保留', () => {
+  assert.deepEqual(linkNames(['陳品豪', '王小明', '伊東和毅', 'm-2024-lin-yu-ms'], members), {
+    list: ['m-2025-chen-pohan-ms', '王小明', '伊東和毅', 'm-2024-lin-yu-ms'], linked: 1,
+  })
+  assert.deepEqual(linkNames([], members), { list: [], linked: 0 })
+})
+
+test('打開舊專題：名單上找得到的直接打的名字換成成員（算有變更，存檔後生效）並說明', async () => {
+  const { setup } = await import('./helpers/fakeSheet.js')
+  const { sheet, form } = setup()
+  sheet.seed('members', members)
+  sheet.seed('undergrad_projects', [{ id: 'u-2025-1', year: 2025, title_zh: '題目', members: '陳品豪、伊東和毅', show: true }])
+  form.open('undergrad_projects', 'u-2025-1')
+  assert.deepEqual(form.state.values.members.list, ['m-2025-chen-pohan-ms', '伊東和毅'])
+  assert.equal(form.dirty.value, true)
+  assert.equal(form.state.notes.members, '已把名單上找得到的 1 位換成成員，存檔後生效')
+  assert.equal(await form.save(), true)
+  assert.equal(sheet.records('undergrad_projects')[0].members, 'm-2025-chen-pohan-ms,伊東和毅')
 })

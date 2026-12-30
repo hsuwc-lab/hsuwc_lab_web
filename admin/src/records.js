@@ -234,7 +234,7 @@ export const RECORDS = {
         check: (values) => (/^\d{4}$/.test(String(values.year ?? '').trim()) ? '' : '請填西元四位數，例如 2025'),
       },
       { key: 'title', label: '題目', input: 'text', languages: 2, required: true },
-      { key: 'desc', label: '一句介紹', input: 'long', languages: 2 },
+      { key: 'desc', label: '介紹', input: 'long', languages: 2 },
       { key: 'members', label: '成員', input: 'names', languages: 1 },
       {
         key: 'video_url', label: 'YouTube 影片連結', input: 'text', languages: 1, hint: '例如 https://youtu.be/…；空白時不顯示',

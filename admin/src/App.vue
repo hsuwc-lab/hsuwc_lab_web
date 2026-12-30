@@ -251,6 +251,15 @@ function openAward(projectId) {
   openRecord({ tab: 'news', id: null }, true, awardPreset(project, store.records.members))
   if (rec.state.restored) toast.value = { text: '你有一則還沒存的消息，先處理完再新增這個專題的獲獎消息' }
 }
+// 專題成員名單上找不到：搜尋框的字先清掉（不然專題存不了），專題有沒存的變更照樣先問，
+// 再打開新增成員，身分預選專題生、中文姓名帶入剛才打的字；已經有沒存的新成員時打開那份、不蓋掉
+function addMemberFromProject(name) {
+  rec.input('members', { ...rec.state.values.members, pending: '' })
+  guard(() => {
+    openRecord({ tab: 'members', id: null }, false, { name_zh: name, degree: 'undergrad' })
+    if (rec.state.restored) toast.value = { text: '你有一位還沒存的新成員，先處理完再新增' }
+  })
+}
 function addProjectAward() {
   const projectId = rec.state.id
   guard(() => openAward(projectId))
@@ -835,7 +844,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           @save="save"
           @close="closeForm"
         />
-        <RecordPanel v-else-if="rec.state.tab && !batchTab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @add-award="addProjectAward" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
+        <RecordPanel v-else-if="rec.state.tab && !batchTab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @add-award="addProjectAward" @add-member="addMemberFromProject" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
         <RecordList v-else-if="listing && !batchTab" :tab="listing" :unsaved="unsaved" @open="openEdit" @close="listing = ''" />
       </div>
 

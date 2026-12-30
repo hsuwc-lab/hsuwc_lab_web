@@ -27,7 +27,7 @@ test('成員輸入框還有字沒加入：算有變更、擋下存檔，但不�
   const form = recordToForm(TAB, old)
   const typing = { ...form, members: { ...form.members, pending: '王小明' } }
   assert.deepEqual(changedFields(TAB, typing, old), ['members'])
-  assert.equal(checkRecord(TAB, typing).members, '還有名字沒加入，請按「加入」或清掉')
+  assert.equal(checkRecord(TAB, typing).members, '輸入框還有字，請從名單選一位，或把字清掉')
   assert.equal(formToRecord(TAB, typing).members, formToRecord(TAB, form).members)
 })
 

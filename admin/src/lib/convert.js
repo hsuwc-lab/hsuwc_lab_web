@@ -109,7 +109,7 @@ export function checkRecord(tab, values, context = {}) {
     const empty = field.input === 'check' ? !value : Array.isArray(value) ? !value.length : blank(value)
     if (required && empty) errors[at] = '必填'
     else if (field.input === 'url' && !blank(value) && !/^https?:\/\//i.test(String(value).trim())) errors[at] = '請貼上完整網址，開頭是 https://'
-    else if (field.input === 'names' && !blank(value?.pending)) errors[at] = '還有名字沒加入，請按「加入」或清掉'
+    else if (field.input === 'names' && !blank(value?.pending)) errors[at] = '輸入框還有字，請從名單選一位，或把字清掉'
     else if (field.input === 'urls' && (value ?? []).some((url) => !blank(url) && !isHttpUrl(url))) errors[at] = '請貼上完整網址，開頭是 https://'
     else if (field.input === 'year' && !blank(value) && !/^\d{1,3}$/.test(String(value).trim())) {
       errors[at] = /^\d{4}$/.test(String(value).trim()) ? '請填民國年，例如 114' : '請填數字，例如 114'
