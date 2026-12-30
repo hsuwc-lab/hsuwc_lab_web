@@ -169,7 +169,7 @@ test('消息：獲獎時標題與摘要有寫法提示；欄位順序是獲獎�
   assert.match(hint('summary', { category: 'Event' }), /活動時間、地點/)
 })
 
-test('刪除專題被獲獎消息擋下：列出那幾則讓使用者勾；勾的一併刪除，沒勾的保留但不再連到這個專題', async () => {
+test('刪除專題被獲獎消息擋下：列出那幾則讓使用者勾；全部勾才能和專題一起刪除，沒勾完就刪不掉', async () => {
   const { sheet, form } = setup()
   sheet.seed(TAB, [old])
   sheet.seed('news', [
@@ -179,10 +179,14 @@ test('刪除專題被獲獎消息擋下：列出那幾則讓使用者勾；勾�
   form.open(TAB, 'u-2025-1')
   assert.equal(await form.remove(), false)
   assert.deepEqual(form.state.cascade.map((n) => n.id), ['n-20250101-1', 'n-20250201-1'])
-  assert.equal(sheet.records(TAB).length, 1)
 
-  assert.equal(await form.removeWith(['n-20250101-1']), true)
+  // 沒勾完：照樣擋下，什麼都不刪
+  assert.equal(await form.removeWith(['n-20250101-1']), false)
+  assert.equal(sheet.records(TAB).length, 1)
+  assert.equal(sheet.records('news').length, 2)
+
+  assert.equal(await form.removeWith(['n-20250101-1', 'n-20250201-1']), true)
   assert.equal(sheet.records(TAB).length, 0)
-  assert.deepEqual(sheet.records('news').map((n) => [n.id, n.related_id]), [['n-20250201-1', '']])
+  assert.equal(sheet.records('news').length, 0)
   assert.equal(form.state.cascade, null)
 })

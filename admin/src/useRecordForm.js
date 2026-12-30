@@ -383,16 +383,12 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return false
   }
 
-  // 刪除專題時一併處理連著的獲獎消息：勾的（ids）刪掉，沒勾的保留、但不再連到這個專題（得獎的專題清空），
+  // 刪除專題時一併刪除連著的獲獎消息（ids 是勾選的）：全部勾了才刪（維護者決定，沒勾完就不能刪專題），
   // 和專題的刪除在同一次寫入，要嘛全部做、要嘛都不做
-  function removeWith(ids) {
-    const extra = (state.cascade ?? []).map((ref) => {
-      const row = current('news', ref.id)
-      return ids.includes(ref.id)
-        ? { type: 'delete', tab: 'news', id: ref.id, opened: { ...row }, label: ref.title }
-        : { type: 'update', tab: 'news', id: ref.id, opened: { ...row }, values: { related_id: '' }, label: ref.title }
-    })
-    return remove(extra)
+  async function removeWith(ids) {
+    const refs = state.cascade ?? []
+    if (!refs.length || refs.some((ref) => !ids.includes(ref.id))) return false
+    return remove(refs.map((ref) => ({ type: 'delete', tab: 'news', id: ref.id, opened: { ...current('news', ref.id) }, label: ref.title })))
   }
 
   // 中間畫面：新增的一打開就出現；修改的有變更才換

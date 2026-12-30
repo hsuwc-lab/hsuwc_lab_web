@@ -1,6 +1,6 @@
 <script setup>
-// 刪除專題時還連著獲獎消息：列出那幾則，預設全部勾選。勾的和專題一起刪除；
-// 沒勾的保留、但不再連到這個專題（useRecordForm 的 removeWith，同一次寫入）
+// 刪除專題時還連著獲獎消息：列出那幾則，預設全部勾選，全部勾著才能和專題一起刪除
+// （沒勾完就不能刪專題，維護者決定；useRecordForm 的 removeWith，同一次寫入）
 import { computed, onMounted, ref } from 'vue'
 import { store } from '../store.js'
 
@@ -21,7 +21,7 @@ onMounted(() => dialog.value?.showModal())
 <template>
   <dialog ref="dialog" class="cascade" aria-labelledby="cascade-title" @cancel.prevent="emit('cancel')">
     <h2 id="cascade-title">這個專題還連著 {{ items.length }} 則獲獎消息</h2>
-    <p class="sub">要一起刪除嗎？勾選的會和專題一起刪除；沒勾的會保留，但不再連到這個專題。</p>
+    <p class="sub">是否一併刪除？<br />若未勾選則無法移除此專題內容。</p>
     <ul class="rows">
       <li v-for="row in rows" :key="row.id">
         <label>
@@ -33,8 +33,8 @@ onMounted(() => dialog.value?.showModal())
     </ul>
     <div class="actions">
       <button type="button" class="btn" :disabled="busy" @click="emit('cancel')">取消</button>
-      <button type="button" class="btn danger" :disabled="busy" @click="emit('confirm', chosen)">
-        {{ busy ? '處理中…' : chosen.length ? `刪除專題與 ${chosen.length} 則消息` : '刪除專題，保留消息' }}
+      <button type="button" class="btn danger" :disabled="busy || chosen.length < items.length" @click="emit('confirm', chosen)">
+        {{ busy ? '處理中…' : `刪除專題與 ${items.length} 則消息` }}
       </button>
     </div>
   </dialog>
