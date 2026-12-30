@@ -66,3 +66,10 @@ export function isEmptyEntry(tab, entry, records, now = new Date()) {
   if (entry.photo) return false
   return changedFields(tab, entry.values, formToRecord(tab, defaults(tab, records, now))).length === 0
 }
+
+// 卡片上一格是不是空白（「更多欄位」有內容才自動展開）：複選是陣列、勾選是布林、專題成員是 { list, pending }
+export function blankValue(value) {
+  if (Array.isArray(value)) return !value.length
+  if (value && typeof value === 'object') return !(value.list ?? []).length && !String(value.pending ?? '').trim()
+  return value === false || !String(value ?? '').trim()
+}

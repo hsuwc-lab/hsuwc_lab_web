@@ -89,7 +89,10 @@ async function remove(index) {
         </button>
       </li>
     </ul>
-    <p v-if="text && !matches.length" class="missing">
+    <p v-if="text && !matches.length && field.inBatch" class="missing">
+      名單上沒有「{{ text }}」。請先到研究團隊新增這位成員，這批內容會保留；這一格的字要清掉才能存檔
+    </p>
+    <p v-else-if="text && !matches.length" class="missing">
       名單上沒有「{{ text }}」，請先新增這位成員
       <button type="button" class="btn small" :disabled="disabled" @click="emit('add-member', text)">＋ 新增成員</button>
     </p>

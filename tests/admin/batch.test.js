@@ -70,3 +70,14 @@ test('空白的卡片：沒填過任何東西（預設值不算填過）；選�
   const member = blankEntry('members', records, now)
   assert.equal(isEmptyEntry('members', { ...member, photo: { url: 'blob:x' } }, records, now), false)
 })
+
+test('blankValue：專題成員 { list, pending } 都空才算空白（「更多欄位」才不會自動展開）', async () => {
+  const { blankValue } = await import('../../admin/src/lib/batch.js')
+  assert.equal(blankValue({ list: [], pending: '' }), true)
+  assert.equal(blankValue({ list: [], pending: '王' }), false)
+  assert.equal(blankValue({ list: ['m-2025-a-ms'], pending: '' }), false)
+  assert.equal(blankValue([]), true)
+  assert.equal(blankValue(false), true)
+  assert.equal(blankValue('  '), true)
+  assert.equal(blankValue('字'), false)
+})

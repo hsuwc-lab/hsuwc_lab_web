@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { RECORDS, fieldsOf } from '../records.js'
 import { store } from '../store.js'
 import { duplicateOf } from '../lib/doi.js'
+import { blankValue as blank } from '../lib/batch.js'
 import TextField from './fields/TextField.vue'
 import ChoiceField from './fields/ChoiceField.vue'
 import SelectField from './fields/SelectField.vue'
@@ -44,7 +45,6 @@ const MORE = ['long', 'photo', 'collab', 'people', 'names', 'awards']
 const WIDE = ['title', 'title_zh', 'title_en', 'authors', 'venue', 'name_zh', 'name_en', 'thesis_title_zh', 'thesis_title_en']
 const record = computed(() => RECORDS[props.tab])
 const values = computed(() => props.entry.values)
-const blank = (v) => (Array.isArray(v) ? !v.length : v === false || !String(v ?? '').trim())
 
 // 每一格：雙語的拆成中文、English 兩格並排
 const cells = computed(() => fieldsOf(props.tab)
@@ -62,6 +62,7 @@ const cells = computed(() => fieldsOf(props.tab)
       options: field.options?.(store.records, values.value),
       suggestions: field.suggest?.(store.records, column),
       memberId: null,
+      inBatch: true,   // 新增多筆：專題成員欄不提供「＋ 新增成員」（會離開這一頁），改成提示
       more: MORE.includes(field.input),
     }))
   }))
