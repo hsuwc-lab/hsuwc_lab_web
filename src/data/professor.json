@@ -122,7 +122,7 @@
   {
     "section": "開設課程",
     "key": "",
-    "order": 1,
+    "order": 2,
     "period": "",
     "text_zh": "當代資訊管理課題",
     "text_en": "Contemporary Issues in Information Management"
@@ -158,5 +158,29 @@
     "period": "",
     "text_zh": "Email：hsuwc@mgt.ncu.edu.tw",
     "text_en": ""
+  },
+  {
+    "section": "開設課程",
+    "key": "",
+    "order": 3,
+    "period": "",
+    "text_zh": "顧客關係管理",
+    "text_en": "Customer Relationship Management"
+  },
+  {
+    "section": "開設課程",
+    "key": "",
+    "order": 4,
+    "period": "",
+    "text_zh": "電子商務資訊管理",
+    "text_en": "Information Management in E-Commerce"
+  },
+  {
+    "section": "開設課程",
+    "key": "",
+    "order": 5,
+    "period": "",
+    "text_zh": "企業資源規劃",
+    "text_en": "Enterprise Resource Planning"
   }
 ]
