@@ -64,7 +64,7 @@ export const RECORDS = {
       },
       {
         key: 'title', label: '標題', input: 'text', languages: 2, required: true,
-        hint: (values) => (isAward(values) ? '範例：王小明、李小華獲全國大專校院智慧創新競賽佳作。不用寫年份和碩士生、專題生這類身分，網站會自動加上' : ''),
+        hint: (values) => (isAward(values) ? '範例：王小明、李小華獲全國大專校院智慧創新競賽佳作。\n注意：不用寫年份和碩士生、專題生這類身分，網站會自動加上' : ''),
         example: (values, column) => (isAward(values) && column === 'title_zh' ? '王小明、李小華獲全國大專校院智慧創新競賽佳作' : ''),
       },
       {

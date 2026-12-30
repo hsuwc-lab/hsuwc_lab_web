@@ -63,6 +63,6 @@ button { cursor: pointer; }
 .field input[disabled], .field textarea[disabled] { background: var(--soft); color: var(--mute); }
 .field.has-error input, .field.has-error textarea { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .field-err { margin-top: 4px; font-size: 14px; color: var(--bad); }
-.field .hint { margin-top: 4px; font-size: 14px; color: var(--mute); }
+.field .hint { margin-top: 4px; font-size: 14px; color: var(--mute); white-space: pre-line; }   /* 提示可以換行（\n） */
 .rich-tools { display: flex; gap: 8px; margin-bottom: 6px; }
 .btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }

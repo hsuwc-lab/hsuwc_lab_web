@@ -70,7 +70,7 @@ function onTab(event) {
     </datalist>
     <div :id="hintId">
       <p v-if="error" class="field-err">{{ error }}</p>
-      <p v-if="offerExample" class="hint tab-hint">按 Tab 帶入灰字範例，再自己修改</p>
+      <p v-if="offerExample" class="hint tab-hint">按 Tab 帶入灰字範例，請再自行修改至完整內容。</p>
       <p v-if="field.hint" class="hint">{{ field.hint }}</p>
       <p v-if="note" class="hint">{{ note }}</p>
     </div>

@@ -174,7 +174,7 @@ test('消息：獲獎時標題與摘要有寫法提示；欄位順序是獲獎�
   const keys = fields.map((f) => f.key)
   assert.deepEqual(keys.slice(0, 7), ['category', 'date', 'award_to', 'title', 'related_project', 'related_thesis', 'summary'])
   const hint = (key, values) => { const f = fields.find((x) => x.key === key); return typeof f.hint === 'function' ? f.hint(values, {}) : f.hint ?? '' }
-  assert.match(hint('title', { category: 'Award' }), /^範例：王小明、李小華獲全國大專校院智慧創新競賽佳作。不用寫年份/)
+  assert.match(hint('title', { category: 'Award' }), /^範例：王小明、李小華獲全國大專校院智慧創新競賽佳作。\n注意：不用寫年份/)
   assert.equal(hint('title', { category: 'News' }), '')
   const example = (key, values, column) => fields.find((x) => x.key === key).example(values, column)
   assert.equal(example('title', { category: 'Award' }, 'title_zh'), '王小明、李小華獲全國大專校院智慧創新競賽佳作')
