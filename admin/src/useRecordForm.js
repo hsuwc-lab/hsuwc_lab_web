@@ -11,6 +11,7 @@ import { saveNew, sentList, reportUnsure } from './saveNew.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
 import { missingEnglish, recordCells } from './lib/english.js'
+import { overLimit } from './lib/honors.js'
 import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
@@ -47,6 +48,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     locked: [], doi: { loading: false, message: '' },
     // 儲存中（含上傳照片）：整個表單鎖住。存好時表單會換成試算表的內容，途中改的會默默不見，所以會改內容的函式一律略過
     saving: false,
+    // 獲獎消息勾「放到首頁」時別則已經勾滿 5 則：彈出清單（HonorDialog.vue）讓使用者原地取消別則
+    honorAsk: false,
   })
   let saving = null  // 進行中的存檔（Promise）：重複按「儲存」拿到同一個結果，只寫一次
   let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
@@ -86,6 +89,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     stopQuery()
     state.restored = Boolean(draft)
     state.conflict = null
+    state.honorAsk = false
     clearMessages()
     return true
   }
@@ -108,6 +112,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     if (at === 'doi') stopQuery()
     const tidy = fieldsOf(state.tab).find((field) => field.key === at)?.tidy
     state.values = clearHidden(state.tab, { ...state.values, [at]: tidy ? tidy(value) : value })
+    if (state.tab === 'news' && at === 'honor' && value === true && overLimit(io.store.records.news ?? [], state.id)) state.honorAsk = true
     state.errors = []
     state.message = ''
     if (Object.keys(state.fieldErrors).length) {
@@ -166,6 +171,27 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   const own = computed(() => ownPublications(state.id, state.sent))
   // DOI 和現有的其他著作相同（不分大小寫）：{ id, title }
   const doiDuplicate = computed(() => (state.tab === 'publications' ? duplicateOf(state.values.doi, io.store.records.publications, own.value) : null))
+
+  // 精選獎項清單按「完成」：unchecked 是取消勾選的別則（馬上寫進試算表，只改 honor，獲獎次數不變）；
+  // mine 是這一則還要不要勾（只改表單，按「儲存」才寫）。寫入失敗時清單留著，讓使用者再按一次
+  async function answerHonors({ unchecked, mine }) {
+    if (state.saving) return false
+    if (!mine) input('honor', false)
+    if (unchecked.length) {
+      const ops = unchecked.map((id) => {
+        const row = current('news', id)
+        return { type: 'update', tab: 'news', id, opened: { ...row }, values: { honor: false }, label: RECORDS.news.titleOf(row) }
+      })
+      const result = await io.saveOps({ ops })
+      if (result.status !== 'saved') {
+        state.message = result.status === 'conflict' ? '這幾則消息剛被別人改過，請重新打開清單再試' : result.message
+        return false
+      }
+      notify.toast({ text: `已從首頁拿掉 ${unchecked.length} 則獲獎，明天凌晨 3 點更新後生效` })
+    }
+    state.honorAsk = false
+    return true
+  }
 
   // 選好新照片（或按「換一張」清掉）
   function setPhoto(photo) {
@@ -351,5 +377,5 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return [{ tab: state.tab, id: state.id ?? 'new', values: formToRecord(state.tab, state.values), isNew: isNew.value }]
   })
 
-  return { state, isNew, key, dirty, open, close, input, setPhoto, importDoi, unlock, doiDuplicate, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
+  return { state, isNew, key, dirty, open, close, input, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
 }
