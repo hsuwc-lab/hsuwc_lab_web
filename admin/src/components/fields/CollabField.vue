@@ -94,7 +94,7 @@ function openNew() {
 
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <p :id="`l-${column}`" class="field-label">{{ field.label }}</p>
+    <p :id="`l-${field.target}-${column}`" class="field-label">{{ field.label }}</p>
     <ul v-if="value.length" class="chosen">
       <li v-for="(item, index) in value" :key="typeof item === 'string' ? item : `new-${index}`">
         <span>{{ nameOf(item) }}</span>
@@ -102,7 +102,7 @@ function openNew() {
       </li>
     </ul>
 
-    <div class="groups" role="group" :aria-labelledby="`l-${column}`">
+    <div class="groups" role="group" :aria-labelledby="`l-${field.target}-${column}`">
       <button
         v-for="g in groups"
         :key="g.group"
@@ -120,10 +120,10 @@ function openNew() {
       <button v-for="f in choices" :key="f.id" type="button" class="btn small" :disabled="disabled" @click="add(f.id)">＋ {{ f.name }}</button>
       <button v-if="!adding" type="button" class="btn small add-new" :disabled="disabled" @click="openNew">＋ 新增領域名稱</button>
       <div v-else class="new">
-        <label :for="`n-zh-${column}`">中文名稱<span class="req">必填</span></label>
-        <input :id="`n-zh-${column}`" ref="zhInput" v-model="nameZh" type="text" lang="zh-Hant" @keydown.enter.prevent="addNew" />
-        <label :for="`n-en-${column}`">英文名稱</label>
-        <input :id="`n-en-${column}`" v-model="nameEn" type="text" lang="en" @keydown.enter.prevent="addNew" />
+        <label :for="`n-zh-${field.target}-${column}`">中文名稱<span class="req">必填</span></label>
+        <input :id="`n-zh-${field.target}-${column}`" ref="zhInput" v-model="nameZh" type="text" lang="zh-Hant" @keydown.enter.prevent="addNew" />
+        <label :for="`n-en-${field.target}-${column}`">英文名稱</label>
+        <input :id="`n-en-${field.target}-${column}`" v-model="nameEn" type="text" lang="en" @keydown.enter.prevent="addNew" />
         <p v-if="addError" class="field-err">{{ addError }}</p>
         <div v-if="similar.length" class="similar">
           <p class="hint">已經有相近的領域，是同一個的話請直接點選：</p>

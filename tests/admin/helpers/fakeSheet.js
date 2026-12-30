@@ -9,6 +9,7 @@ import { newErrors } from '../../../admin/src/lib/save.js'
 
 globalThis.location = { hostname: 'localhost' }   // store.js 載入時要用（測試不會真的連 Google）
 const { useRecordForm } = await import('../../../admin/src/useRecordForm.js')
+const { useBatch } = await import('../../../admin/src/useBatch.js')
 
 const header = (tab) => Object.keys(TABS[tab].fields)
 
@@ -69,4 +70,14 @@ export function setup(deps = {}) {
   const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {} }
   const form = useRecordForm({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
   return { sheet, drafts, form, toasts, unsaved: () => unsaved }
+}
+
+// 新增多筆（useBatch.js）
+export function setupBatch(deps = {}) {
+  const sheet = fakeSheet()
+  const drafts = createDrafts(memoryStorage(), 'test')
+  const toasts = []
+  const notify = { toast: (t) => toasts.push(t.text), unsaved() {} }
+  const batch = useBatch({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
+  return { sheet, drafts, batch, toasts }
 }

@@ -194,9 +194,9 @@ export function itemColumns(field) {
   return field.languages === 1 ? [field.key] : [`${field.key}_zh`, `${field.key}_en`]
 }
 
-// 草稿的 key 是表單 id，或一筆資料的「分頁:id」；之前的版本留下、現在不認得的不算「未儲存」
+// 草稿的 key 是表單 id、一筆資料的「分頁:id」，或新增多筆的「batch:分頁」；之前的版本留下、現在不認得的不算「未儲存」
 export function knownDrafts(keys) {
-  return keys.filter((key) => formOf(key) || splitRecordKey(key))
+  return keys.filter((key) => formOf(key) || splitRecordKey(key) || (key.startsWith('batch:') && splitRecordKey(`${key.slice('batch:'.length)}:new`)))
 }
 
 // 一格要寫試算表的哪幾欄：settings 是 value_*、教授基本資料是 text_*；只有一種語言的只寫中文那一欄

@@ -98,3 +98,35 @@ export function mergeImported({ values, imported, replaceable = [] }) {
   }
   return { values: result, locked, kept }
 }
+
+// ===== 單筆表單與新增多筆共用：提示文字、重複的著作、帶入表單 =====
+export const DOI_MESSAGES = {
+  empty: '請先貼上 DOI，例如 10.4018/JGIM.318661',
+  notFound: '這個 DOI 查不到，請直接填寫',
+  network: '連不上 Crossref，可以稍後再按「帶入」，或直接填寫',
+}
+
+// 和現有的其他著作 DOI 相同（不分大小寫）：{ id, title }；exceptId 是正在編輯的那一篇
+export function duplicateOf(doi, publications, exceptId = null) {
+  const key = String(doi ?? '').trim().toLowerCase()
+  const same = key && (publications ?? []).find((p) => p.id !== exceptId && String(p.doi ?? '').trim().toLowerCase() === key)
+  return same ? { id: same.id, title: same.title } : null
+}
+
+// 把 Crossref 的結果帶進表單：
+//   新增：空白的、之前帶入的（locked）、預設值（defaults）、extra（複製來還沒改的）換成帶入的；使用者自己打的保留並提示
+//   editing（編輯已存檔的著作）：帶入的資料覆蓋原本的內容，提示取代了哪些
+// labelOf(欄位) → 畫面上的名稱；回傳 { values（表單的全部值）, locked, message }
+export function applyDoi({ values, locked = [], imported, defaults = {}, extra = [], editing = false, labelOf }) {
+  const keys = Object.keys(imported)
+  const replaceable = editing ? keys : [...locked, ...extra, ...keys.filter((k) => values[k] === defaults[k])]
+  const before = Object.fromEntries(keys.map((k) => [k, values[k]]))
+  const merged = mergeImported({ values: before, imported, replaceable })
+  const names = (list) => list.map(labelOf).join('、')
+  // 原本有內容、被換掉的（類型這種按鈕也算）
+  const replaced = merged.locked.filter((k) => String(before[k] ?? '').trim() && String(before[k]).trim() !== String(merged.values[k]).trim())
+  const message = editing
+    ? (replaced.length ? `已用 DOI 的資料取代：${names(replaced)}；不要的話按「放棄」` : '')
+    : (merged.kept.length ? `已保留你填的：${names(merged.kept)}` : '')
+  return { values: { ...values, ...merged.values }, locked: merged.locked, message }
+}

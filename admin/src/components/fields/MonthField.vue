@@ -29,8 +29,8 @@ function set(y, m) {
 
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <p :id="`l-${column}`" class="field-label">{{ field.label }}<span v-if="field.required" class="req">必填</span></p>
-    <div class="month" role="group" :aria-labelledby="`l-${column}`">
+    <p :id="`l-${field.target}-${column}`" class="field-label">{{ field.label }}<span v-if="field.required" class="req">必填</span></p>
+    <div class="month" role="group" :aria-labelledby="`l-${field.target}-${column}`">
       <select :value="year" :disabled="disabled" aria-label="年" @change="set($event.target.value, month)">
         <option value="" disabled>年</option>
         <option v-for="y in years" :key="y" :value="y">{{ y }} 年</option>

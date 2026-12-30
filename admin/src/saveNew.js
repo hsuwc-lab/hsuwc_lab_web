@@ -215,3 +215,19 @@ export async function saveNew({ tab, entries, io, onProgress = () => {} }) {
     : []
   return result(saved.status, { ...saved, failedKeys })
 }
+
+// 曾經送出、但沒收到結果，之後按了「放棄」：重新讀試算表，其實已經存進去的要告訴使用者
+// （不然以為放棄了，網站隔天卻出現）。entries 是送出紀錄 [{ tab, id, values }]
+export async function reportUnsure({ entries, io, notify }) {
+  if (!entries.length) return
+  let found
+  try {
+    found = await io.findSent(entries)
+  } catch {
+    notify.toast({ text: '上次可能已經存進去，恢復連線後請到「等待上線」確認' })
+    return
+  }
+  if (!found.length) return
+  notify.toast({ text: '這一筆其實已經存進試算表。不要的話，請到「等待上線」還原' })
+  await io.reload()   // 上方「等待上線」的筆數跟著更新
+}

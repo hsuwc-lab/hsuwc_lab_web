@@ -33,6 +33,8 @@ import RecordList from './components/RecordList.vue'
 import CenterAlert from './components/CenterAlert.vue'
 import { RECORDS, splitRecordKey, fieldsOf, columnsOf } from './records.js'
 import { useRecordForm } from './useRecordForm.js'
+import { useBatch } from './useBatch.js'
+import BatchView from './components/BatchView.vue'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
 
@@ -41,13 +43,32 @@ const route = ref(readHash())
 function readHash() {
   const id = location.hash.replace(/^#\/?/, '')
   if (id === 'pending') return 'pending'
+  // 新增多筆：#/batch/news
+  if (id.startsWith('batch/') && RECORDS[id.slice('batch/'.length)]) return `batch:${id.slice('batch/'.length)}`
   return PAGES.some((page) => page.id === id) ? id : 'home'
 }
-const onHash = () => { route.value = readHash() }
+// 從新增多筆的頁面離開（點左邊選單的頁面）：還有沒存的內容先問一次，選「繼續編輯」就留在原頁
+// 程式自己換頁（goPage，已經問過了）不再問
+let allowLeave = false
+const onHash = () => {
+  const next = readHash()
+  if (!allowLeave && batchTab.value && next !== route.value && batch.dirty.value && !leaving.value) {
+    const here = location.hash
+    history.replaceState(null, '', `#/batch/${batchTab.value}`)
+    leaving.value = { then: () => { allowLeave = true; location.hash = here } }
+    return
+  }
+  allowLeave = false
+  route.value = next
+}
 onMounted(() => window.addEventListener('hashchange', onHash))
 onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
-const page = computed(() => (route.value === 'pending' ? '' : route.value))
-const goPage = (id) => { location.hash = id === 'home' ? '#/' : `#/${id}` }
+const batchTab = computed(() => (route.value.startsWith('batch:') ? route.value.slice('batch:'.length) : ''))
+const page = computed(() => (route.value === 'pending' ? '' : batchTab.value ? RECORDS[batchTab.value].page : route.value))
+const goPage = (id) => {
+  allowLeave = true
+  location.hash = id === 'home' ? '#/' : `#/${id}`
+}
 
 // ===== 中間的前台畫面 =====
 const lang = ref('zh')
@@ -126,6 +147,7 @@ const savedPhoto = ref('')
 const uploading = ref(false)
 const editingForm = computed(() => formOf(editing.value))
 const dirty = computed(() => {
+  if (batchTab.value) return batch.dirty.value
   if (rec.state.tab) return rec.dirty.value
   const current = editingForm.value
   if (!current) return false
@@ -145,6 +167,14 @@ const rec = useRecordForm({
   notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
+
+// ===== 新增多筆：流程在 useBatch.js，畫面在 BatchView.vue =====
+const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) } } })
+// 試算表讀好之後才打開（新卡片的預設值要用到教授姓名等資料）
+watch([batchTab, () => store.status], ([tab, status]) => {
+  if (tab && status === 'ready') batch.open(tab)
+}, { immediate: true })
+const closeBatch = () => guard(() => goPage(RECORDS[batchTab.value].page))
 const alert = ref(null)   // 畫面中間淡入淡出的錯誤 { title, text }
 
 // 存檔、刪除的錯誤：表單裡的紅框與說明照舊，另外在畫面中間淡入淡出一次（表單長時，下方的錯誤可能沒看到）
@@ -177,10 +207,19 @@ function formLabel(at) {
 }
 watchErrors(() => rec.state, recordLabel)
 watchErrors(() => form, formLabel)
+// 新增多筆：哪幾張卡片有問題、同步的規則擋下、斷線
+watch(() => Object.keys(batch.state.errors).length, (now, was) => {
+  if (now && !was) showAlert([`原因：${Object.keys(batch.state.errors).map((key) => `第 ${batch.numberOf(key)} 筆`).join('、')}還有必填沒填或格式不對`])
+}, { flush: 'sync' })
+watch(() => batch.state.syncErrors, (now) => { if (now?.length) showAlert(reasons(now)) }, { flush: 'sync' })
+watch(() => batch.state.message, (now) => { if (now) showAlert(reasons([now])) }, { flush: 'sync' })
 // 左邊選單標示目前打開的項目
-const activeKey = computed(() => editing.value || rec.key.value || (listing.value && `list:${listing.value}`))
+const activeKey = computed(() => (batchTab.value ? `batch:${batchTab.value}` : editing.value || rec.key.value || (listing.value && `list:${listing.value}`)))
 // 離開前詢問時的名稱
-const leaveLabel = computed(() => (rec.state.tab ? `這筆${RECORDS[rec.state.tab].label}` : editingForm.value?.label ?? ''))
+const leaveLabel = computed(() => {
+  if (batchTab.value) return `這批新增的${RECORDS[batchTab.value].label}`
+  return rec.state.tab ? `這筆${RECORDS[rec.state.tab].label}` : editingForm.value?.label ?? ''
+})
 
 // stay：從中間畫面點進來的停在原頁（例如專題研究頁的專題獲獎）；從選單、清單打開的換到那一頁
 function openRecord({ tab, id }, stay) {
@@ -217,6 +256,17 @@ async function leaveSave() {
 
 // 打開表單：可以傳表單 id，也可以傳前台點到的 data-edit（打開所屬的表單，游標放進那一格）
 function openEdit(idOrTarget, fromPreview = false) {
+  if (idOrTarget.startsWith('batch:')) {
+    const tab = idOrTarget.slice('batch:'.length)
+    if (tab === batchTab.value) return
+    guard(() => {
+      editing.value = ''
+      rec.close()
+      listing.value = ''
+      goPage(`batch/${tab}`)
+    })
+    return
+  }
   if (idOrTarget.startsWith('list:')) {
     guard(() => {
       editing.value = ''
@@ -362,6 +412,7 @@ function remember() {
 }
 
 function discard() {
+  if (batchTab.value) return batch.discardAll()
   if (rec.state.tab) return rec.discard()
   clearMessages()
   const current = editingForm.value
@@ -405,6 +456,7 @@ function itemsOf(current) {
 
 // 回傳是否存好（LeaveDialog 存好才離開）
 async function save() {
+  if (batchTab.value) return batch.save()
   if (rec.state.tab) return rec.save()
   const current = editingForm.value
   clearMessages()
@@ -689,7 +741,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
       <div v-else class="body">
         <SideMenu :page="page" :editing="activeKey" :unsaved="unsaved" :empty="emptyForms" @open="openEdit" />
-        <PendingView v-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openEdit" @toast="toast = $event" @restored="onRestored" />
+        <BatchView v-if="batchTab" :batch="batch" @close="closeBatch" @open="openEdit" />
+        <PendingView v-else-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openEdit" @toast="toast = $event" @restored="onRestored" />
         <SitePreview
           v-else
           :data="preview"
@@ -701,7 +754,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           @sheet="onSheetOnly"
         />
         <EditPanel
-          v-if="editingForm"
+          v-if="editingForm && !batchTab"
           :form="editingForm"
           :lang="lang"
           :values="form.values"
@@ -725,8 +778,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           @save="save"
           @close="closeForm"
         />
-        <RecordPanel v-else-if="rec.state.tab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
-        <RecordList v-else-if="listing" :tab="listing" :unsaved="unsaved" @open="openEdit" @close="listing = ''" />
+        <RecordPanel v-else-if="rec.state.tab && !batchTab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
+        <RecordList v-else-if="listing && !batchTab" :tab="listing" :unsaved="unsaved" @open="openEdit" @close="listing = ''" />
       </div>
 
       <LeaveDialog

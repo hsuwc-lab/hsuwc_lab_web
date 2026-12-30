@@ -14,6 +14,7 @@
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
 import zh from '../../src/locales/zh.json' with { type: 'json' }
 import { isMemberId } from '../../shared/related.js'
+import { duplicateOf } from './lib/doi.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const today = (now) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
@@ -116,11 +117,7 @@ export const RECORDS = {
         key: 'doi', label: 'DOI', input: 'doi', languages: 1, hint: '例如 10.4018/JGIM.318661；貼上完整網址也可以。選填，華藝登記的中文期刊查不到，請直接填寫',
         tidy: (text) => String(text).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
         // 已經有這篇著作就不能再存一篇（使用者決定，2026-12-29）；編輯那一篇自己不算
-        check: (values, records, id) => {
-          const doi = String(values.doi ?? '').trim().toLowerCase()
-          const same = doi && (records.publications ?? []).some((p) => p.id !== id && String(p.doi ?? '').trim().toLowerCase() === doi)
-          return same ? '已經有這篇著作，請打開那一篇修改' : ''
-        },
+        check: (values, records, id) => (duplicateOf(values.doi, records.publications, id) ? '已經有這篇著作，請打開那一篇修改' : ''),
       },
       { key: 'type', label: '類型', input: 'choice', languages: 1, required: true, options: () => options(zh.publications.types) },
       {

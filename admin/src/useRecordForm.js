@@ -7,10 +7,10 @@ import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf, columnsOf, recordKey } from './records.js'
 import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden } from './lib/convert.js'
 import { saveOps, findSent, loadAll, store } from './store.js'
-import { saveNew, sentList } from './saveNew.js'
+import { saveNew, sentList, reportUnsure } from './saveNew.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
-import { parseDois, mergeImported } from './lib/doi.js'
+import { parseDois, applyDoi, duplicateOf, DOI_MESSAGES } from './lib/doi.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
 
@@ -114,7 +114,6 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     query = null
     state.doi = { loading: false, message: '' }
   }
-  const NOT_FOUND = { notFound: '這個 DOI 查不到，請直接填寫', network: '連不上 Crossref，可以稍後再按「帶入」，或直接填寫' }
   // 查 Crossref，把結果帶進表單並鎖定：
   //   新增：空白的、之前帶入的、預設值（類型、年份）換成帶入的；使用者自己打的保留並提示
   //   編輯已存檔的著作：帶入的資料覆蓋原本的內容（使用者決定，2026-12-29），提示取代了哪些；不要的話按「放棄」
@@ -122,7 +121,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     const doi = parseDois(state.values.doi)[0]
     stopQuery()
     if (!doi) {
-      state.doi = { loading: false, message: '請先貼上 DOI，例如 10.4018/JGIM.318661' }
+      state.doi = { loading: false, message: DOI_MESSAGES.empty }
       return
     }
     // 已經有這篇著作：不查、不帶入（DoiField 會顯示「已經有這篇著作」與「打開」）
@@ -134,23 +133,17 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     if (query?.controller !== controller) return   // 查詢途中改了 DOI、換了表單或又按了一次：這個結果不用
     query = null
     if (result.status !== 'found') {
-      state.doi = { loading: false, message: NOT_FOUND[result.status] }
+      state.doi = { loading: false, message: DOI_MESSAGES[result.status] }
       return
     }
-    const keys = Object.keys(result.values)
-    const defaults = state.id ? {} : recordToForm(state.tab, state.initial)
-    const replaceable = state.id ? keys : [...state.locked, ...keys.filter((k) => state.values[k] === defaults[k])]
-    const before = pick(state.values, keys)
-    const merged = mergeImported({ values: before, imported: result.values, replaceable })
-    state.values = { ...state.values, ...merged.values }
-    state.locked = merged.locked
-    const labelsOf = (list) => list.map((k) => fieldsOf(state.tab).find((f) => f.key === k)?.label ?? k).join('、')
-    // 原本有內容、被換掉的（類型這種按鈕也算）
-    const replaced = merged.locked.filter((k) => String(before[k] ?? '').trim() && String(before[k]).trim() !== String(merged.values[k]).trim())
-    const message = state.id
-      ? replaced.length ? `已用 DOI 的資料取代：${labelsOf(replaced)}；不要的話按「放棄」` : ''
-      : merged.kept.length ? `已保留你填的：${labelsOf(merged.kept)}` : ''
-    state.doi = { loading: false, message }
+    const applied = applyDoi({
+      values: state.values, locked: state.locked, imported: result.values, editing: Boolean(state.id),
+      defaults: state.id ? {} : recordToForm(state.tab, state.initial),
+      labelOf: (k) => fieldsOf(state.tab).find((f) => f.key === k)?.label ?? k,
+    })
+    state.values = applied.values
+    state.locked = applied.locked
+    state.doi = { loading: false, message: applied.message }
     remember()
   }
   // 「資料有錯，我要修改」：帶入的欄位整批解鎖
@@ -159,12 +152,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     remember()
   }
   // DOI 和現有的其他著作相同（不分大小寫）：{ id, title }
-  const doiDuplicate = computed(() => {
-    if (state.tab !== 'publications') return null
-    const doi = String(state.values.doi ?? '').trim().toLowerCase()
-    const same = doi && (io.store.records.publications ?? []).find((p) => p.id !== state.id && String(p.doi ?? '').trim().toLowerCase() === doi)
-    return same ? { id: same.id, title: same.title } : null
-  })
+  const doiDuplicate = computed(() => (state.tab === 'publications' ? duplicateOf(state.values.doi, io.store.records.publications, state.id) : null))
 
   // 選好新照片（或按「換一張」清掉）
   function setPhoto(photo) {
@@ -192,18 +180,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     remember()
     if (unsure.length) await checkUnsure(unsure)
   }
-  async function checkUnsure(entries) {
-    let found
-    try {
-      found = await io.findSent(entries)
-    } catch {
-      notify.toast({ text: '上次可能已經存進去，恢復連線後請到「等待上線」確認' })
-      return
-    }
-    if (!found.length) return
-    notify.toast({ text: '這一筆其實已經存進試算表。不要的話，請到「等待上線」還原' })
-    await io.reload()   // 上方「等待上線」的筆數跟著更新
-  }
+  const checkUnsure = (entries) => reportUnsure({ entries, io, notify })
+
   // 不要找回的草稿：改回試算表現在的內容
   function dropDraft() {
     clearMessages()

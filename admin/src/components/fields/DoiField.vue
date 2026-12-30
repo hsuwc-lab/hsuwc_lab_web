@@ -24,16 +24,16 @@ function onPaste(event) {
 
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <label class="field-label" :for="`f-${column}`">{{ field.label }}</label>
+    <label class="field-label" :for="`f-${field.target}-${column}`">{{ field.label }}</label>
     <div class="doi-row">
       <input
-        :id="`f-${column}`"
+        :id="`f-${field.target}-${column}`"
         type="text"
         inputmode="url"
         lang="en"
         :value="value"
         :disabled="disabled"
-        :aria-describedby="`f-${column}-hint`"
+        :aria-describedby="`f-${field.target}-${column}-hint`"
         @input="emit('input', $event.target.value)"
         @paste="onPaste"
       />
@@ -41,7 +41,7 @@ function onPaste(event) {
         {{ status.loading ? '查詢中…' : '帶入' }}
       </button>
     </div>
-    <div :id="`f-${column}-hint`">
+    <div :id="`f-${field.target}-${column}-hint`">
       <p v-if="status.message" class="doi-msg" role="status">{{ status.message }}</p>
       <p v-if="duplicate" class="doi-msg dup" role="status">
         已經有這篇著作：「{{ duplicate.title }}」

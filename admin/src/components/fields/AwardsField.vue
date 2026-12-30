@@ -35,12 +35,12 @@ const remove = (index) => emit('input', props.value.filter((_, i) => i !== index
     <p v-if="existing.length" class="hint">要改獎項內容，請打開那則消息修改</p>
 
     <div v-for="(award, index) in value" :key="index" class="award">
-      <label :for="`a-zh-${index}`">獎項名稱<span class="req">必填</span></label>
-      <input :id="`a-zh-${index}`" type="text" lang="zh-Hant" :value="award.title_zh" :disabled="disabled" placeholder="例如 最佳論文獎" @input="set(index, 'title_zh', $event.target.value)" />
-      <label :for="`a-en-${index}`">英文名稱</label>
-      <input :id="`a-en-${index}`" type="text" lang="en" :value="award.title_en" :disabled="disabled" placeholder="例如 Best Paper Award" @input="set(index, 'title_en', $event.target.value)" />
-      <label :for="`a-date-${index}`">日期<span class="req">必填</span></label>
-      <input :id="`a-date-${index}`" type="date" :value="award.date" :disabled="disabled" @input="set(index, 'date', $event.target.value)" />
+      <label :for="`a-zh-${field.target}-${index}`">獎項名稱<span class="req">必填</span></label>
+      <input :id="`a-zh-${field.target}-${index}`" type="text" lang="zh-Hant" :value="award.title_zh" :disabled="disabled" placeholder="例如 最佳論文獎" @input="set(index, 'title_zh', $event.target.value)" />
+      <label :for="`a-en-${field.target}-${index}`">英文名稱</label>
+      <input :id="`a-en-${field.target}-${index}`" type="text" lang="en" :value="award.title_en" :disabled="disabled" placeholder="例如 Best Paper Award" @input="set(index, 'title_en', $event.target.value)" />
+      <label :for="`a-date-${field.target}-${index}`">日期<span class="req">必填</span></label>
+      <input :id="`a-date-${field.target}-${index}`" type="date" :value="award.date" :disabled="disabled" @input="set(index, 'date', $event.target.value)" />
       <label class="check"><input type="checkbox" :checked="award.honor" :disabled="disabled" @change="set(index, 'honor', $event.target.checked)" />放到首頁「成就與榮譽」</label>
       <button type="button" class="link" :disabled="disabled" @click="remove(index)">不要這個得獎</button>
     </div>
