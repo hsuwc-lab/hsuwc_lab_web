@@ -1,7 +1,7 @@
 <script setup>
 // 左邊選單：和前台導覽列同名同順序的六頁；目前頁面下方列出這一頁可以改的表單，點了打開表單並捲到那裡
-// 最下面「每一頁共用」（網站名稱與頁尾）不是頁面，點了不換頁
-// 1100px 以下移到上方，六頁、目前頁面的表單、每一頁共用排成一排
+// 最下面「Footer」（網站名稱與頁尾）不是頁面，點了不換頁
+// 1100px 以下移到上方，六頁、目前頁面的表單、Footer排成一排
 import { PAGES, SHARED, formOf } from '../forms.js'
 import { RECORDS, recordKey } from '../records.js'
 

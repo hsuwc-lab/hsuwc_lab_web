@@ -298,7 +298,7 @@ function openEdit(idOrTarget, fromPreview = false) {
 }
 
 function showForm(next, at) {
-  // 換到表單所在的頁面；「每一頁共用」不換頁；研究領域在首頁也看得到（研究專長），在首頁打開時不換頁
+  // 換到表單所在的頁面；「Footer」不換頁；研究領域在首頁也看得到（研究專長），在首頁打開時不換頁
   const stay = next.page === 'shared' || (next.alsoOn ?? []).includes(route.value)
   if (!stay && route.value !== next.page) goPage(next.page)
   if (next.path) sitePath.value = `/${lang.value}${next.path}`
