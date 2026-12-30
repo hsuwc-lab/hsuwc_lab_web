@@ -95,11 +95,12 @@ function onFocusOut(event) {
 /* 浮在格子下方、蓋在表單上，不把表單撐高 */
 .pop {
   position: absolute; left: 0; right: 0; z-index: 5; margin-top: 4px; max-height: 260px; overflow-y: auto;
-  border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); box-shadow: 0 4px 16px #0002;
+  /* 淺藍底＋上緣藍線：和表單的白色格子分得開，一看就知道是浮出來的選單 */
+  border: 1px solid var(--rule); border-top: 3px solid var(--blue); border-radius: 0 0 4px 4px; background: var(--bsoft); box-shadow: 0 4px 16px #0002;
 }
 .item { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; background: none; text-align: left; color: var(--ink); }
-.item:hover, .item:focus-visible { background: var(--bsoft); }
-.item.add { color: var(--blue); font-weight: 600; }
+.item:hover, .item:focus-visible { background: var(--bg); }
+.item.add { color: var(--blue); font-weight: 600; border-bottom: 1px solid var(--rule); }
 .item.none { color: var(--mute); border-top: 1px solid var(--rule); }
 .add-form { display: grid; gap: 8px; padding: 10px 12px; }
 .add-actions { display: flex; justify-content: flex-end; gap: 8px; }
