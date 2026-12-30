@@ -133,7 +133,7 @@ export const RECORDS = {
     fields: [
       // DOI 放最上面：貼上後由 Crossref 帶入其他欄位（useRecordForm 的 importDoi）；和現有著作相同時由 DoiField 提醒
       {
-        key: 'doi', label: 'DOI', input: 'doi', languages: 1, hint: '華藝登記的中文期刊查不到，請直接填寫',
+        key: 'doi', label: 'DOI', input: 'doi', languages: 1, hint: '華藝登記的中文期刊查不到，無法自動帶入搜尋，請直接填寫。',
         tidy: (text) => String(text).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
         // 已經有這篇著作就不能再存一篇（使用者決定，2026-12-29）；編輯那一篇自己不算
         check: (values, records, own) => (duplicateOf(values.doi, records.publications, own) ? '已經有這篇著作，請打開那一篇修改' : ''),
