@@ -19,6 +19,7 @@ import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import HonorDialog from './HonorDialog.vue'
 import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
@@ -178,6 +179,7 @@ watch(() => props.focus, async (focus) => {
       @confirm="remove"
       @cancel="confirming = false"
     />
+    <HonorDialog v-if="state.honorAsk" :current="{ id: state.id, ...state.values }" :busy="store.saving" @done="form.answerHonors" />
     <ConflictDialog v-if="state.conflict" :conflicts="state.conflict.conflicts" multi @mine="form.useMine" @theirs="form.useTheirs" />
   </aside>
 </template>
