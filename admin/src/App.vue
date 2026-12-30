@@ -176,22 +176,30 @@ const toast = ref(null)
 let focusCount = 0
 const focusField = (at) => { focusAt.value = { at, n: ++focusCount } }
 
-// 只填了中文、英文空白時，存檔前問一次「是否繼續」（lib/english.js）；不擋，選「回去填寫」才不存
-// 四種表單（欄位、清單、一筆資料、新增多筆）共用這一個視窗：{ labels, answer(是否繼續) }
+// 存檔前問一次「是否繼續」，不擋，選「回去修改」才不存：只填了中文、英文空白（lib/english.js）、
+// 內容還是範例（lib/samples.js）。兩種同時有時合成一個視窗；四種表單（欄位、清單、一筆資料、新增多筆）共用
+// englishAsk：{ english: [格子], samples: [格子], answer(是否繼續) }
 const englishAsk = ref(null)
-const askEnglish = (labels) => new Promise((resolve) => {
-  englishAsk.value = { labels, answer: (yes) => { englishAsk.value = null; resolve(yes) } }
+const askBeforeSave = ({ english = [], samples = [] }) => new Promise((resolve) => {
+  englishAsk.value = { english, samples, answer: (yes) => { englishAsk.value = null; resolve(yes) } }
 })
+const askEnglish = (english) => askBeforeSave({ english })
+const askTitle = (ask) => (ask.english.length && ask.samples.length ? '存檔前請確認' : ask.samples.length ? '內容還是範例' : '尚未填寫英文內容')
+const askText = (ask) => [
+  ask.samples.length && `內容還是範例：${ask.samples.join('、')}，請把範例改成這次的內容，或填上「」裡的字。`,
+  ask.english.length && `尚未填寫英文內容：${ask.english.join('、')}還沒有英文，英文頁會先顯示中文。`,
+  '要繼續儲存嗎？',
+].filter(Boolean).join('\n')
 
 // ===== 一筆一筆的資料（消息…）：流程在 useRecordForm.js，這裡只接線 =====
 const rec = useRecordForm({
   drafts,
-  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askEnglish, addAward: (id) => openAward(id) },
+  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askBeforeSave, addAward: (id) => openAward(id) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
 
 // ===== 新增多筆：流程在 useBatch.js，畫面在 BatchView.vue =====
-const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, askEnglish } })
+const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, askBeforeSave } })
 // 試算表讀好之後才打開（新卡片的預設值要用到教授姓名等資料）
 watch([batchTab, () => store.status], ([tab, status]) => {
   if (tab && status === 'ready') batch.open(tab)
@@ -869,9 +877,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     </template>
     <ConfirmDialog
       v-if="englishAsk"
-      title="尚未填寫英文內容"
-      :text="`${englishAsk.labels.join('、')}還沒有英文。\n英文頁會先顯示中文，要繼續儲存嗎？`"
-      cancel="回去填寫"
+      :title="askTitle(englishAsk)"
+      :text="askText(englishAsk)"
+      :cancel="englishAsk.samples.length ? '回去修改' : '回去填寫'"
       confirm="繼續儲存"
       :danger="false"
       @confirm="englishAsk.answer(true)"

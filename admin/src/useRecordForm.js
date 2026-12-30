@@ -11,6 +11,7 @@ import { saveNew, sentList, reportUnsure } from './saveNew.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
 import { missingEnglish, recordCells } from './lib/english.js'
+import { leftoverSamples, sampleCells } from './lib/samples.js'
 import { overLimit } from './lib/honors.js'
 import { linkNames } from './lib/names.js'
 import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
@@ -28,7 +29,7 @@ const pick = (record, columns) => Object.fromEntries(columns.map((column) => [co
 
 
 // drafts：lib/drafts.js；notify：{ toast(訊息), unsaved()（左邊選單重新數「未儲存」）, focus(格子), lang(語言),
-//   askEnglish(格子名稱) → Promise<是否繼續>（只填中文時問一次；沒給就不問）,
+//   askBeforeSave({ english, samples }) → Promise<是否繼續>（只填中文、內容還是範例時問一次；沒給就不問）,
 //   addAward(專題 id)（新增專題時勾了「有獲獎」，存好後接著新增獲獎消息） }
 // deps：測試時換成假的試算表（tests/admin/recordForm.test.js）；平常不用傳
 export function useRecordForm({ drafts, notify, deps = {} }) {
@@ -100,7 +101,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.conflict = null
     state.honorAsk = false
     state.cascade = null
-    state.examples = draft ? {} : examples
+    state.examples = draft ? (draft.examples ?? {}) : examples
     state.notes = {}
     // 專題成員只能從名單選：舊資料直接打的名字，名單上剛好一位同名就換成他（算有變更，存檔後生效）
     const names = fieldsOf(tab).find((field) => field.input === 'names')
@@ -122,7 +123,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   function remember() {
-    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked })
+    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked, examples: state.examples })
     else drafts.remove(key.value)
     notify.unsaved()
   }
@@ -289,9 +290,10 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       notify.focus(`rec.${first}`)
       return false
     }
-    // 只填了中文、英文空白：問一次要不要繼續（不擋，選「回去填寫」才不存）
+    // 只填了中文、英文空白，或內容還是範例：合成一次詢問要不要繼續（不擋，選「回去修改」才不存）
     const english = missingEnglish(recordCells(tab, state.values, state.opened))
-    if (english.length && notify.askEnglish && !(await notify.askEnglish(english))) return false
+    const samples = leftoverSamples(sampleCells(tab, state.values, state.opened, state.examples))
+    if ((english.length || samples.length) && notify.askBeforeSave && !(await notify.askBeforeSave({ english, samples }))) return false
     // 存檔流程（跨領域合作、產生 id、論文得獎、照片、斷線與 id 被占用）和新增多筆共用 saveNew.js
     // 每一步之後把進度（產生的 id、送出紀錄、已上傳的照片）記回表單與草稿
     const apply = (entry) => {

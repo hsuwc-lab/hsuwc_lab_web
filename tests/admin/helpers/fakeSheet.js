@@ -69,19 +69,19 @@ export function memoryStorage() {
 }
 // deps：再換掉其他東西（例如查 DOI 的 lookupDoi）
 // shared：{ sheet, drafts } 沿用另一次 setup 的（像重新整理頁面：試算表和瀏覽器的草稿還在，表單是新的）
-//   askEnglish：「尚未填寫英文內容，是否繼續」的回答（沒給就不問，當成繼續）；addAward：新增專題勾了「有獲獎」，存好後呼叫
-export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), askEnglish, addAward } = {}) {
+//   ask：存檔前的提醒（{ english: 只有中文的格子, samples: 還是範例的格子 }）的回答（沒給就不問，當成繼續）；addAward：新增專題勾了「有獲獎」，存好後呼叫
+export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), ask, addAward } = {}) {
   let unsaved = []
   const toasts = []
-  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askEnglish, addAward }
+  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askBeforeSave: ask, addAward }
   const form = useRecordForm({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
   return { sheet, drafts, form, toasts, unsaved: () => unsaved }
 }
 
 // 新增多筆（useBatch.js）
-export function setupBatch(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), askEnglish } = {}) {
+export function setupBatch(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), ask } = {}) {
   const toasts = []
-  const notify = { toast: (t) => toasts.push(t.text), unsaved() {}, askEnglish }
+  const notify = { toast: (t) => toasts.push(t.text), unsaved() {}, askBeforeSave: ask }
   const batch = useBatch({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
   return { sheet, drafts, batch, toasts }
 }

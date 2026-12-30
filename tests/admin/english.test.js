@@ -24,7 +24,7 @@ test('recordCells：只看雙語、目前有顯示的欄位', () => {
 test('單筆：只填中文 → 先問；選「回去填寫」不存，選「繼續儲存」照存', async () => {
   const asked = []
   let answer = false
-  const { sheet, form } = setup({}, { askEnglish: async (labels) => { asked.push(labels); return answer } })
+  const { sheet, form } = setup({}, { ask: async ({ english }) => { asked.push(english); return answer } })
   form.open('news', null)
   form.input('title_zh', '只有中文')
   assert.equal(await form.save(), false)
@@ -41,7 +41,7 @@ test('單筆：只填中文 → 先問；選「回去填寫」不存，選「繼
 
 test('單筆：中英文都填了就不問', async () => {
   const asked = []
-  const { form } = setup({}, { askEnglish: async (labels) => { asked.push(labels); return false } })
+  const { form } = setup({}, { ask: async ({ english }) => { asked.push(english); return false } })
   form.open('news', null)
   form.input('title_zh', '中文')
   form.input('title_en', 'English')
@@ -51,7 +51,7 @@ test('單筆：中英文都填了就不問', async () => {
 
 test('多筆：列出哪幾筆缺英文，只問一次；選「回去填寫」不存', async () => {
   const asked = []
-  const { sheet, batch } = setupBatch({}, { askEnglish: async (labels) => { asked.push(labels); return false } })
+  const { sheet, batch } = setupBatch({}, { ask: async ({ english }) => { asked.push(english); return false } })
   batch.open('news')
   batch.input(0, 'title_zh', '一')
   batch.input(0, 'title_en', 'One')
