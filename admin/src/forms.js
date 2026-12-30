@@ -112,7 +112,7 @@ export const FORMS = [
   {
     id: 'research-open', page: 'research', path: '/research?fields=none', label: '無相關合作領域說明', kind: 'fields',
     fields: [
-      { target: S('collab_open_text'), label: '說明', input: 'long', languages: 2, hint: '訪客選了「我的領域不在這裡」時顯示，下方會接著顯示 Email。空白時不顯示這個選項', placeholder: '＋ 填寫無相關合作領域說明' },
+      { target: S('collab_open_text'), label: '說明', input: 'rich', languages: 2, hint: '訪客選了「我的領域不在這裡」時顯示，可以加小標題與列點，下方會接著顯示 Email。空白時不顯示這個選項', placeholder: '＋ 填寫無相關合作領域說明' },
     ],
   },
 
