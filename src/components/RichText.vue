@@ -69,8 +69,12 @@ const sectionCount = computed(() => Math.min(parsed.value.sections.length, 3))
 }
 .rt-count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rt-count-1 { grid-template-columns: minmax(0, 40em); }
-/* stacked：不論幾個小節都排成一欄、最寬約 40em（選擇器比 .rt-count-* 具體，各寬度都蓋得過） */
-.is-stacked .rt-sections { grid-template-columns: minmax(0, 40em); gap: 24px; }
+/* stacked：不論幾個小節都排成一欄、最寬約 40em（選擇器比 .rt-count-* 具體，各寬度都蓋得過）；
+   讀起來是同一篇文章，小標題只是粗體：不加上緣細線，間距和段落一樣 */
+.is-stacked .rt-sections { grid-template-columns: minmax(0, 40em); gap: 0.75em; }
+.rich-text.is-stacked > .rt-flow + .rt-sections { margin-top: 0.75em; }
+.is-stacked .rt-section { padding-top: 0; border-top: 0; }
+.is-stacked .rt-heading { margin-bottom: 0.25em; }
 
 /* 每個小節上緣一條細線，不用卡片、圖示、底色 */
 .rt-section { padding-top: 16px; border-top: 1px solid var(--color-rule); }
