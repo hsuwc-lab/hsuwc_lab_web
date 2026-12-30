@@ -3,17 +3,18 @@
 //   input：text 一行、long 多行、url、choice 按鈕單選、select 下拉選單、date 日期、month 年月、check 勾選、
 //          pills 按鈕複選、people 成員複選、collab 跨領域合作（後三種在表單裡是陣列，存成半形逗號分隔）、
 //          year 民國年（offset 1911：試算表存西元）、urls 多個網址（陣列，存成換行分隔）、photo 照片、
-//          doi DOI＋「帶入」按鈕（著作）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
+//          doi DOI＋「帶入」按鈕（著作）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
 //   languages：2 = 中英文各一格（key_zh、key_en）；1 = 只有一格，寫在 column（沒寫就是 key）
 //   required：true 或 (values) => boolean；showIf 為假時不顯示、不檢查；clearWhenHidden：隱藏時存成空白
 //   hint：文字或 (values, records) => 文字；options：(records, values) => [{ value, label }]
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
+//   copyOnly（整種資料的設定）：新增多筆「複製上一筆」只複製這幾格
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
 //   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, own) => 錯誤訊息（擋存檔；own 是自己的 id：編輯中的那一筆與送出過的，lib/doi.js 的 ownPublications）；detail：旁邊放「看詳情頁」
 //   column＋accepts：好幾格寫同一欄時（得獎的專題、得獎的學位論文都寫 related_id），讀回來時靠 accepts 分給對的那一格
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
 import zh from '../../src/locales/zh.json' with { type: 'json' }
-import { isMemberId } from '../../shared/related.js'
+import { isMemberId, isYoutubeUrl } from '../../shared/related.js'
 import { duplicateOf } from './lib/doi.js'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -198,6 +199,32 @@ export const RECORDS = {
       { key: 'show', label: '顯示在網站上', input: 'check', languages: 1, hint: '姓名與照片會公開，請先取得本人同意' },
     ],
     defaults: (records, now) => ({ status: 'current', entry_year: String(now.getFullYear() - 1911), show: true }),
+  },
+  undergrad_projects: {
+    label: '專題',
+    page: 'undergrad',
+    path: () => '/undergrad',
+    titleOf: (record) => record?.title_zh || record?.title_en || '（沒有題目）',
+    sort: (a, b) => (b.year ?? 0) - (a.year ?? 0),
+    metaOf: (record) => [record.year, record.show ? '' : '未公開'],
+    // 每個專題的題目、介紹、成員、影片都不同，複製上一筆只帶年份與公開與否
+    copyOnly: ['year', 'show'],
+    // order 不放進表單：修改時不寫那一格，新增時空白
+    fields: [
+      {
+        key: 'year', label: '年份', input: 'text', languages: 1, required: true, hint: '西元，例如 2025',
+        check: (values) => (/^\d{4}$/.test(String(values.year ?? '').trim()) ? '' : '請填西元四位數，例如 2025'),
+      },
+      { key: 'title', label: '題目', input: 'text', languages: 2, required: true },
+      { key: 'desc', label: '一句介紹', input: 'long', languages: 2 },
+      { key: 'members', label: '成員', input: 'names', languages: 1 },
+      {
+        key: 'video_url', label: 'YouTube 影片連結', input: 'text', languages: 1, hint: '例如 https://youtu.be/…；空白時不顯示',
+        check: (values) => (!String(values.video_url ?? '').trim() || isYoutubeUrl(values.video_url) ? '' : '請貼上 YouTube 網址，開頭是 https://'),
+      },
+      { key: 'show', label: '顯示在網站上', input: 'check', languages: 1 },
+    ],
+    defaults: (records, now) => ({ year: String(now.getFullYear()), show: true }),
   },
 }
 

@@ -28,11 +28,12 @@ export function blankEntry(tab, records, now = new Date()) {
 export function copyEntry(tab, entry, records, now = new Date()) {
   const blank = blankEntry(tab, records, now)
   const skip = [...NO_COPY, ...(entry.locked ?? [])]
+  const only = RECORDS[tab].copyOnly
   const values = { ...blank.values }
   const copied = []
   for (const field of fieldsOf(tab)) {
     for (const key of formKeys(field)) {
-      if (skip.includes(field.key) || skip.includes(key)) continue
+      if (skip.includes(field.key) || skip.includes(key) || (only && !only.includes(field.key))) continue
       const value = entry.values[key]
       values[key] = Array.isArray(value) ? [...value] : value
       if (hasContent(value)) copied.push(key)

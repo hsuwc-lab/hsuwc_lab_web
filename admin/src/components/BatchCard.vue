@@ -39,7 +39,7 @@ const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField, month: MonthField,
   pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField,
 }
-const MORE = ['long', 'photo', 'collab', 'people', 'awards']
+const MORE = ['long', 'photo', 'collab', 'people', 'names', 'awards']
 const WIDE = ['title', 'title_zh', 'title_en', 'authors', 'venue', 'name_zh', 'name_en', 'thesis_title_zh', 'thesis_title_en']
 const record = computed(() => RECORDS[props.tab])
 const values = computed(() => props.entry.values)
