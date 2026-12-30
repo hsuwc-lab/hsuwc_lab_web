@@ -34,6 +34,13 @@ const urlsOf = (text) => String(text ?? '').split(/\r?\n/).map((url) => url.trim
 
 const isAward = (values) => values.category === 'Award'
 // 獲獎的人：學生的身分和成員的學籍同一套代碼（前台精選獎項、專題獲獎都靠它挑）；教授在 zh.json 沒有這個詞
+// 消息摘要的範例提示，依分類
+const SUMMARY_HINTS = {
+  Award: '選填，消息頁會顯示，首頁不顯示。例如：恭賀團隊成員王小明、李小華以「AI 語音助理的擬人化設計」參賽，獲得「大專校院資訊應用服務創新競賽」佳作。',
+  Event: '選填，消息頁會顯示在標題下方。例如：活動時間、地點與一兩句說明',
+  News: '選填，一兩句說明，消息頁會顯示在標題下方',
+  Publication: '選填，一兩句說明，消息頁會顯示在標題下方',
+}
 const AWARD_TO = [{ value: 'professor', label: '教授' }, ...['phd', 'ms', 'undergrad'].map((value) => ({ value, label: zh.degrees[value] }))]
 
 export const RECORDS = {
@@ -50,8 +57,11 @@ export const RECORDS = {
     fields: [
       { key: 'category', label: '分類', input: 'choice', languages: 1, required: true, options: () => options(zh.categories) },
       { key: 'date', label: '日期', input: 'date', languages: 1, required: true },
-      { key: 'title', label: '標題', input: 'text', languages: 2, required: true },
       { key: 'award_to', label: '獲獎的人', input: 'choice', languages: 1, required: true, showIf: isAward, clearWhenHidden: true, options: () => AWARD_TO },
+      {
+        key: 'title', label: '標題', input: 'text', languages: 2, required: true,
+        hint: (values) => (isAward(values) ? '寫「誰＋獲＋比賽或頒獎單位＋獎項名稱」，例如：王小明、李小華獲全國大專校院智慧創新競賽佳作。不用寫年份和碩士生、專題生這類身分，網站會自動加上' : ''),
+      },
       {
         key: 'related_project', column: 'related_id', accepts: (id) => !isMemberId(id), label: '得獎的專題', input: 'select', languages: 1,
         showIf: (values) => isAward(values) && values.award_to === 'undergrad', clearWhenHidden: true,
@@ -68,11 +78,11 @@ export const RECORDS = {
           .filter((m) => m.status === 'alumni' && m.degree === values.award_to)
           .map((m) => ({ value: m.id, label: [m.name_zh, m.thesis_title_zh || m.thesis_title_en].filter(Boolean).join('　') })),
       },
+      { key: 'summary', label: '摘要', input: 'long', languages: 2, hint: (values) => SUMMARY_HINTS[values.category] ?? SUMMARY_HINTS.News },
       {
         key: 'honor', label: '放到首頁「成就與榮譽」', input: 'check', languages: 1, showIf: isAward, clearWhenHidden: true,
         hint: (values, records) => `首頁最多顯示 5 則，目前已勾 ${(records.news ?? []).filter((n) => n.category === 'Award' && n.honor).length} 則`,
       },
-      { key: 'summary', label: '摘要', input: 'long', languages: 2 },
       { key: 'link', label: '相關連結', input: 'url', languages: 1 },
     ],
     defaults: (records, now) => ({ category: 'News', date: today(now) }),

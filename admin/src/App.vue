@@ -185,7 +185,7 @@ const askEnglish = (labels) => new Promise((resolve) => {
 // ===== 一筆一筆的資料（消息…）：流程在 useRecordForm.js，這裡只接線 =====
 const rec = useRecordForm({
   drafts,
-  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askEnglish },
+  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askEnglish, addAward: (id) => openAward(id) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
 
@@ -242,13 +242,15 @@ function openRecord({ tab, id }, stay, preset = null) {
 }
 
 // 從專題新增獲獎消息：專題有沒存的變更照樣先問；已經有一則沒存的新消息時打開那份草稿、不蓋掉，並提示
+// 新增專題勾了「有獲獎」時，存好後由 useRecordForm 直接呼叫 openAward（專題剛存好，不用再問）
+function openAward(projectId) {
+  // 停在專題研究頁：存好之後，中間畫面的題目旁立刻出現「獲獎」
+  openRecord({ tab: 'news', id: null }, true, { category: 'Award', award_to: 'undergrad', related_project: projectId })
+  if (rec.state.restored) toast.value = { text: '你有一則還沒存的消息，先處理完再新增這個專題的獲獎消息' }
+}
 function addProjectAward() {
   const projectId = rec.state.id
-  guard(() => {
-    // 停在專題研究頁：存好之後，中間畫面的題目旁立刻出現「獲獎」
-    openRecord({ tab: 'news', id: null }, true, { category: 'Award', award_to: 'undergrad', related_project: projectId })
-    if (rec.state.restored) toast.value = { text: '你有一則還沒存的消息，先處理完再新增這個專題的獲獎消息' }
-  })
+  guard(() => openAward(projectId))
 }
 
 // 表單有還沒儲存的變更時，關閉、改開別的表單、登出前先問一次（LeaveDialog）

@@ -27,7 +27,8 @@ const pick = (record, columns) => Object.fromEntries(columns.map((column) => [co
 
 
 // drafts：lib/drafts.js；notify：{ toast(訊息), unsaved()（左邊選單重新數「未儲存」）, focus(格子), lang(語言),
-//   askEnglish(格子名稱) → Promise<是否繼續>（只填中文時問一次；沒給就不問） }
+//   askEnglish(格子名稱) → Promise<是否繼續>（只填中文時問一次；沒給就不問）,
+//   addAward(專題 id)（新增專題時勾了「有獲獎」，存好後接著新增獲獎消息） }
 // deps：測試時換成假的試算表（tests/admin/recordForm.test.js）；平常不用傳
 export function useRecordForm({ drafts, notify, deps = {} }) {
   const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, reload: () => loadAll({ quiet: true }), ...deps }
@@ -306,7 +307,10 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     }
     apply(result.entries[0])
     if (result.status === 'saved') {
+      // 新增專題時勾了「有獲獎」：存好才有 id，接著打開這個專題的獲獎消息（勾選本身不寫進試算表）
+      const award = !entry.id && state.values.award_news === true
       afterSave(result.savedIds[0])
+      if (award) notify.addAward?.(result.savedIds[0])
       return true
     }
     return failedSave(result)

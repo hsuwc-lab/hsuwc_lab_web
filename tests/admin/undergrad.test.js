@@ -138,3 +138,33 @@ test('刪除專題：還連著獲獎消息就擋下並列出；刪除成員被�
   assert.deepEqual(references(TAB, 'u-2025-1', records).map((r) => [r.tab, r.id]), [['news', 'n-1']])
   assert.deepEqual(references('members', 'm-2025-chen-pohan-ms', records).map((r) => [r.tab, r.id]), [[TAB, 'u-2025-1']])
 })
+
+test('新增專題勾「有獲獎」：存好後用新的 id 接著新增獲獎消息；沒勾就不跳轉；勾選不算改過、不寫進試算表', async () => {
+  const opened = []
+  const { sheet, form } = setup({}, { addAward: (id) => opened.push(id) })
+  form.open(TAB, null)
+  form.input('year', '2026')
+  form.input('title_zh', '有獲獎的專題')
+  form.input('award_news', true)
+  assert.equal(await form.save(), true)
+  assert.deepEqual(opened, ['u-2026-1'])
+  assert.equal('award_news' in sheet.records(TAB)[0], false)
+
+  form.open(TAB, null)
+  form.input('year', '2026')
+  form.input('title_zh', '沒獲獎的專題')
+  assert.equal(await form.save(), true)
+  assert.deepEqual(opened, ['u-2026-1'])
+})
+
+test('消息：獲獎時標題與摘要有寫法提示；欄位順序是獲獎的人、標題、得獎的專題、摘要', async () => {
+  const { RECORDS } = await import('../../admin/src/records.js')
+  const fields = RECORDS.news.fields
+  const keys = fields.map((f) => f.key)
+  assert.deepEqual(keys.slice(0, 7), ['category', 'date', 'award_to', 'title', 'related_project', 'related_thesis', 'summary'])
+  const hint = (key, values) => { const f = fields.find((x) => x.key === key); return typeof f.hint === 'function' ? f.hint(values, {}) : f.hint ?? '' }
+  assert.match(hint('title', { category: 'Award' }), /誰＋獲＋比賽或頒獎單位＋獎項名稱/)
+  assert.equal(hint('title', { category: 'News' }), '')
+  assert.match(hint('summary', { category: 'Award' }), /恭賀團隊成員王小明、李小華/)
+  assert.match(hint('summary', { category: 'Event' }), /活動時間、地點/)
+})

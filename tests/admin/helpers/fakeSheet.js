@@ -65,11 +65,11 @@ export function memoryStorage() {
 }
 // deps：再換掉其他東西（例如查 DOI 的 lookupDoi）
 // shared：{ sheet, drafts } 沿用另一次 setup 的（像重新整理頁面：試算表和瀏覽器的草稿還在，表單是新的）
-//   askEnglish：「尚未填寫英文內容，是否繼續」的回答（沒給就不問，當成繼續）
-export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), askEnglish } = {}) {
+//   askEnglish：「尚未填寫英文內容，是否繼續」的回答（沒給就不問，當成繼續）；addAward：新增專題勾了「有獲獎」，存好後呼叫
+export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), askEnglish, addAward } = {}) {
   let unsaved = []
   const toasts = []
-  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askEnglish }
+  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askEnglish, addAward }
   const form = useRecordForm({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
   return { sheet, drafts, form, toasts, unsaved: () => unsaved }
 }
