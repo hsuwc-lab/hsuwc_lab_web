@@ -272,7 +272,7 @@ export const RECORDS = {
       { key: 'tags', label: '標籤', input: 'tags', languages: 1 },
       { key: 'author_ids', label: '作者', input: 'people', languages: 1, hint: '不選就是教授' },
       { key: 'original_url', label: '原文連結', input: 'url', languages: 1 },
-      { key: 'publish', label: '公開這篇文章', input: 'check', languages: 1, hint: '沒勾就是草稿，不會出現在網站上' },
+      { key: 'publish', label: '公開這篇文章', input: 'check', languages: 1, hint: '未勾選時會存為草稿，不正式公開。' },
     ],
     defaults: (records, now) => ({ date: today(now), publish: false }),
   },

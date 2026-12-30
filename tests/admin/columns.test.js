@@ -128,3 +128,13 @@ test('建立文件途中不能存檔；登入過期、沒有權限的提示和�
     assert.equal(form.state.docMessage.zh, messageOf(kind))
   }
 })
+
+test('系列搜尋：中文或英文包含打的字就列出；完全相同（不分大小寫）的認得出來', async () => {
+  const { searchSeries } = await import('../../admin/src/lib/series.js')
+  const options = [{ zh: '人機共生', en: 'Symbiosis' }, { zh: '健康照護', en: 'Healthcare' }]
+  assert.deepEqual(searchSeries(options, '共生'), { matches: [options[0]], exact: null })
+  assert.deepEqual(searchSeries(options, 'health'), { matches: [options[1]], exact: null })
+  assert.deepEqual(searchSeries(options, ' 人機共生 '), { matches: [options[0]], exact: options[0] })
+  assert.deepEqual(searchSeries(options, ''), { matches: options, exact: null })
+  assert.deepEqual(searchSeries(options, '新系列'), { matches: [], exact: null })
+})

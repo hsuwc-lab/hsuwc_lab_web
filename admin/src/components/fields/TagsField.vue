@@ -1,5 +1,5 @@
 <script setup>
-// 專欄標籤：現有文章用過的標籤可以點選加入，也可以打字按 Enter 新增（lib/names.js 的 addTags）；
+// 專欄標籤：在格子裡打字就搜尋現有文章用過的標籤，點一下加入；清單上沒有的就「＋ 新增標籤」或按 Enter（lib/names.js 的 addTags）；
 // 值是 { list, pending }，打了還沒加入就存檔時擋下（同專題成員）
 import { computed, nextTick, ref } from 'vue'
 import { store } from '../../store.js'
@@ -18,6 +18,8 @@ const id = computed(() => `f-${props.field.target}-${props.column}`)
 const input = ref(null)
 const existing = computed(() => [...new Set((store.records.columns ?? []).flatMap((c) => String(c.tags ?? '').split(/[,，]/).map((t) => t.trim()).filter(Boolean)))])
 const text = computed(() => props.value.pending.trim())
+// 打的字和現有標籤、已加入的都不同（不分大小寫）：可以新增
+const isNew = computed(() => Boolean(text.value) && ![...existing.value, ...props.value.list].some((t) => t.toLowerCase() === text.value.toLowerCase()))
 const suggestions = computed(() => existing.value.filter((t) => !props.value.list.some((x) => x.toLowerCase() === t.toLowerCase()) && (!text.value || t.toLowerCase().includes(text.value.toLowerCase()))))
 
 const add = (tagText) => emit('input', addTags(props.value, tagText, existing.value))
@@ -42,11 +44,14 @@ async function remove(index) {
       </li>
     </ul>
     <input
-      :id="id" ref="input" type="text" :value="value.pending" placeholder="打標籤按 Enter 加入，好幾個用逗號分開" :disabled="disabled"
+      :id="id" ref="input" type="text" :value="value.pending" placeholder="打字搜尋或新增標籤，好幾個用逗號分開" :disabled="disabled"
       @input="emit('input', { ...value, pending: $event.target.value })" @keydown.enter="onEnter"
     />
     <p v-if="suggestions.length" class="suggest">
       <button v-for="tag in suggestions.slice(0, 12)" :key="tag" type="button" class="btn small" :disabled="disabled" @click="add(tag)">＋ {{ tag }}</button>
+    </p>
+    <p v-if="isNew" class="suggest">
+      <button type="button" class="btn small main" :disabled="disabled" @click="add(value.pending)">＋ 新增標籤「{{ text }}」</button>
     </p>
     <p v-if="error" class="field-err">{{ error }}</p>
   </div>
