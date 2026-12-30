@@ -208,8 +208,8 @@ const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.
 
       <!-- 選了「我的領域不在這裡」：清單換成說明與聯絡 Email -->
       <div v-if="collab.none" class="open-text">
-        <!-- 可以寫小標題（# ）與條列（- ），格式同專題研究頁的「加入專題」（RichText.vue） -->
-        <RichText :text="openText" :heading-level="3" data-edit="settings:collab_open_text" />
+        <!-- 可以寫小標題（# ）與條列（- ），格式同專題研究頁的「加入專題」（RichText.vue）；小節不並排，全部往下排 -->
+        <RichText :text="openText" :heading-level="3" stacked data-edit="settings:collab_open_text" />
         <p v-if="email" class="open-text-email">
           {{ t('common.email') }}：<span class="contact-email"><span class="selectable">{{ email }}</span><CopyButton :text="email" /></span>
         </p>
