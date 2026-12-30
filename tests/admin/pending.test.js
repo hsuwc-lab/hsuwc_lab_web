@@ -188,3 +188,33 @@ test('displayValue：專題成員顯示姓名，不顯示 id；找不到的寫�
   const records = { members: [{ id: 'm-2025-chen-pohan-ms', name_zh: '陳品豪' }] }
   assert.equal(displayValue('undergrad_projects', 'members', 'm-2025-chen-pohan-ms,伊東和毅、m-2019-gone-ms', records), '陳品豪、伊東和毅、找不到的成員')
 })
+
+test('專欄：草稿不列；只改了文件連結不列；從公開改成草稿的還原成公開；刪除的還原成草稿並提示重新貼上文件連結', async () => {
+  const { recordStep } = await import('../../admin/src/lib/pending.js')
+  const base = { id: 'c-1', date: '2025-01-01', title_zh: '文章', publish: true, content_zh: '<p>x</p>' }
+  const baseline = { columns: [base] }
+  const row = { ...base, doc_zh: 'https://docs.google.com/document/d/a/edit' }
+  delete row.content_zh
+  assert.deepEqual(pendingChanges({ columns: [row, { id: 'c-2', title_zh: '草稿', publish: false }] }, baseline), [])
+  assert.deepEqual(pendingChanges({ columns: [{ ...row, doc_zh: 'https://docs.google.com/document/d/b/edit' }] }, baseline), [])
+
+  const drafted = { columns: [{ ...row, publish: false }] }
+  const [hidden] = pendingChanges(drafted, baseline)
+  assert.deepEqual(recordStep(hidden, drafted, baseline).op.values, { publish: true })
+
+  const [removed] = pendingChanges({ columns: [] }, baseline)
+  const step = recordStep(removed, { columns: [] }, baseline)
+  assert.equal(step.op.type, 'insert')
+  assert.equal(step.op.values.publish, false)
+  assert.equal(step.note, '「文章」還原成草稿：文件連結要重新貼上，再勾「公開這篇文章」')
+})
+
+test('讀不到文件的提醒：上次更新讀不到；已經換了連結就改說更新後才知道', async () => {
+  const { docErrorNote } = await import('../../admin/src/lib/doc.js')
+  const errors = [{ id: 'c-1', lang: 'zh' }]
+  const opened = { doc_zh: 'https://docs.google.com/document/d/a/edit' }
+  assert.equal(docErrorNote(errors, 'c-1', 'zh', opened.doc_zh, opened), '上次更新時讀不到這份文件。請確認文件在「專欄」資料夾裡')
+  assert.equal(docErrorNote(errors, 'c-1', 'zh', 'https://docs.google.com/document/d/b/edit', opened), '已換成新的連結，更新後才知道讀不讀得到')
+  assert.equal(docErrorNote(errors, 'c-1', 'en', '', opened), '')
+  assert.equal(docErrorNote(undefined, 'c-1', 'zh', '', opened), '')
+})

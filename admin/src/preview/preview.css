@@ -1,13 +1,12 @@
-/* 後台預覽才有的樣式：標出可以點開來改的地方。顏色用前台的變數，深色模式也看得清楚
-   data-edit="sheet:…" 是只能在試算表改的區塊，不加任何樣式（preview/main.js） */
-[data-edit]:not([data-edit^="sheet:"]) {
+/* 後台預覽才有的樣式：標出可以點開來改的地方。顏色用前台的變數，深色模式也看得清楚 */
+[data-edit] {
   outline: 1px dashed var(--color-blue);
   outline-offset: 4px;
   border-radius: 2px;
   cursor: pointer;
 }
-[data-edit]:not([data-edit^="sheet:"]):hover,
-[data-edit]:not([data-edit^="sheet:"]):focus-visible {
+[data-edit]:hover,
+[data-edit]:focus-visible {
   outline-style: solid;
   background: var(--color-blue-soft);
 }
@@ -17,10 +16,10 @@
 }
 /* 中英文都空白：前台不會顯示這段，後台顯示較淡的提示文字當作入口 */
 [data-edit][data-edit-empty] { opacity: 0.6; }
-/* 沒公開的成員：前台不會出現，後台變淡並標「未公開」，才找得到、點得到 */
+/* 沒公開的成員、專題、專欄草稿：前台不會出現，後台變淡並標「未公開」或「草稿」（值由 preview/main.js 寫入），才找得到、點得到 */
 [data-edit][data-edit-off] { position: relative; opacity: 0.5; }
 [data-edit][data-edit-off]::after {
-  content: '未公開';
+  content: attr(data-edit-off);
   position: absolute; top: 0; left: 50%; transform: translateX(-50%);
   padding: 0 6px; border-radius: 4px; font-size: 12px; line-height: 1.6; white-space: nowrap;
   background: var(--color-text-muted); color: var(--color-bg);

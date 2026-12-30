@@ -26,6 +26,8 @@ import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import HonorDialog from './HonorDialog.vue'
 import CascadeDialog from './CascadeDialog.vue'
+import { columnDocErrors } from '../columnDocErrors.js'
+import { docErrorNote } from '../lib/doc.js'
 import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
@@ -70,6 +72,11 @@ const bilingual = computed(() => fields.value.some((field) => field.languages ==
 const columnOf = (field) => (field.languages === 2 ? `${field.key}_${props.lang}` : field.key)
 function noteOf(field) {
   const values = state.value.values
+  // 專欄的文件：上次更新時讀不到（meta.json 的 column_doc_errors），或已經換了連結
+  if (field.input === 'doc') {
+    const lang = columnOf(field).slice(-2)
+    return docErrorNote(columnDocErrors, state.value.id, lang, values[columnOf(field)], state.value.opened)
+  }
   const warning = state.value.notes?.[field.key] || field.warn?.(values, store.records, state.value.id)
   if (warning) return warning
   if (field.languages !== 2 || props.lang !== 'en') return ''
@@ -177,7 +184,7 @@ watch(() => props.focus, async (focus) => {
           @add-member="emit('add-member', $event)"
         />
         <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
-        <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">看詳情頁</button>
+        <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">{{ record.detailLabel ?? '看詳情頁' }}</button>
       </template>
 
       <div v-if="state.errors.length" class="err" role="alert">

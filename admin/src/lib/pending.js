@@ -204,3 +204,35 @@ export function restoreOrder(steps) {
   const up = (a, b) => rank(a) - rank(b)
   return [...of('insert').sort(up), ...of('update').sort(up), ...of('delete').sort((a, b) => up(b, a))]
 }
+
+// ===== 還原一筆資料（等待上線頁按「還原」，PendingView.vue）=====
+// 新增的＝刪除（被引用時擋下並說明）、修改的＝寫回舊內容、刪除的＝用原本的 id 重新新增、改成未公開的＝改回公開
+// undo 是「復原」要做的反向操作；note 是還原後要提醒使用者的話
+// 公開與否看哪一欄：成員、專題是 show，專欄是 publish
+const SHOWN_BY = { members: 'show', undergrad_projects: 'show', columns: 'publish' }
+const pickFields = (record, fields) => Object.fromEntries(fields.map((field) => [field, record?.[field] ?? '']))
+export function recordStep(change, records, baseline) {
+  const { tab, key: id, title: label } = change
+  const all = Object.keys(TABS[tab].fields)
+  const now = records[tab]?.find((row) => row.id === id)
+  const base = baseline[tab]?.find((row) => row.id === id)
+  if (change.kind === 'added') {
+    return { tab, type: 'delete', op: { type: 'delete', tab, id, opened: now, label }, undo: { type: 'insert', tab, id, values: pickFields(now, all), label } }
+  }
+  if (change.kind === 'changed') {
+    const fields = change.fields.map((item) => item.field)
+    const values = pickFields(base, fields)
+    return { tab, type: 'update', op: { type: 'update', tab, id, opened: now, values, label }, undo: { type: 'update', tab, id, opened: { ...now, ...values }, values: pickFields(now, fields), label } }
+  }
+  if (change.hidden) {
+    const flag = SHOWN_BY[tab] ?? 'show'
+    return { tab, type: 'update', op: { type: 'update', tab, id, opened: now, values: { [flag]: true }, label }, undo: { type: 'update', tab, id, opened: { ...now, [flag]: true }, values: { [flag]: false }, label } }
+  }
+  const values = pickFields(base, all)
+  // 專欄：上次同步的資料沒有文件連結（只有轉出來的內文），還原成公開會是一篇沒有內文的文章；先還原成草稿
+  if (tab === 'columns') {
+    values.publish = false
+    return { tab, type: 'insert', op: { type: 'insert', tab, id, values, label }, undo: { type: 'delete', tab, id, opened: values, label }, note: `「${label}」還原成草稿：文件連結要重新貼上，再勾「公開這篇文章」` }
+  }
+  return { tab, type: 'insert', op: { type: 'insert', tab, id, values, label }, undo: { type: 'delete', tab, id, opened: values, label } }
+}

@@ -253,6 +253,7 @@ export const RECORDS = {
     page: 'column',
     path: () => '/column',
     detailPath: (id) => `/column/${id ?? 'new'}`,
+    detailLabel: '看文章頁',
     titleOf: (record) => record?.title_zh || record?.title_en || '（沒有標題）',
     sort: (a, b) => String(b.date).localeCompare(String(a.date)),
     metaOf: (record) => [record.date, record.publish ? '' : '草稿'],
@@ -262,7 +263,7 @@ export const RECORDS = {
       { key: 'title', label: '標題', input: 'text', languages: 2, required: true },
       { key: 'date', label: '發布日期', input: 'date', languages: 1, required: true },
       {
-        key: 'doc', label: '內文（Google 文件）', input: 'doc', languages: 2,
+        key: 'doc', label: '內文（Google 文件）', input: 'doc', languages: 2, detail: true,
         // 公開的文章要有內文；草稿不擋。連結格式在 lib/convert.js 的 checkRecord 檢查（中英文各自）
         check: (values) => (values.publish && !String(values.doc_zh ?? '').trim() && !String(values.doc_en ?? '').trim() ? '公開前至少要有一份 Google 文件' : ''),
       },

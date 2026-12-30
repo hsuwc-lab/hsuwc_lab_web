@@ -9,7 +9,6 @@ import { photoName } from './lib/photo.js'
 import { GoogleError } from './lib/errors.js'
 import { SHEET_IDS, loadAll, missingRowMessage, saveList, saveRecords, store, usedMessage } from './store.js'
 import { siteData } from '../../src/utils/siteData.js'
-import { TABS } from '../../shared/schema.js'
 import { FORMS, PAGES, fieldColumns, itemColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
 import { toPreviewData } from './lib/previewData.js'
 import { createDrafts } from './lib/drafts.js'
@@ -751,16 +750,6 @@ const emptyForms = computed(() => FORMS.filter((item) => {
   return item.fields.every((field) => fieldColumns(field).every((column) => !String(rowOf(field.target)?.[column] ?? '').trim()))
 }).map((item) => item.id))
 
-// 中間畫面點到只能在試算表改的區塊（消息、成員…）：提示並附上那一份試算表的連結
-// 分頁在哪一份試算表照 shared/schema.js（著作、專欄在教授維護）
-const SHEET_NAMES = { student: '學生維護', professor: '教授維護' }
-function onSheetOnly(tab) {
-  const source = TABS[tab]?.from
-  if (!source) return
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_IDS[source]}/edit`
-  toast.value = { text: '這一塊目前請在試算表修改', action: { label: `打開「${SHEET_NAMES[source]}」試算表`, run: () => window.open(url, '_blank', 'noopener') } }
-}
-
 // 等待上線頁還原（或復原）了教授照片：中間畫面不再顯示剛才選的新照片，改回試算表與網站上的樣子
 function onRestored(targets) {
   const photo = FORMS.find((item) => item.kind === 'photo')
@@ -831,7 +820,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           :sheet-errors="store.sheetErrors"
           @edit="openEdit($event, true)"
           @moved="onMoved"
-          @sheet="onSheetOnly"
         />
         <EditPanel
           v-if="editingForm && !batchTab"

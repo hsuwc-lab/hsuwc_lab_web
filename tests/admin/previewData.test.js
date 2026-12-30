@@ -29,9 +29,10 @@ const baseline = {
 }
 const placeholders = { 'settings:people_intro': '＋ 填寫頁面說明', 'settings:column_intro': '＋ 填寫頁面說明' }
 
-test('沒勾 publish 的專欄不在預覽資料裡（沒勾 show 的成員見最後一個測試）', () => {
-  const { data } = toPreviewData({ records, baseline, edits: {}, placeholders })
-  assert.deepEqual(data.columns.map((c) => c.id), ['c-1', 'c-3'])
+test('沒勾 publish 的專欄（草稿）也在預覽資料裡、標成公開才看得到，並列在 offTargets（階段 8）', () => {
+  const { data, offTargets } = toPreviewData({ records, baseline, edits: {}, placeholders })
+  assert.deepEqual(data.columns.map((c) => [c.id, c.publish]), [['c-1', true], ['c-2', true], ['c-3', true]])
+  assert.ok(offTargets.includes('columns:c-2'))
 })
 
 test('還沒存的內容蓋過試算表的內容', () => {
@@ -45,7 +46,7 @@ test('專欄內文與照片檔名依 id 從上次同步的資料補上，沒有�
   const { data } = toPreviewData({ records, baseline, edits: {}, placeholders })
   assert.equal(data.columns[0].content_zh, '<p>內文</p>')
   assert.equal(data.columns[0].content_en, '<p>Body</p>')
-  assert.equal(data.columns[1].content_zh, '')
+  assert.equal(data.columns.find((c) => c.id === 'c-3').content_zh, '<p>內文更新後才會出現在這裡</p>')   // 還沒同步過內文
   assert.equal('doc_zh' in data.columns[0], false)
   assert.equal(data.members[0].photo, 'a.jpg')
   assert.equal(data.members[1].photo, '')
@@ -132,7 +133,7 @@ test('沒公開的成員在中間畫面照樣出現，列在 offTargets；選好
   const { data, offTargets } = toPreviewData({ records, baseline, edits: {}, placeholders: {}, drafts })
   assert.deepEqual(data.members.map((m) => m.id), ['m-2025-a-ms', 'm-2025-b-ms', 'm-2026-c-ms'])
   assert.ok(data.members.every((m) => m.show))
-  assert.deepEqual(offTargets, ['members:m-2025-b-ms'])
+  assert.deepEqual(offTargets, ['members:m-2025-b-ms', 'columns:c-2'])
   assert.equal(data.members[0].photo, 'blob:http://x/1')
 })
 
@@ -151,8 +152,28 @@ test('專題：沒公開的也出現並列在 offTargets；專題與計畫裡未
   assert.deepEqual(data.undergrad_projects.map((p) => [p.id, p.members, p.show]), [
     ['u-2025-1', '甲,m-2025-a-ms', true], ['u-2025-2', '', true], ['new', '乙', true],
   ])
-  assert.deepEqual(offTargets, ['members:m-2025-b-ms', 'undergrad_projects:u-2025-2'])
+  assert.deepEqual(offTargets, ['members:m-2025-b-ms', 'undergrad_projects:u-2025-2', 'columns:c-2'])
   assert.equal(data.projects[0].member_ids, 'm-2025-a-ms')
   assert.ok(data.members.some((m) => m.id === 'm-2025-b-ms'))   // 研究團隊頁照舊顯示（變淡）
   assert.equal(draftValues.members, 'm-2025-b-ms,乙')
+})
+
+test('專欄：草稿也出現並列在 offTargets；作者全是未公開的成員時，和正式網站一樣認不出作者（不能變成教授）；還沒同步過的內文顯示提示', () => {
+  const more = {
+    ...records,
+    columns: [
+      { id: 'c-1', title_zh: '上架', author_ids: 'm-2025-b-ms', publish: true, doc_zh: 'https://docs.google.com/document/d/x/edit' },
+      { id: 'c-9', title_zh: '草稿', author_ids: '', publish: false },
+    ],
+  }
+  const { data, offTargets } = toPreviewData({ records: more, baseline, edits: {}, placeholders: {} })
+  assert.deepEqual(data.columns.map((c) => [c.id, c.publish]), [['c-1', true], ['c-9', true]])
+  assert.ok(offTargets.includes('columns:c-9'))
+  assert.ok(!offTargets.includes('columns:c-1'))
+  const author = data.columns[0].author_ids
+  assert.notEqual(author, '')                                       // 空白會變成教授
+  assert.ok(!author.split(',').includes('m-2025-b-ms'))             // 也不能對到未公開的成員
+  assert.equal(data.columns[0].content_zh, '<p>內文</p>')           // 有同步過的內文照用
+  assert.equal(data.columns[1].content_zh, '<p>內文更新後才會出現在這裡</p>')
+  assert.equal('doc_zh' in data.columns[0], false)
 })

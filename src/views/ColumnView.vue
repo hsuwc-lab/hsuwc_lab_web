@@ -75,7 +75,7 @@ function setFilter(key, value) {
     </div>
 
     <ul v-if="filtered.length" class="column-list">
-      <li v-for="column in filtered" :key="column.id" class="column-item" data-edit="sheet:columns">
+      <li v-for="column in filtered" :key="column.id" class="column-item" :data-edit="`columns:${column.id}`">
         <p class="column-meta">
           <span>{{ column.date }}</span>
           <span v-if="column.series" class="column-series">{{ column.series }}</span>

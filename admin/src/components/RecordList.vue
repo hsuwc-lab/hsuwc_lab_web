@@ -4,6 +4,7 @@
 import { computed, ref } from 'vue'
 import { RECORDS, recordKey } from '../records.js'
 import { store } from '../store.js'
+import { columnDocErrors } from '../columnDocErrors.js'
 
 const props = defineProps({
   tab: { type: String, required: true },
@@ -17,7 +18,8 @@ const rows = computed(() => {
   const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return [...(store.records[props.tab] ?? [])]
     .sort(record.value.sort)
-    .map((row) => ({ id: row.id, title: record.value.titleOf(row), meta: record.value.metaOf(row).filter(Boolean) }))
+    // 專欄：上次更新時讀不到文件的，標「讀不到文件」
+    .map((row) => ({ id: row.id, title: record.value.titleOf(row), meta: [...record.value.metaOf(row), props.tab === 'columns' && columnDocErrors.some((e) => e.id === row.id) ? '讀不到文件' : ''].filter(Boolean) }))
     .filter((row) => words.every((word) => [row.title, ...row.meta].join(' ').toLowerCase().includes(word)))
 })
 </script>

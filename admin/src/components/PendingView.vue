@@ -10,7 +10,8 @@ import { RECORDS } from '../records.js'
 import { fieldColumns, formOfTarget, splitTarget } from '../forms.js'
 import { rowKey } from '../lib/rows.js'
 import { listItems, rebase } from '../lib/list.js'
-import { listLines, displayValue, fieldLabel, restoreOrder } from '../lib/pending.js'
+import { listLines, displayValue, fieldLabel, restoreOrder, recordStep as buildStep } from '../lib/pending.js'
+import { columnDocErrors } from '../columnDocErrors.js'
 
 const props = defineProps({
   changes: { type: Array, required: true },    // pendingChanges 的結果
@@ -18,6 +19,11 @@ const props = defineProps({
 })
 // restored：還原或復原寫進試算表之後通知外層（例如照片要換回中間畫面的舊照片）
 const emit = defineEmits(['edit', 'toast', 'restored'])
+// 讀不到文件的專欄：依文章合成一列（標題、哪幾個語言）
+const docErrors = computed(() => [...new Set(columnDocErrors.map((e) => e.id))].map((id) => {
+  const row = store.records.columns?.find((c) => c.id === id) ?? props.baseline.columns?.find((c) => c.id === id)
+  return { id, title: RECORDS.columns.titleOf(row ?? { id }), langs: columnDocErrors.filter((e) => e.id === id).map((e) => (e.lang === 'en' ? '英文' : '中文')).join('、') }
+}))
 
 // 資料種類的中文名稱與順序
 const GROUPS = [
@@ -114,26 +120,8 @@ const accessOf = (target) => (infoOf(target).form.kind === 'list' ? listOf(targe
 // 回傳 { target, before（還原前試算表的內容）, result }
 // 一筆資料的還原：新增的＝刪除（被引用時擋下並說明）、修改的＝寫回舊內容、刪除的＝用原本的 id 重新新增、
 // 改成未公開的＝改回公開。undo 是「復原」要做的反向操作
-const pick = (record, fields) => Object.fromEntries(fields.map((field) => [field, record?.[field] ?? '']))
-function recordStep(change) {
-  const { tab, key: id, title: label } = change
-  const all = Object.keys(TABS[tab].fields)
-  const now = store.records[tab]?.find((row) => row.id === id)
-  const base = props.baseline[tab]?.find((row) => row.id === id)
-  if (change.kind === 'added') {
-    return { tab, type: 'delete', op: { type: 'delete', tab, id, opened: now, label }, undo: { type: 'insert', tab, id, values: pick(now, all), label } }
-  }
-  if (change.kind === 'changed') {
-    const fields = change.fields.map((item) => item.field)
-    const values = pick(base, fields)
-    return { tab, type: 'update', op: { type: 'update', tab, id, opened: now, values, label }, undo: { type: 'update', tab, id, opened: { ...now, ...values }, values: pick(now, fields), label } }
-  }
-  if (change.hidden) {
-    return { tab, type: 'update', op: { type: 'update', tab, id, opened: now, values: { show: true }, label }, undo: { type: 'update', tab, id, opened: { ...now, show: true }, values: { show: false }, label } }
-  }
-  const values = pick(base, all)
-  return { tab, type: 'insert', op: { type: 'insert', tab, id, values, label }, undo: { type: 'delete', tab, id, opened: values, label } }
-}
+// 一筆資料的還原步驟寫在 lib/pending.js 的 recordStep（可以用 Node 測試）
+const recordStep = (change) => buildStep(change, store.records, props.baseline)
 
 async function restoreOne(target) {
   const access = accessOf(target)
@@ -168,7 +156,9 @@ async function restore(targets) {
   checked.value = checked.value.filter((t) => !done.some((d) => d.target === t))
   if (done.length) {
     emit('restored', done.map((d) => d.target))
-    emit('toast', { text: '已還原', action: { label: '復原', run: () => undo(done) } })
+    // 還原時要提醒的（例如專欄還原成草稿、文件連結要重新貼上）
+    const notes = records.filter((step) => step.note && done.some((d) => d.target === step.target)).map((step) => step.note)
+    emit('toast', { text: ['已還原', ...notes].join('。'), action: { label: '復原', run: () => undo(done) } })
   }
 }
 
@@ -199,6 +189,16 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
     <h1>等待上線</h1>
     <p class="lead">已存進試算表、網站還沒更新的內容。每天凌晨 3 點更新後會出現在網站上，這裡就會清空。</p>
     <p v-if="loadError" class="err" role="alert">{{ loadError }}（下面是上次讀到的內容）</p>
+
+    <!-- 上次更新時讀不到的專欄文件（meta.json 的 column_doc_errors）：網站先保留上次的內文 -->
+    <div v-if="docErrors.length" class="doc-errors" role="note">
+      <p>上次更新時讀不到這幾篇專欄的 Google 文件，網站先保留上次的內文。請確認文件在「專欄」資料夾裡：</p>
+      <ul>
+        <li v-for="item in docErrors" :key="item.id">
+          <button type="button" class="link" @click="emit('edit', `columns:${item.id}`)">{{ item.title }}（{{ item.langs }}）</button>
+        </li>
+      </ul>
+    </div>
 
     <p v-if="!changes.length" class="empty">沒有等待上線的內容</p>
 
@@ -266,6 +266,9 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
 </template>
 
 <style scoped>
+.doc-errors { margin: 12px 0 18px; padding: 10px 14px; border-left: 3px solid var(--warnt); border-radius: 0 4px 4px 0; background: var(--warn); color: var(--warnt); font-size: 14px; }
+.doc-errors ul { margin-top: 4px; padding-left: 1.2em; list-style: disc; }
+.doc-errors .link { padding: 2px 0; color: inherit; }
 .pending { flex: 1; overflow-y: auto; padding: 32px clamp(16px, 4vw, 48px) 80px; max-width: 960px; }
 h1 { font: 32px/1.25 var(--disp); }
 .lead { margin-top: 8px; color: var(--mute); }

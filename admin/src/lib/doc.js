@@ -17,3 +17,12 @@ export async function findOrCreateDoc({ name, folderId, key, list, create }) {
   const found = (await list(key)) ?? (await create({ name, folderId, key }))
   return { id: found.id, url: docUrl(found.id) }
 }
+
+// 上次更新讀不到的文件（meta.json 的 column_doc_errors：[{ id, lang }]）→ 文件欄下方的說明
+// 使用者已經換了連結：改說更新後才知道；舊的 meta.json 沒有這個欄位時當成沒有錯誤
+export function docErrorNote(errors, id, lang, value, opened) {
+  if (!(errors ?? []).some((e) => e.id === id && e.lang === lang)) return ''
+  return String(value ?? '') !== String(opened?.[`doc_${lang}`] ?? '')
+    ? '已換成新的連結，更新後才知道讀不讀得到'
+    : '上次更新時讀不到這份文件。請確認文件在「專欄」資料夾裡'
+}

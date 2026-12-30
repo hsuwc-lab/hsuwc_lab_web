@@ -3,7 +3,6 @@
 // 用 iframe 是為了讓前台的樣式、斷點、固定導覽列都和正式網站一樣，也不會和後台的樣式互相影響
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SOURCE, isOurMessage, toPlain } from '../lib/messages.js'
-import { SHEET_IDS } from '../store.js'
 
 const props = defineProps({
   data: { type: Object, required: true },          // toPreviewData 的結果 { data, emptyTargets, offTargets }
@@ -11,10 +10,9 @@ const props = defineProps({
   focus: { type: Object, default: () => ({ targets: [] }) },   // 正在編輯的地方：{ targets, scrollTo, n }
   sheetErrors: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['edit', 'moved', 'sheet'])
+const emit = defineEmits(['edit', 'moved'])
 
 const src = `${import.meta.env.BASE_URL}admin/preview.html`
-const sheetUrl = (id) => `https://docs.google.com/spreadsheets/d/${id}/edit`
 
 const frame = ref(null)
 const box = ref(null)
@@ -42,8 +40,6 @@ function onMessage(event) {
     sendFocus()
   } else if (message.type === 'edit') {
     emit('edit', message.target)
-  } else if (message.type === 'sheet') {
-    emit('sheet', message.tab)
   } else if (message.type === 'moved') {
     lastPath = message.path
     emit('moved', message.path)
@@ -91,10 +87,6 @@ onBeforeUnmount(() => {
       <p>試算表有錯誤，今晚的更新會失敗</p>
       <ul><li v-for="error in sheetErrors" :key="error">{{ error }}</li></ul>
     </div>
-    <p v-else class="preview-note">
-      專欄請先在試算表修改：
-      <a :href="sheetUrl(SHEET_IDS.professor)" target="_blank" rel="noopener">教授維護</a>
-    </p>
     <div ref="box" class="preview-box">
       <iframe ref="frame" :src="src" title="前台畫面" class="preview-frame" :style="frameStyle"></iframe>
     </div>
