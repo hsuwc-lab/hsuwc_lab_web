@@ -16,6 +16,7 @@ import CollabField from './fields/CollabField.vue'
 import UrlsField from './fields/UrlsField.vue'
 import AwardsField from './fields/AwardsField.vue'
 import PhotoField from './fields/PhotoField.vue'
+import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 
@@ -46,8 +47,10 @@ const fields = computed(() => fieldsOf(state.value.tab)
     suggestions: field.suggest?.(store.records, columnOf(field)),
     memberId: state.value.id,
   })))
-// 已存檔的成員不能改身分（id 含身分）
-const locked = (field) => field.lockedWhenSaved && !props.form.isNew.value
+// 已存檔的成員不能改身分（id 含身分）；由 DOI 帶入的欄位在按「資料有錯，我要修改」之前不能改
+const locked = (field) => (field.lockedWhenSaved && !props.form.isNew.value) || state.value.locked.includes(field.key)
+// 新增著作時，貼上 DOI 就自動查；編輯已存檔的只在按「帶入」時查
+const onDoiPasted = () => { if (props.form.isNew.value) props.form.importDoi() }
 const busy = computed(() => store.saving || state.value.uploading)
 // 照片：目前試算表有填照片、而且這次沒選新的，才能「移除照片」
 const hasPhoto = computed(() => Boolean(state.value.values.photo) && !state.value.photo)
@@ -96,8 +99,28 @@ watch(() => props.focus, async (focus) => {
         <button type="button" role="tab" :aria-selected="lang === 'en'" :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
       </div>
 
+      <!-- DOI 帶入後：提示鎖住了哪些欄位（標籤後面有「DOI 帶入」），按鈕整批解鎖 -->
+      <div v-if="state.locked.length" class="import-note" role="note">
+        <p class="import-title">標有「DOI 帶入」的欄位已由 Crossref 填好並鎖住</p>
+        <p class="import-sub">內容和期刊網站不一致時，可以解鎖自己改</p>
+        <button type="button" class="btn small" @click="form.unlock">資料有錯，我要修改</button>
+      </div>
+
       <template v-for="field in fields" :key="field.key">
-        <div v-if="field.input === 'photo'" class="field" :data-field="`rec.${field.key}`">
+        <DoiField
+          v-if="field.input === 'doi'"
+          :field="field"
+          :column="field.key"
+          :value="state.values.doi ?? ''"
+          :error="state.fieldErrors.doi ?? ''"
+          :status="state.doi"
+          :duplicate="form.doiDuplicate.value"
+          @input="form.input('doi', $event)"
+          @pasted="onDoiPasted"
+          @import="form.importDoi"
+          @open="emit('open', $event)"
+        />
+        <div v-else-if="field.input === 'photo'" class="field" :data-field="`rec.${field.key}`">
           <p class="field-label">{{ field.label }}</p>
           <PhotoField :form="field" :chosen="Boolean(state.photo)" @photo="form.setPhoto" />
           <button v-if="hasPhoto" type="button" class="link" @click="form.input('photo', '')">移除照片</button>
@@ -111,6 +134,7 @@ watch(() => props.focus, async (focus) => {
           :error="state.fieldErrors[columnOf(field)] ?? ''"
           :note="noteOf(field)"
           :disabled="locked(field)"
+          :class="{ 'is-imported': state.locked.includes(field.key) }"
           @input="form.input(columnOf(field), $event)"
           @open="emit('open', $event)"
         />
@@ -159,6 +183,21 @@ watch(() => props.focus, async (focus) => {
 .panel-body { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
 .restored { margin-bottom: 16px; padding: 8px 12px; border-radius: 4px; background: var(--bsoft); font-size: 14px; }
 .restored .link { margin-left: 8px; padding: 0; }
+/* DOI 帶入：提示區與被鎖住的欄位用同一組顏色（淺藍底＋左側藍色粗線），一眼看得出是同一件事 */
+.import-note { margin-bottom: 20px; padding: 12px 14px; border-left: 3px solid var(--blue); border-radius: 0 4px 4px 0; background: var(--bsoft); }
+.import-title { font-weight: 600; color: var(--navy); }
+.import-sub { margin: 2px 0 10px; font-size: 14px; color: var(--mute); }
+.import-note .btn { background: var(--bg); }
+/* 被鎖住的欄位：灰底淡字（看得出不能改）＋左側藍色粗線，標籤後面加「DOI 帶入」 */
+.is-imported :deep(.field-label)::after {
+  content: 'DOI 帶入'; margin-left: 8px; padding: 1px 6px; border-radius: 4px;
+  font-size: 12px; font-weight: 600; background: var(--blue); color: var(--on); vertical-align: 1px;
+}
+.is-imported :deep(input[disabled]), .is-imported :deep(textarea[disabled]) {
+  background: var(--soft); color: var(--mute); border-left: 3px solid var(--blue); cursor: not-allowed;
+}
+.is-imported :deep(.btn[disabled]) { opacity: 0.55; }
+.is-imported :deep(.btn.on[disabled]) { opacity: 1; }
 .tabs { display: flex; gap: 24px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; min-height: 44px; padding: 0; color: var(--mute); }
 .tabs .on { color: var(--navy); border-color: var(--navy); font-weight: 600; }

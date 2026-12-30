@@ -13,8 +13,8 @@ const emit = defineEmits(['input'])
 
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <label class="field-label" :for="`f-${column}`">{{ field.label }}<span v-if="field.required" class="req">必填</span></label>
-    <select :id="`f-${column}`" :value="value" :disabled="disabled" :aria-invalid="error ? 'true' : undefined" @change="emit('input', $event.target.value)">
+    <label class="field-label" :for="`f-${field.target}-${column}`">{{ field.label }}<span v-if="field.required" class="req">必填</span></label>
+    <select :id="`f-${field.target}-${column}`" :value="value" :disabled="disabled" :aria-invalid="error ? 'true' : undefined" @change="emit('input', $event.target.value)">
       <option value="">不選</option>
       <option v-for="option in field.options" :key="option.value" :value="option.value">{{ option.label }}</option>
       <!-- 試算表裡填的對象不在選項裡（例如已刪除）：照樣顯示，打開表單不會默默把它清掉 -->

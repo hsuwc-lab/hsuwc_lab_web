@@ -18,8 +18,8 @@ function toggle(id) {
 
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <p :id="`l-${column}`" class="field-label">{{ field.label }}<span v-if="field.required" class="req">必填</span></p>
-    <div class="pills" role="group" :aria-labelledby="`l-${column}`">
+    <p :id="`l-${field.target}-${column}`" class="field-label">{{ field.label }}<span v-if="field.required" class="req">必填</span></p>
+    <div class="pills" role="group" :aria-labelledby="`l-${field.target}-${column}`">
       <button
         v-for="option in field.options"
         :key="option.value"

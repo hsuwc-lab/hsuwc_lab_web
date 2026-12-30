@@ -81,7 +81,8 @@ export function changedFields(tab, values, opened) {
 
 // 儲存前的檢查：必填（只看中文那一格，英文空白時前台顯示中文）、網址。隱藏的格子不檢查
 // 回傳 { 表單的格子: 訊息 }
-export function checkRecord(tab, values) {
+// context：{ records, id }，給要比對現有資料的檢查用（例如著作的 DOI 不能和別篇相同）
+export function checkRecord(tab, values, context = {}) {
   const errors = {}
   for (const field of fieldsOf(tab)) {
     if (!shown(field, values)) continue
@@ -96,7 +97,7 @@ export function checkRecord(tab, values) {
       errors[at] = /^\d{4}$/.test(String(value).trim()) ? '請填民國年，例如 114' : '請填數字，例如 114'
     }
     if (field.check && !errors[at]) {
-      const message = field.check(values)
+      const message = field.check(values, context.records ?? {}, context.id ?? null)
       if (message) errors[at] = message
     }
   }

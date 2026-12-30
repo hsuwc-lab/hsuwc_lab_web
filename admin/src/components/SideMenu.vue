@@ -17,7 +17,7 @@ const emit = defineEmits(['open'])
 // 消息等一筆一筆的資料：每一筆的草稿都算（「＋ 新增消息」與每一則）
 const recordsOf = (page) => Object.entries(RECORDS).filter(([, record]) => record.page === page).map(([tab, record]) => ({ tab, label: record.label }))
 const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(id)).length
-  + props.unsaved.filter((key) => recordsOf(item.id).some(({ tab }) => key.startsWith(`${tab}:`))).length
+  + props.unsaved.filter((key) => recordsOf(item.id).some(({ tab }) => key.startsWith(`${tab}:`) || key === `batch:${tab}`)).length
 </script>
 
 <template>
@@ -36,6 +36,10 @@ const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(
           <button type="button" class="menu-sec" :class="{ on: editing === recordKey(tab, null) }" @click="emit('open', recordKey(tab, null))">
             <span>＋ 新增{{ label }}</span>
             <span v-if="unsaved.includes(recordKey(tab, null))" class="unsaved">未儲存</span>
+          </button>
+          <button type="button" class="menu-sec" :class="{ on: editing === `batch:${tab}` }" @click="emit('open', `batch:${tab}`)">
+            <span>＋ 新增多筆{{ label }}</span>
+            <span v-if="unsaved.includes(`batch:${tab}`)" class="unsaved">未儲存</span>
           </button>
           <button type="button" class="menu-sec" :class="{ on: editing === `list:${tab}` }" @click="emit('open', `list:${tab}`)">
             <span>全部{{ label }}</span>

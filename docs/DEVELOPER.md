@@ -63,7 +63,7 @@ npm run dev       # http://localhost:5173/hsuwc_lab_web/
 npm test          # 跑 tests/ 裡的測試，不需要網路或金鑰
 ```
 
-測的是 `shared/` 的共用規則（同步會擋下哪些錯誤、印出哪些警告，以及專題成員姓名、獲獎標籤、論文連結怎麼判斷）與 `admin/src/` 的後台規則（找列與欄、存檔比對、清單的整份存檔、照片裁切、草稿、預覽資料、等待上線、表單清單 `forms.js`）。用的是 Node 內建的 `node:test`，沒有另外裝測試套件。改了 `shared/` 的任何檔案都要跑一次；新增規則時先在 `tests/shared/` 寫測試。
+測的是 `shared/` 的共用規則（同步會擋下哪些錯誤、印出哪些警告，以及專題成員姓名、獲獎標籤、論文連結怎麼判斷）與 `admin/src/` 的後台規則（找列與欄、存檔比對、清單的整份存檔、照片裁切、草稿、預覽資料、等待上線、表單清單 `forms.js`、DOI 帶入、新增多筆與共用的存檔流程）。用的是 Node 內建的 `node:test`，沒有另外裝測試套件。改了 `shared/` 的任何檔案都要跑一次；新增規則時先在 `tests/shared/` 寫測試。
 
 `shared/` 同時給 Node（同步腳本）和瀏覽器（前台、之後的後台）用，所以裡面不能 import `node:fs` 之類的 Node 專用模組，也不能 import JSON；需要資料時由呼叫的人傳進去（前台由 `src/utils/content.js` 傳入 JSON）。
 
@@ -223,13 +223,25 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 1. 先照上面「加一個資料欄位」把欄位加進試算表、`shared/schema.js`、「欄位規格」分頁與 `docs/templates/`（**先加試算表的欄，再合併程式**，反過來每日同步會找不到欄位而失敗）
 2. 在 `RECORDS.news.fields` 加一格，例如 `{ key: 'place', label: '地點', input: 'text', languages: 2 }`：
    - `key`：雙語（`languages: 2`）時是欄位名稱去掉 `_zh`／`_en`，只有一格時就是欄位名稱
-   - `input`：`text`、`long`、`url`、`choice`（按鈕單選，`options` 給選項）、`select`（下拉選單）、`date`、`month`（年月）、`year`（民國年；試算表存西元時加 `offset: 1911`）、`check`、`pills`（按鈕複選）、`people`（成員複選）、`collab`（跨領域合作）、`urls`（多個網址）、`photo`
-   - 選填的設定：`required`（可以是函式）、`hint`（可以是函式）、`showIf(values)` 什麼時候出現、`clearWhenHidden` 隱藏時存成空白、`check(values)` 會擋存檔的檢查、`warn(values, records, id)` 只提醒不擋、`suggest` 用過的值、`tidy` 打字時整理
+   - `input`：`text`、`long`、`url`、`choice`（按鈕單選，`options` 給選項）、`select`（下拉選單）、`date`、`month`（年月）、`year`（民國年；試算表存西元時加 `offset: 1911`）、`check`、`pills`（按鈕複選）、`people`（成員複選）、`collab`（跨領域合作）、`urls`（多個網址）、`photo`、`doi`（DOI＋「帶入」按鈕，只用在著作）
+   - 選填的設定：`required`（可以是函式）、`hint`（可以是函式）、`showIf(values)` 什麼時候出現、`clearWhenHidden` 隱藏時存成空白、`check(values, records, id)` 會擋存檔的檢查（`records` 是後台讀到的全部資料，`id` 是修改中的那一筆，新增時是空的）、`warn(values, records, id)` 只提醒不擋、`suggest` 用過的值、`tidy` 打字時整理
    - 選項的文字讀 `src/locales/zh.json`，不要另寫一份；介面上不要出現欄位名稱或代碼
 3. 前台顯示的地方不用改（`data-edit="news:<id>"` 已經在整列上）
 4. `npm test`（`tests/admin/records.test.js` 會檢查每一格都對得到 `shared/schema.js` 的欄位），再用 `npm run dev` 打開後台：新增一筆、改一筆，確認測試複本那一欄寫對了，而且打開一筆舊資料、什麼都不改時顯示「沒有變更」
 
 轉換有特別規則（例如複選存成半形逗號、民國年）時寫在 `admin/src/lib/convert.js`，並在 `tests/admin/convert.test.js` 加一個「來回轉換一次內容不變」的測試。
+
+新增的欄位會自動出現在「新增多筆」的卡片上（`BatchCard.vue` 也是讀 `records.js`）：`long`、`photo`、`collab`、`people`、`awards` 收在「更多欄位」。這一欄每一筆都不同、不該被「複製上一筆再改」帶過去時（像照片、論文題目），加進 `admin/src/lib/batch.js` 的 `NO_COPY`。
+
+### 存檔流程：單筆與多筆共用（saveNew.js）
+
+單筆表單（`useRecordForm.js`）和新增多筆（`useBatch.js`）都呼叫 `admin/src/saveNew.js` 的 `saveNew`：產生 id、上傳照片、新增跨領域合作、論文得獎消息、斷線後再存一次不重複、id 被占用時換號，都只寫在這裡。改這些規則時只改這一份，並跑 `tests/admin/saveNew.test.js`、`recordForm.test.js`、`batchFlow.test.js`（用 `tests/admin/helpers/fakeSheet.js` 的假試算表跑完整流程，包含「寫進去了但回應失敗」）。
+
+### DOI 帶入（Crossref）
+
+- `admin/src/crossref.js` 由瀏覽器直接查 `https://api.crossref.org/works/<DOI>`：不需要金鑰，**不要加 Email 或任何個人資料**到網址或標頭；15 秒逾時，404 是查不到，其他錯誤是連不上。後台除了 Google 只連這個網址；前台不可以用到
+- Crossref 的回應轉成著作欄位寫在 `admin/src/lib/doi.js` 的 `fromCrossref`（類型、標題＋副標題、作者、期刊或會議、年份、卷期頁）；測試用 `tests/admin/fixtures/crossref.json` 存好的回應，不連網路。要支援新的著作類型或格式時，先把那篇的回應加進 fixture，再改 `fromCrossref`
+- 華藝（Airiti）登記的中文期刊 DOI 不在 Crossref，一定查不到；畫面會請使用者自己填
 
 ### Google 登入的設定
 

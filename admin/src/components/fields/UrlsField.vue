@@ -20,7 +20,7 @@ const remove = (index) => emit('input', rows.value.filter((_, i) => i !== index)
 
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <p :id="`l-${column}`" class="field-label">{{ field.label }}</p>
+    <p :id="`l-${field.target}-${column}`" class="field-label">{{ field.label }}</p>
     <div v-for="(url, index) in rows" :key="index" class="url-row">
       <input
         type="url"
@@ -28,7 +28,7 @@ const remove = (index) => emit('input', rows.value.filter((_, i) => i !== index)
         placeholder="https://"
         :value="url"
         :disabled="disabled"
-        :aria-labelledby="`l-${column}`"
+        :aria-labelledby="`l-${field.target}-${column}`"
         :aria-invalid="error ? 'true' : undefined"
         @input="set(index, $event.target.value)"
       />

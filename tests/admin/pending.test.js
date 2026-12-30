@@ -179,3 +179,7 @@ test('成員＋計畫＋得獎消息一起還原、再復原，每一步都不�
   assert.equal(records.projects[0].member_ids, P.member_ids)
   assert.deepEqual(records.news.map((n) => n.related_id), [M.id])
 })
+
+test('後台的成員狀態寫「在學」，不寫「現任」', () => {
+  assert.equal(displayValue('members', 'status', 'current', {}), '在學')
+})

@@ -39,8 +39,8 @@ function toggle(id, on) {
 
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <label class="field-label" :for="`f-${column}`">{{ field.label }}</label>
-    <input :id="`f-${column}`" v-model="query" type="search" placeholder="搜尋姓名，例如 王" :disabled="disabled" />
+    <label class="field-label" :for="`f-${field.target}-${column}`">{{ field.label }}</label>
+    <input :id="`f-${field.target}-${column}`" v-model="query" type="search" placeholder="搜尋姓名，例如 王" :disabled="disabled" />
     <ul class="people">
       <li v-for="person in rows" :key="person.id">
         <label>
