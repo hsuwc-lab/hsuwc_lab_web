@@ -67,3 +67,15 @@ export function awardPreset(project, members = []) {
     },
   }
 }
+
+// 專欄標籤：可以一次打好幾個（半形、全形逗號或頓號分隔）；已經在清單裡的不分大小寫不重複加，
+// 現有文章用過的（existing）不分大小寫視為同一個、沿用原本的寫法。回傳 { list, pending: '' }
+export function addTags(value, text, existing = []) {
+  const list = [...value.list]
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+  for (const tag of String(text ?? '').split(/[,，、]/).map((t) => t.trim()).filter(Boolean)) {
+    if (list.some((t) => same(t, tag))) continue
+    list.push(existing.find((t) => same(t, tag)) ?? tag)
+  }
+  return { list, pending: '' }
+}

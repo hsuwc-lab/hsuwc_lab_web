@@ -17,6 +17,9 @@ import UrlsField from './fields/UrlsField.vue'
 import AwardsField from './fields/AwardsField.vue'
 import NamesField from './fields/NamesField.vue'
 import ProjectAwardsField from './fields/ProjectAwardsField.vue'
+import DocField from './fields/DocField.vue'
+import SeriesField from './fields/SeriesField.vue'
+import TagsField from './fields/TagsField.vue'
 import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
@@ -36,7 +39,7 @@ const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
 const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField,
-  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField, projectAwards: ProjectAwardsField,
+  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField, projectAwards: ProjectAwardsField, doc: DocField, series: SeriesField, tags: TagsField,
 }
 const blank = (value) => !String(value ?? '').trim()
 
@@ -71,6 +74,20 @@ function noteOf(field) {
   if (warning) return warning
   if (field.languages !== 2 || props.lang !== 'en') return ''
   return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
+}
+
+// 專欄的欄位要多傳的東西：Google 文件（建立中、說明、標題有沒有填、建立的動作）、系列（全部的值，中英文一起改）
+function extrasOf(field) {
+  if (field.input === 'doc') {
+    const lang = columnOf(field).slice(-2)
+    return {
+      busy: Boolean(state.value.docBusy[lang]), message: state.value.docMessage[lang] ?? '',
+      titled: Boolean(String(state.value.values.title_zh || state.value.values.title_en || '').trim()),
+      create: () => props.form.createDoc(lang),
+    }
+  }
+  if (field.input === 'series') return { values: state.value.values }
+  return {}
 }
 
 // 灰字範例（按 Tab 帶入）：從專題帶來的（state.examples）優先，其次 records.js 的 example；只傳給有範例的格子
@@ -152,7 +169,8 @@ watch(() => props.focus, async (focus) => {
           :note="noteOf(field)"
           :disabled="locked(field)"
           :class="{ 'is-imported': state.locked.includes(field.key) }"
-          v-bind="exampleOf(field)"
+          v-bind="{ ...exampleOf(field), ...extrasOf(field) }"
+          @set="(pairs) => Object.entries(pairs).forEach(([at, value]) => form.input(at, value))"
           @input="form.input(columnOf(field), $event)"
           @open="emit('open', $event)"
           @add-award="emit('add-award')"
@@ -179,14 +197,14 @@ watch(() => props.focus, async (focus) => {
       <button v-if="!form.isNew.value" type="button" class="btn danger" :disabled="busy" @click="confirming = true">刪除</button>
       <span class="status">{{ form.dirty.value ? '有還沒儲存的變更' : '沒有變更' }}</span>
       <button type="button" class="btn" :disabled="!form.dirty.value || busy" @click="form.discard">放棄</button>
-      <button ref="saveBtn" type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || busy" @click="form.save">{{ state.saving ? '儲存中…' : '儲存' }}</button>
+      <button ref="saveBtn" type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || busy || Object.values(state.docBusy).some(Boolean)" @click="form.save">{{ state.saving ? '儲存中…' : '儲存' }}</button>
     </div>
     </fieldset>
 
     <ConfirmDialog
       v-if="confirming"
       :title="`刪除「${record.titleOf(state.opened)}」？`"
-      text="明天凌晨 3 點更新後會從網站消失"
+:text="state.tab === 'columns' ? '明天凌晨 3 點更新後會從網站消失。Google 文件會留在雲端的「專欄」資料夾，不會一起刪除' : '明天凌晨 3 點更新後會從網站消失'"
       confirm="刪除"
       :busy="store.saving"
       @confirm="remove"

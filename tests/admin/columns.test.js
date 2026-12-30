@@ -1,0 +1,130 @@
+// 教授專欄（records.js 的 columns）：id、檢查、標籤、系列、不會誤判未儲存、建立 Google 文件：npm test
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { recordToForm, changedFields, checkRecord } from '../../admin/src/lib/convert.js'
+import { makeId } from '../../admin/src/lib/ids.js'
+import { addTags } from '../../admin/src/lib/names.js'
+import { seriesOptions } from '../../admin/src/lib/series.js'
+import { GoogleError, messageOf } from '../../admin/src/lib/errors.js'
+import { RECORDS } from '../../admin/src/records.js'
+import { setup } from './helpers/fakeSheet.js'
+
+const TAB = 'columns'
+const DOC = 'https://docs.google.com/document/d/1AbCdEf123456/edit'
+const old = { id: 'c-20250501-0930', date: '2025-05-01', series_zh: '人機共生', series_en: 'Symbiosis', title_zh: '舊文章', title_en: '', summary_zh: '', summary_en: '', doc_zh: DOC, doc_en: '', author_ids: '', tags: 'AI, 健康', original_url: '', publish: true }
+
+test('id：c-年月日-時分，撞到時加 -2、-3', () => {
+  const now = new Date(2026, 11, 30, 9, 5)
+  assert.equal(makeId(TAB, {}, [], now), 'c-20261230-0905')
+  assert.equal(makeId(TAB, {}, ['c-20261230-0905'], now), 'c-20261230-0905-2')
+  assert.equal(makeId(TAB, {}, ['c-20261230-0905', 'c-20261230-0905-2'], now), 'c-20261230-0905-3')
+})
+
+test('勾了公開、中英文文件都空白：擋下；草稿不擋；文件連結不是 Google 文件：擋下', () => {
+  const base = { ...recordToForm(TAB, old), doc_zh: '', doc_en: '' }
+  assert.equal(checkRecord(TAB, { ...base, publish: true }).doc_zh, '公開前至少要有一份 Google 文件')
+  assert.equal(checkRecord(TAB, { ...base, publish: false }).doc_zh, undefined)
+  assert.equal(checkRecord(TAB, { ...base, publish: false, doc_en: 'https://docs.google.com/forms/d/abc/edit' }).doc_en, '請貼上 Google 文件的連結')
+  assert.equal(checkRecord(TAB, { ...base, publish: true, doc_en: DOC }).doc_zh, undefined)
+})
+
+test('標籤：存成半形逗號；打「AI，健康」拆成兩個；已經有的不分大小寫視為同一個，沿用原本的寫法', () => {
+  assert.deepEqual(addTags({ list: [], pending: '' }, 'AI，健康'), { list: ['AI', '健康'], pending: '' })
+  assert.deepEqual(addTags({ list: ['AI'], pending: '' }, 'ai、Data', ['Data Science', 'data']), { list: ['AI', 'data'], pending: '' })
+  const form = recordToForm(TAB, old)
+  assert.deepEqual(form.tags, { list: ['AI', '健康'], pending: '' })
+  assert.equal(checkRecord(TAB, { ...form, tags: { list: ['AI'], pending: '新' } }).tags, '輸入框還有字，請從清單選一個或按 Enter 加入，或把字清掉')
+})
+
+test('系列：由現有文章整理；同一個中文名稱有不同英文時用最新一篇的英文', () => {
+  assert.deepEqual(seriesOptions([
+    { date: '2025-01-01', series_zh: '人機共生', series_en: 'Old' },
+    { date: '2025-06-01', series_zh: '人機共生', series_en: 'Symbiosis' },
+    { date: '2025-03-01', series_zh: '', series_en: '' },
+    { date: '2025-02-01', series_zh: '健康', series_en: '' },
+  ]), [{ zh: '人機共生', en: 'Symbiosis' }, { zh: '健康', en: '' }])
+})
+
+test('現有文章打開不改：沒有變更；只改標題時只動標題那一格', () => {
+  const form = recordToForm(TAB, old)
+  assert.deepEqual(changedFields(TAB, form, old), [])
+  assert.deepEqual(changedFields(TAB, { ...form, title_zh: '新標題' }, old), ['title_zh'])
+  assert.equal(RECORDS.columns.noBatch, true)
+})
+
+// 假的 Drive：createDoc 被叫幾次、建立的文件
+function fakeDrive({ fail } = {}) {
+  const calls = []
+  let release
+  const gate = new Promise((r) => { release = r })
+  const createDoc = async (args) => {
+    calls.push(args)
+    await gate
+    if (fail) throw new GoogleError(fail)
+    return { id: 'doc1', url: 'https://docs.google.com/document/d/doc1/edit' }
+  }
+  return { calls, createDoc, release }
+}
+
+test('建立文件：連按兩次只送一次；建好後連結存進草稿並提示；放進後台測試資料夾', async () => {
+  const drive = fakeDrive()
+  const { form, drafts, toasts } = setup({ createDoc: drive.createDoc })
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  const a = form.createDoc('zh')
+  const b = form.createDoc('zh')
+  assert.equal(form.state.docBusy.zh, true)
+  drive.release()
+  await Promise.all([a, b])
+  assert.equal(drive.calls.length, 1)
+  assert.equal(drive.calls[0].folderId, '1-pxfZ-Rdk9db4zZRPslcG51BHGqK__7K')
+  assert.equal(drive.calls[0].name, '新文章')
+  assert.ok(drive.calls[0].key)
+  assert.equal(form.state.values.doc_zh, 'https://docs.google.com/document/d/doc1/edit')
+  assert.equal(drafts.get('columns:new').values.doc_zh, 'https://docs.google.com/document/d/doc1/edit')
+  assert.ok(toasts.includes('文件建好了，寫完回來按儲存'))
+})
+
+test('建立文件：標題空白不能建立；同一張表單再按沿用同一個 key（建好但回應遺失時不會多一份）', async () => {
+  const drive = fakeDrive({ fail: 'network' })
+  const { form } = setup({ createDoc: drive.createDoc })
+  form.open(TAB, null)
+  assert.equal(await form.createDoc('zh'), null)
+  assert.equal(form.state.docMessage.zh, '先填標題')
+  assert.equal(drive.calls.length, 0)
+  form.input('title_zh', '新文章')
+  const first = form.createDoc('en')
+  drive.release()
+  await first
+  assert.equal(form.state.docMessage.en, messageOf('network'))
+  await form.createDoc('en')
+  assert.equal(drive.calls[0].key, drive.calls[1].key)
+  assert.equal(drive.calls[0].name, '新文章（English）')
+})
+
+test('建立文件途中換了表單：晚到的結果不能填進別篇', async () => {
+  const drive = fakeDrive()
+  const { sheet, form } = setup({ createDoc: drive.createDoc })
+  sheet.seed(TAB, [{ ...old, doc_zh: '' }])
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  const job = form.createDoc('zh')
+  form.open(TAB, old.id)
+  drive.release()
+  await job
+  assert.equal(form.state.values.doc_zh, '')
+})
+
+test('建立文件途中不能存檔；登入過期、沒有權限的提示和其他 Google 錯誤相同', async () => {
+  for (const kind of ['expired', 'forbidden']) {
+    const drive = fakeDrive({ fail: kind })
+    const { form } = setup({ createDoc: drive.createDoc })
+    form.open(TAB, null)
+    form.input('title_zh', '新文章')
+    const job = form.createDoc('zh')
+    assert.equal(await form.save(), false)
+    drive.release()
+    await job
+    assert.equal(form.state.docMessage.zh, messageOf(kind))
+  }
+})

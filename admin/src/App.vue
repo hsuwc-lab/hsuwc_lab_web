@@ -48,7 +48,8 @@ function readHash() {
   const id = location.hash.replace(/^#\/?/, '')
   if (id === 'pending') return 'pending'
   // 新增多筆：#/batch/news
-  if (id.startsWith('batch/') && RECORDS[id.slice('batch/'.length)]) return `batch:${id.slice('batch/'.length)}`
+  // 不提供新增多筆的（專欄）網址打不開，回到首頁
+  if (id.startsWith('batch/') && RECORDS[id.slice('batch/'.length)] && !RECORDS[id.slice('batch/'.length)].noBatch) return `batch:${id.slice('batch/'.length)}`
   return PAGES.some((page) => page.id === id) ? id : 'home'
 }
 // 從新增多筆的頁面離開（點左邊選單的頁面）：還有沒存的內容先問一次，選「繼續編輯」就留在原頁

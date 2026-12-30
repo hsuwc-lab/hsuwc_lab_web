@@ -5,6 +5,7 @@ import { TABS } from '../../../shared/schema.js'
 import { fieldsOf, columnsOf } from '../records.js'
 import { normalize } from './save.js'
 import { splitUrls, isHttpUrl, splitNames } from '../../../shared/related.js'
+import { docIdOf } from './doc.js'
 
 // 複選的格子：表單裡是陣列，試算表是半形逗號分隔（讀的時候逗號後的空白也認得）
 const MULTI = ['pills', 'people', 'collab']
@@ -14,6 +15,11 @@ const splitList = (text) => String(text ?? '').split(',').map((part) => part.tri
 const listItem = (item) => (typeof item === 'string' ? item : `new:${item.name_zh}`)
 
 const shown = (field, values) => !field.showIf || field.showIf(values)
+// 一格是清單＋輸入框的（表單的值是 { list, pending }）：專題成員、專欄標籤。pending 是輸入框還沒加入的字，不寫進試算表
+const PENDING_LISTS = {
+  names: { split: splitNames, message: '輸入框還有字，請從名單選一位，或把字清掉' },
+  tags: { split: (text) => String(text ?? '').split(/[,，]/).map((part) => part.trim()).filter(Boolean), message: '輸入框還有字，請從清單選一個或按 Enter 加入，或把字清掉' },
+}
 const blank = (value) => !String(value ?? '').trim()
 
 // 試算表的一列 → 表單
@@ -22,9 +28,8 @@ export function recordToForm(tab, record) {
   for (const field of fieldsOf(tab)) {
     if (field.virtual) form[field.key] = []
     if (field.input === 'urls') form[field.key] = splitUrls(record?.[field.key])
-    // 專題成員：pending 是輸入框裡還沒按「加入」的字，不寫進試算表
-    if (field.input === 'names') form[field.key] = { list: splitNames(record?.[field.key]), pending: '' }
-    if (field.virtual || field.input === 'urls' || field.input === 'names') continue
+    if (PENDING_LISTS[field.input]) form[field.key] = { list: PENDING_LISTS[field.input].split(record?.[field.key]), pending: '' }
+    if (field.virtual || field.input === 'urls' || PENDING_LISTS[field.input]) continue
     for (const column of columnsOf(field)) {
       const value = record?.[column]
       const formKey = field.languages === 2 ? column : field.key
@@ -45,7 +50,7 @@ export function upgradeValues(tab, values) {
   for (const field of fieldsOf(tab)) {
     const value = result[field.key]
     if (field.input === 'urls' && !Array.isArray(value)) result[field.key] = splitUrls(value)
-    if (field.input === 'names' && (value == null || typeof value !== 'object')) result[field.key] = { list: splitNames(value), pending: '' }
+    if (PENDING_LISTS[field.input] && (value == null || typeof value !== 'object')) result[field.key] = { list: PENDING_LISTS[field.input].split(value), pending: '' }
   }
   return result
 }
@@ -76,7 +81,7 @@ export function formToRecord(tab, values) {
       if (field.input === 'check') record[column] = value === true
       else if (MULTI.includes(field.input)) record[column] = (value ?? []).map(listItem).join(',')
       else if (field.input === 'urls') record[column] = (value ?? []).map((url) => url.trim()).filter(Boolean).join('\n')
-      else if (field.input === 'names') record[column] = (value?.list ?? []).join(',')
+      else if (PENDING_LISTS[field.input]) record[column] = (value?.list ?? []).join(',')
       else if (types[column] === 'number') record[column] = blank(value) ? '' : Number(value) + (field.offset ?? 0)
       else if (column in record && blank(value)) continue
       else record[column] = String(value ?? '').trim()
@@ -92,7 +97,7 @@ export function changedFields(tab, values, opened) {
   const was = formToRecord(tab, recordToForm(tab, opened))
   const virtual = fieldsOf(tab).filter((field) => field.virtual && values[field.key]?.length).map((field) => field.key)
   // 專題成員輸入框還有字沒加入：也算有變更（不然關掉時不會問，打的字就不見了）
-  const pending = fieldsOf(tab).filter((field) => field.input === 'names' && !blank(values[field.key]?.pending)).map((field) => field.key)
+  const pending = fieldsOf(tab).filter((field) => PENDING_LISTS[field.input] && !blank(values[field.key]?.pending)).map((field) => field.key)
   return [...new Set([...Object.keys(mine).filter((column) => normalize(mine[column]) !== normalize(was[column])), ...virtual, ...pending])]
 }
 
@@ -109,7 +114,7 @@ export function checkRecord(tab, values, context = {}) {
     const empty = field.input === 'check' ? !value : Array.isArray(value) ? !value.length : blank(value)
     if (required && empty) errors[at] = '必填'
     else if (field.input === 'url' && !blank(value) && !/^https?:\/\//i.test(String(value).trim())) errors[at] = '請貼上完整網址，開頭是 https://'
-    else if (field.input === 'names' && !blank(value?.pending)) errors[at] = '輸入框還有字，請從名單選一位，或把字清掉'
+    else if (PENDING_LISTS[field.input] && !blank(value?.pending)) errors[at] = PENDING_LISTS[field.input].message
     else if (field.input === 'urls' && (value ?? []).some((url) => !blank(url) && !isHttpUrl(url))) errors[at] = '請貼上完整網址，開頭是 https://'
     else if (field.input === 'year' && !blank(value) && !/^\d{1,3}$/.test(String(value).trim())) {
       errors[at] = /^\d{4}$/.test(String(value).trim()) ? '請填民國年，例如 114' : '請填數字，例如 114'
@@ -117,6 +122,12 @@ export function checkRecord(tab, values, context = {}) {
     if (field.check && !errors[at]) {
       const message = field.check(values, context.records ?? {}, context.own ?? [])
       if (message) errors[at] = message
+    }
+  }
+  // 專欄的內文連結：中英文各自檢查，要是 Google 文件的網址
+  for (const field of fieldsOf(tab).filter((f) => f.input === 'doc')) {
+    for (const column of [`${field.key}_zh`, `${field.key}_en`]) {
+      if (!errors[column] && !blank(values[column]) && !docIdOf(values[column])) errors[column] = '請貼上 Google 文件的連結'
     }
   }
   return errors

@@ -18,7 +18,8 @@ export function missingEnglish(cells) {
 export function recordCells(tab, values, opened) {
   const before = opened ? recordToForm(tab, opened) : null
   return fieldsOf(tab)
-    .filter((field) => field.languages === 2 && (!field.showIf || field.showIf(values)))
+    // 專欄內文（Google 文件）、系列不算：英文文件選填，沒有時英文頁顯示中文版
+    .filter((field) => field.languages === 2 && !['doc', 'series'].includes(field.input) && (!field.showIf || field.showIf(values)))
     .map((field) => ({
       label: field.label,
       zh: values[`${field.key}_zh`],

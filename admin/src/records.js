@@ -3,11 +3,13 @@
 //   input：text 一行、long 多行、url、choice 按鈕單選、select 下拉選單、date 日期、month 年月、check 勾選、
 //          pills 按鈕複選、people 成員複選、collab 跨領域合作（後三種在表單裡是陣列，存成半形逗號分隔）、
 //          year 民國年（offset 1911：試算表存西元）、urls 多個網址（陣列，存成換行分隔）、photo 照片、
-//          doi DOI＋「帶入」按鈕（著作）、projectAwards 專題的獲獎消息（不是試算表的欄）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
+//          doi DOI＋「帶入」按鈕（著作）、doc 專欄內文的 Google 文件（中英文各一份，fields/DocField.vue）、
+//          series 專欄系列（中英文一起選，fields/SeriesField.vue）、tags 專欄標籤（{ list, pending }，fields/TagsField.vue）、projectAwards 專題的獲獎消息（不是試算表的欄）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
 //   languages：2 = 中英文各一格（key_zh、key_en）；1 = 只有一格，寫在 column（沒寫就是 key）
 //   required：true 或 (values) => boolean；showIf 為假時不顯示、不檢查；clearWhenHidden：隱藏時存成空白
 //   hint：文字或 (values, records) => 文字；options：(records, values) => [{ value, label }]
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
+//   noBatch（整種資料的設定）：不提供新增多筆（專欄）
 //   copyOnly（整種資料的設定）：新增多筆「複製上一筆」只複製這幾格
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
 //   example：(values, 格子) => 灰字範例（空白時顯示，按 Tab 才帶入，見 fields/TextField.vue）
@@ -245,6 +247,33 @@ export const RECORDS = {
       { key: 'show', label: '顯示在網站上', input: 'check', languages: 1 },
     ],
     defaults: (records, now) => ({ year: String(now.getFullYear()), show: true }),
+  },
+  columns: {
+    label: '專欄',
+    page: 'column',
+    path: () => '/column',
+    detailPath: (id) => `/column/${id ?? 'new'}`,
+    titleOf: (record) => record?.title_zh || record?.title_en || '（沒有標題）',
+    sort: (a, b) => String(b.date).localeCompare(String(a.date)),
+    metaOf: (record) => [record.date, record.publish ? '' : '草稿'],
+    // 一篇一篇寫，內文在各自的 Google 文件：不提供新增多筆
+    noBatch: true,
+    fields: [
+      { key: 'title', label: '標題', input: 'text', languages: 2, required: true },
+      { key: 'date', label: '發布日期', input: 'date', languages: 1, required: true },
+      {
+        key: 'doc', label: '內文（Google 文件）', input: 'doc', languages: 2,
+        // 公開的文章要有內文；草稿不擋。連結格式在 lib/convert.js 的 checkRecord 檢查（中英文各自）
+        check: (values) => (values.publish && !String(values.doc_zh ?? '').trim() && !String(values.doc_en ?? '').trim() ? '公開前至少要有一份 Google 文件' : ''),
+      },
+      { key: 'summary', label: '摘要', input: 'long', languages: 2 },
+      { key: 'series', label: '系列', input: 'series', languages: 2 },
+      { key: 'tags', label: '標籤', input: 'tags', languages: 1 },
+      { key: 'author_ids', label: '作者', input: 'people', languages: 1, hint: '不選就是教授' },
+      { key: 'original_url', label: '原文連結', input: 'url', languages: 1 },
+      { key: 'publish', label: '公開這篇文章', input: 'check', languages: 1, hint: '沒勾就是草稿，不會出現在網站上' },
+    ],
+    defaults: (records, now) => ({ date: today(now), publish: false }),
   },
 }
 
