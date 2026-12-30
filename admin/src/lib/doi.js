@@ -106,12 +106,17 @@ export const DOI_MESSAGES = {
   network: '連不上 Crossref，可以稍後再按「帶入」，或直接填寫',
 }
 
-// 和現有的其他著作 DOI 相同（不分大小寫）：{ id, title }；exceptId 是正在編輯的那一篇
-export function duplicateOf(doi, publications, exceptId = null) {
+// 和現有的其他著作 DOI 相同（不分大小寫）：{ id, title }
+// own：自己的著作 id（正在編輯的那一篇，以及這張表單或卡片送出過的，見 ownPublications），不算重複
+export function duplicateOf(doi, publications, own = []) {
   const key = String(doi ?? '').trim().toLowerCase()
-  const same = key && (publications ?? []).find((p) => p.id !== exceptId && String(p.doi ?? '').trim().toLowerCase() === key)
+  const skip = [own].flat()
+  const same = key && (publications ?? []).find((p) => !skip.includes(p.id) && String(p.doi ?? '').trim().toLowerCase() === key)
   return same ? { id: same.id, title: same.title } : null
 }
+// 自己的著作 id：正在編輯的那一篇＋送出紀錄（sent）裡的著作。斷線時可能其實已經寫進去了，
+// 重新整理後試算表裡就有這一篇；它是自己的，不能當成重複擋下（再存時 saveNew 會改成修改那一列）
+export const ownPublications = (id, sent) => [id, ...(sent ?? []).filter((s) => s.tab === 'publications').map((s) => s.id)].filter(Boolean)
 
 // 把 Crossref 的結果帶進表單：
 //   新增：空白的、之前帶入的（locked）、預設值（defaults）、extra（複製來還沒改的）換成帶入的；使用者自己打的保留並提示

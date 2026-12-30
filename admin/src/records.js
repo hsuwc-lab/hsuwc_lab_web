@@ -9,7 +9,7 @@
 //   hint：文字或 (values, records) => 文字；options：(records, values) => [{ value, label }]
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
-//   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, id) => 錯誤訊息（擋存檔）；detail：旁邊放「看詳情頁」
+//   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, own) => 錯誤訊息（擋存檔；own 是自己的 id：編輯中的那一筆與送出過的，lib/doi.js 的 ownPublications）；detail：旁邊放「看詳情頁」
 //   column＋accepts：好幾格寫同一欄時（得獎的專題、得獎的學位論文都寫 related_id），讀回來時靠 accepts 分給對的那一格
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
 import zh from '../../src/locales/zh.json' with { type: 'json' }
@@ -117,7 +117,7 @@ export const RECORDS = {
         key: 'doi', label: 'DOI', input: 'doi', languages: 1, hint: '例如 10.4018/JGIM.318661；貼上完整網址也可以。選填，華藝登記的中文期刊查不到，請直接填寫',
         tidy: (text) => String(text).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
         // 已經有這篇著作就不能再存一篇（使用者決定，2026-12-29）；編輯那一篇自己不算
-        check: (values, records, id) => (duplicateOf(values.doi, records.publications, id) ? '已經有這篇著作，請打開那一篇修改' : ''),
+        check: (values, records, own) => (duplicateOf(values.doi, records.publications, own) ? '已經有這篇著作，請打開那一篇修改' : ''),
       },
       { key: 'type', label: '類型', input: 'choice', languages: 1, required: true, options: () => options(zh.publications.types) },
       {

@@ -95,6 +95,7 @@ const numbers = (keys) => keys.map((key) => `ç¬¬ ${props.batch.numberOf(key)} ç­
       :copied="batch.copiedOf(entry)"
       :warnings="batch.warningsOf(entry)"
       :only="state.entries.length === 1"
+      :own="batch.ownOf(entry)"
       :full="batch.full.value"
       @input="(at, value) => batch.input(index, at, value)"
       @copy="add(batch.copyAt(index))"

@@ -29,6 +29,7 @@ const props = defineProps({
   copied: { type: Array, default: () => [] },    // 複製來還沒改的格子 [{ key, label }]
   warnings: { type: Array, default: () => [] },  // 同一批裡同名、相同 DOI 的提醒
   only: { type: Boolean, default: false },       // 只剩這一張時不顯示「移除」
+  own: { type: Array, default: () => [] },       // 這張卡片自己送出過的著作 id（不算重複）
   full: { type: Boolean, default: false },       // 到了上限，不能再複製
 })
 const emit = defineEmits(['input', 'copy', 'remove', 'confirm', 'photo', 'import', 'unlock', 'open'])
@@ -73,7 +74,7 @@ const title = computed(() => {
 })
 const isCopied = (cell) => props.copied.some((c) => c.key === cell.column)
 const isLocked = (cell) => props.entry.locked.includes(cell.key)
-const duplicate = computed(() => (props.tab === 'publications' ? duplicateOf(values.value.doi, store.records.publications) : null))
+const duplicate = computed(() => (props.tab === 'publications' ? duplicateOf(values.value.doi, store.records.publications, props.own) : null))
 </script>
 
 <template>

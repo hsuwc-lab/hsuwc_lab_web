@@ -21,6 +21,8 @@ export function fakeSheet() {
   refresh()
   const sheet = {
     store, fail: [], uploads: 0, readFails: false,
+    // 重新整理：store 換成試算表現在的內容（像重新整理頁面後的 loadAll）
+    refresh,
     records: (tab) => toRecords(rows[tab], TABS[tab].fields),
     // 先放進試算表的資料（例如已經存在的著作）
     seed(tab, list) {
@@ -62,9 +64,8 @@ export function memoryStorage() {
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k), key: (i) => [...map.keys()][i] ?? null, get length() { return map.size } }
 }
 // deps：再換掉其他東西（例如查 DOI 的 lookupDoi）
-export function setup(deps = {}) {
-  const sheet = fakeSheet()
-  const drafts = createDrafts(memoryStorage(), 'test')
+// shared：{ sheet, drafts } 沿用另一次 setup 的（像重新整理頁面：試算表和瀏覽器的草稿還在，表單是新的）
+export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test') } = {}) {
   let unsaved = []
   const toasts = []
   const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {} }
@@ -73,9 +74,7 @@ export function setup(deps = {}) {
 }
 
 // 新增多筆（useBatch.js）
-export function setupBatch(deps = {}) {
-  const sheet = fakeSheet()
-  const drafts = createDrafts(memoryStorage(), 'test')
+export function setupBatch(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test') } = {}) {
   const toasts = []
   const notify = { toast: (t) => toasts.push(t.text), unsaved() {} }
   const batch = useBatch({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })

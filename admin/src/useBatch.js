@@ -5,7 +5,7 @@ import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf } from './records.js'
 import { clearHidden, checkRecord } from './lib/convert.js'
 import { blankEntry, copyEntry, touch, confirmSame, copiedFields, isEmptyEntry } from './lib/batch.js'
-import { parseDois, applyDoi, duplicateOf, DOI_MESSAGES } from './lib/doi.js'
+import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 import { saveNew, reportUnsure } from './saveNew.js'
 import { saveOps, findSent, loadAll, store } from './store.js'
 import { uploadPhoto } from './google/drive.js'
@@ -41,6 +41,8 @@ export function useBatch({ drafts, notify, deps = {} }) {
   const filled = computed(() => state.entries.filter((entry) => !isEmpty(entry)))
   const dirty = computed(() => Boolean(state.tab) && (filled.value.length > 0 || state.removed.length > 0))
   const indexOf = (key) => state.entries.findIndex((entry) => entry.key === key)
+  // 這張卡片自己送出過的著作 id：斷線時可能其實已經寫進去，重新整理後不算重複（lib/doi.js 的 ownPublications）
+  const ownOf = (entry) => ownPublications(null, entry.sent)
 
   // ===== 草稿 =====
   function remember() {
@@ -166,7 +168,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
     const doi = parseDois(entry.values.doi)[0]
     controllers.get(key)?.abort()
     if (!doi) return update(index, { doi: { loading: false, message: DOI_MESSAGES.empty } })
-    if (duplicateOf(doi, records().publications)) return
+    if (duplicateOf(doi, records().publications, ownOf(entry))) return
     const controller = new AbortController()
     controllers.set(key, controller)
     update(index, { doi: { loading: true, message: '' } })
@@ -194,11 +196,13 @@ export function useBatch({ drafts, notify, deps = {} }) {
   async function pasteDois(text) {
     const dois = parseDois(text)
     const existing = []
+    // 先比對這一批的卡片，再比對試算表（排除這一批送出過的）：自己寫進去的列在「這一批裡已經有」，不附「打開」
+    const own = state.entries.flatMap(ownOf)
     const fresh = dois.filter((doi) => {
-      const saved = duplicateOf(doi, records().publications)
-      const inBatch = !saved && state.entries.find((e) => String(e.values.doi ?? '').trim().toLowerCase() === doi.toLowerCase())
-      if (saved) existing.push({ doi, ...saved })
-      else if (inBatch) existing.push({ doi, title: inBatch.values.title || '這一批裡已經有的卡片', inBatch: true })
+      const inBatch = state.entries.find((e) => parseDois(e.values.doi)[0]?.toLowerCase() === doi.toLowerCase())
+      const saved = !inBatch && duplicateOf(doi, records().publications, own)
+      if (inBatch) existing.push({ doi, title: inBatch.values.title || '這一批裡已經有的卡片', inBatch: true })
+      else if (saved) existing.push({ doi, ...saved })
       return !saved && !inBatch
     })
     state.queue = { running: fresh.length > 0, done: 0, total: fresh.length, existing }
@@ -228,7 +232,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
 
   // ===== 檢查 =====
   function checkEntry(entry) {
-    const errors = checkRecord(state.tab, entry.values, { records: records(), id: null })
+    const errors = checkRecord(state.tab, entry.values, { records: records(), own: ownOf(entry) })
     if ((entry.values.awards ?? []).some((award) => !String(award.title_zh ?? '').trim() || !award.date)) errors.awards = '每個得獎都要填獎項名稱與日期'
     return errors
   }
@@ -319,6 +323,6 @@ export function useBatch({ drafts, notify, deps = {} }) {
   return {
     state, dirty, filled, full, errorCards, open, close, addBlank, copyLast, copyAt, remove, undoRemove,
     input, confirm, setPhoto, unlock, importDoi, pasteDois, stop: () => { stopQueue = true }, save, discardAll,
-    copiedOf, warningsOf, numberOf, label: () => RECORDS[state.tab]?.label ?? '',
+    copiedOf, warningsOf, numberOf, ownOf, label: () => RECORDS[state.tab]?.label ?? '',
   }
 }

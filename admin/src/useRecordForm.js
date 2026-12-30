@@ -10,7 +10,7 @@ import { saveOps, findSent, loadAll, store } from './store.js'
 import { saveNew, sentList, reportUnsure } from './saveNew.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
-import { parseDois, applyDoi, duplicateOf, DOI_MESSAGES } from './lib/doi.js'
+import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
 
@@ -102,7 +102,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.errors = []
     state.message = ''
     if (Object.keys(state.fieldErrors).length) {
-      const now = checkRecord(state.tab, state.values, { records: io.store.records, id: state.id })
+      const now = checkRecord(state.tab, state.values, { records: io.store.records, own: own.value })
       state.fieldErrors = Object.fromEntries(Object.keys(state.fieldErrors).filter((k) => now[k]).map((k) => [k, now[k]]))
     }
     remember()
@@ -151,8 +151,10 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.locked = []
     remember()
   }
+  // 自己的著作 id：這一篇＋送出過、可能其實已經寫進去的（不算重複）
+  const own = computed(() => ownPublications(state.id, state.sent))
   // DOI 和現有的其他著作相同（不分大小寫）：{ id, title }
-  const doiDuplicate = computed(() => (state.tab === 'publications' ? duplicateOf(state.values.doi, io.store.records.publications, state.id) : null))
+  const doiDuplicate = computed(() => (state.tab === 'publications' ? duplicateOf(state.values.doi, io.store.records.publications, own.value) : null))
 
   // 選好新照片（或按「換一張」清掉）
   function setPhoto(photo) {
@@ -212,7 +214,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   async function save() {
     const { tab } = state
     clearMessages()
-    const fieldErrors = checkRecord(tab, state.values, { records: io.store.records, id: state.id })
+    const fieldErrors = checkRecord(tab, state.values, { records: io.store.records, own: own.value })
     if ((state.values.awards ?? []).some((award) => !String(award.title_zh ?? '').trim() || !award.date)) fieldErrors.awards = '每個得獎都要填獎項名稱與日期'
     const first = Object.keys(fieldErrors)[0]
     if (first) {
