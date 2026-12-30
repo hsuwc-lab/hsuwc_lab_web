@@ -1,5 +1,5 @@
 // 同步主程式：npm run sync
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { SHEETS, FOLDERS, PHOTO_SIZES, DATA_DIR, IMAGES_DIR } from './config.js'
 import { TABS } from '../../shared/schema.js'
 import { readSheets } from './google.js'
@@ -61,7 +61,9 @@ async function main() {
   if (photoRow) photoRow.text_zh = professor.result[photoRow.text_zh] ?? ''
 
   // 6. 專欄：文件轉成 content_zh／content_en
-  const columns = await buildColumns(output.columns, `${IMAGES_DIR}/columns`)
+  //    上次的 columns.json 當備用：讀不到文件時保留上次的內文（檔案不存在或壞掉時當成沒有）
+  const previous = await readFile(`${DATA_DIR}/columns.json`, 'utf8').then(JSON.parse).catch(() => [])
+  const columns = await buildColumns(output.columns, `${IMAGES_DIR}/columns`, { previous: Array.isArray(previous) ? previous : [] })
   output.columns = columns.columns
 
   // 7. 印出全部警告，寫入 JSON
@@ -73,7 +75,8 @@ async function main() {
     await writeJson(`${DATA_DIR}/${name}.json`, records)
     console.log(`✅ ${name}.json：${records.length} 筆`)
   }
-  await writeJson(`${DATA_DIR}/meta.json`, { updated_at: new Date().toISOString() })
+  // column_doc_errors：讀不到的專欄文件（只有文章 id 與語言），後台靠它提醒
+  await writeJson(`${DATA_DIR}/meta.json`, { updated_at: new Date().toISOString(), column_doc_errors: columns.docErrors })
   console.log('\n同步完成。')
 }
 
