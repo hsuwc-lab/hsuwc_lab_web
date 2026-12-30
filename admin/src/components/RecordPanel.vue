@@ -73,6 +73,13 @@ function noteOf(field) {
   return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
 }
 
+// 灰字範例（按 Tab 帶入）：從專題帶來的（state.examples）優先，其次 records.js 的 example；只傳給有範例的格子
+function exampleOf(field) {
+  const column = columnOf(field)
+  const text = state.value.examples?.[column] || field.example?.(state.value.values, column) || ''
+  return text ? { example: text } : {}
+}
+
 const confirming = ref(false)
 // 刪除失敗時原因顯示在表單裡（被引用、被別人改過），確認視窗一律關掉
 async function remove() {
@@ -145,6 +152,7 @@ watch(() => props.focus, async (focus) => {
           :note="noteOf(field)"
           :disabled="locked(field)"
           :class="{ 'is-imported': state.locked.includes(field.key) }"
+          v-bind="exampleOf(field)"
           @input="form.input(columnOf(field), $event)"
           @open="emit('open', $event)"
           @add-award="emit('add-award')"

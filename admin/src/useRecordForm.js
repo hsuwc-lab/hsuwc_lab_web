@@ -53,6 +53,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     honorAsk: false,
     // 刪除專題被獲獎消息擋下時，那幾則消息 [{ tab, id, title }]：彈出清單讓使用者勾要不要一併刪除（CascadeDialog.vue）
     cascade: null,
+    // 灰字範例 { 格子: 文字 }：從專題新增獲獎消息時的標題、摘要；按 Tab 才帶入（TextField），不是表單的值
+    examples: {},
   })
   let saving = null  // 進行中的存檔（Promise）：重複按「儲存」拿到同一個結果，只寫一次
   let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
@@ -70,7 +72,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
 
   // 打開一筆（id 是 null 代表新增）；找不到（別人剛刪掉）回傳 false
   // preset：新增時先填好的值（例如從專題新增獲獎消息），算進預設內容、不算使用者改過；有草稿時用草稿、不蓋掉
-  function open(tab, id, preset = null) {
+  function open(tab, id, presetWithExamples = null) {
+    const { examples = {}, ...preset } = presetWithExamples ?? {}
     if (state.saving) return false
     const record = id ? current(tab, id) : null
     if (id && !record) return false
@@ -94,6 +97,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.conflict = null
     state.honorAsk = false
     state.cascade = null
+    state.examples = draft ? {} : examples
     clearMessages()
     return true
   }

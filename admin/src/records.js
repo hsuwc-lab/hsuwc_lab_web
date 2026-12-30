@@ -10,6 +10,7 @@
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
 //   copyOnly（整種資料的設定）：新增多筆「複製上一筆」只複製這幾格
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
+//   example：(values, 格子) => 灰字範例（空白時顯示，按 Tab 才帶入，見 fields/TextField.vue）
 //   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, own) => 錯誤訊息（擋存檔；own 是自己的 id：編輯中的那一筆與送出過的，lib/doi.js 的 ownPublications）；detail：旁邊放「看詳情頁」
 //   column＋accepts：好幾格寫同一欄時（得獎的專題、得獎的學位論文都寫 related_id），讀回來時靠 accepts 分給對的那一格
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
@@ -36,7 +37,7 @@ const isAward = (values) => values.category === 'Award'
 // 獲獎的人：學生的身分和成員的學籍同一套代碼（前台精選獎項、專題獲獎都靠它挑）；教授在 zh.json 沒有這個詞
 // 消息摘要的範例提示，依分類
 const SUMMARY_HINTS = {
-  Award: '選填，消息頁會顯示，首頁不顯示。例如：恭賀團隊成員王小明、李小華以「AI 語音助理的擬人化設計」參賽，獲得「大專校院資訊應用服務創新競賽」佳作。',
+  Award: '選填，消息頁會顯示，首頁不顯示。可以寫隊名、作品名稱、指導教授或評審評語',
   Event: '選填，消息頁會顯示在標題下方。例如：活動時間、地點與一兩句說明',
   News: '選填，一兩句說明，消息頁會顯示在標題下方',
   Publication: '選填，一兩句說明，消息頁會顯示在標題下方',
@@ -63,7 +64,8 @@ export const RECORDS = {
       },
       {
         key: 'title', label: '標題', input: 'text', languages: 2, required: true,
-        hint: (values) => (isAward(values) ? '寫「誰＋獲＋比賽或頒獎單位＋獎項名稱」，例如：王小明、李小華獲全國大專校院智慧創新競賽佳作。不用寫年份和碩士生、專題生這類身分，網站會自動加上' : ''),
+        hint: (values) => (isAward(values) ? '範例：王小明、李小華獲全國大專校院智慧創新競賽佳作。不用寫年份和碩士生、專題生這類身分，網站會自動加上' : ''),
+        example: (values, column) => (isAward(values) && column === 'title_zh' ? '王小明、李小華獲全國大專校院智慧創新競賽佳作' : ''),
       },
       {
         key: 'related_project', column: 'related_id', accepts: (id) => !isMemberId(id), label: '得獎的專題', input: 'select', languages: 1,
@@ -81,7 +83,10 @@ export const RECORDS = {
           .filter((m) => m.status === 'alumni' && m.degree === values.award_to)
           .map((m) => ({ value: m.id, label: [m.name_zh, m.thesis_title_zh || m.thesis_title_en].filter(Boolean).join('　') })),
       },
-      { key: 'summary', label: '摘要', input: 'long', languages: 2, hint: (values) => SUMMARY_HINTS[values.category] ?? SUMMARY_HINTS.News },
+      {
+        key: 'summary', label: '摘要', input: 'long', languages: 2, hint: (values) => SUMMARY_HINTS[values.category] ?? SUMMARY_HINTS.News,
+        example: (values, column) => (isAward(values) && column === 'summary_zh' ? '恭賀團隊成員王小明、李小華以「AI 語音助理的擬人化設計」參賽，獲得「大專校院資訊應用服務創新競賽」佳作。' : ''),
+      },
       {
         key: 'honor', label: '放到首頁「成就與榮譽」', input: 'check', languages: 1, showIf: isAward, clearWhenHidden: true,
         hint: (values, records) => `首頁最多顯示 5 則，目前已勾 ${(records.news ?? []).filter((n) => n.category === 'Award' && n.honor).length} 則`,

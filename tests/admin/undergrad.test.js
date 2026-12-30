@@ -107,6 +107,17 @@ test('新增多筆：複製上一筆只複製年份與「顯示在網站上」',
   assert.equal(copy.values.video_url, '')
 })
 
+test('從專題新增獲獎消息：標題與摘要的範例放在 state.examples（灰字），不是表單的值', async () => {
+  const { sheet, form } = setup()
+  sheet.seed(TAB, [old])
+  form.open('news', null, { category: 'Award', award_to: 'undergrad', related_project: 'u-2025-1', examples: { title_zh: '甲獲', summary_zh: '恭賀' } })
+  assert.equal(form.state.values.title_zh, '')
+  assert.deepEqual(form.state.examples, { title_zh: '甲獲', summary_zh: '恭賀' })
+  assert.equal(form.dirty.value, false)
+  form.open('news', null)
+  assert.deepEqual(form.state.examples, {})
+})
+
 test('從專題新增獲獎消息：先填好分類、獲獎的人、得獎的專題；標題空白；先填好的不算改過', async () => {
   const { sheet, form } = setup()
   sheet.seed(TAB, [old])
@@ -163,9 +174,12 @@ test('消息：獲獎時標題與摘要有寫法提示；欄位順序是獲獎�
   const keys = fields.map((f) => f.key)
   assert.deepEqual(keys.slice(0, 7), ['category', 'date', 'award_to', 'title', 'related_project', 'related_thesis', 'summary'])
   const hint = (key, values) => { const f = fields.find((x) => x.key === key); return typeof f.hint === 'function' ? f.hint(values, {}) : f.hint ?? '' }
-  assert.match(hint('title', { category: 'Award' }), /誰＋獲＋比賽或頒獎單位＋獎項名稱/)
+  assert.match(hint('title', { category: 'Award' }), /^範例：王小明、李小華獲全國大專校院智慧創新競賽佳作。不用寫年份/)
   assert.equal(hint('title', { category: 'News' }), '')
-  assert.match(hint('summary', { category: 'Award' }), /恭賀團隊成員王小明、李小華/)
+  const example = (key, values, column) => fields.find((x) => x.key === key).example(values, column)
+  assert.equal(example('title', { category: 'Award' }, 'title_zh'), '王小明、李小華獲全國大專校院智慧創新競賽佳作')
+  assert.match(example('summary', { category: 'Award' }, 'summary_zh'), /^恭賀團隊成員王小明、李小華/)
+  assert.equal(example('summary', { category: 'News' }, 'summary_zh'), '')
   assert.match(hint('summary', { category: 'Event' }), /活動時間、地點/)
 })
 
