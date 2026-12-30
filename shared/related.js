@@ -79,3 +79,11 @@ export function thesisLinks(text) {
       return { url, host: hostname, isNdltd }
     })
 }
+
+// 消息的相關連結：一行一個（舊資料只有一個網址，照樣能用）。標題連到第一個，其他列在摘要下方；
+// 不完整的那一行略過（同步時警告）；YouTube 標成影片，其他顯示網域
+export function newsLinks(text) {
+  return splitUrls(text)
+    .filter(isHttpUrl)
+    .map((url) => ({ url, host: new URL(url).hostname, isVideo: isYoutubeUrl(url) }))
+}

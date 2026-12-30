@@ -36,14 +36,21 @@ export function addNames(value, text) {
 // 標題先寫「成員獲」、摘要用範例句型套上題目，使用者補上比賽與獎項；有影片連結就當相關連結
 // 未公開、找不到的成員不寫進去：消息是公開的
 export function awardPreset(project, members = []) {
-  const names = describeNames(splitNames(project.members), members).filter((row) => row.state === 'member' || row.state === 'text').map((row) => row.name).join('、')
+  const shown = describeNames(splitNames(project.members), members).filter((row) => row.state === 'member' || row.state === 'text')
+  const names = shown.map((row) => row.name).join('、')
+  // 英文：成員用英文姓名（空白時用中文），直接打的名字照原樣；專題有英文題目才帶
+  const namesEn = shown.map((row) => (row.state === 'member' && members.find((m) => m.id === row.token)?.name_en) || row.name).join(', ')
   const title = project.title_zh || project.title_en || ''
+  const titleEn = String(project.title_en ?? '').trim()
+  const video = String(project.video_url ?? '').trim()
   return {
     category: 'Award',
     award_to: 'undergrad',
     related_project: project.id,
     title_zh: names ? `${names}獲` : '',
     summary_zh: `恭賀${names ? `團隊成員${names}` : '專題團隊'}以「${title}」參賽，獲得「」。`,
-    link: String(project.video_url ?? '').trim(),
+    link: video ? [video] : [],
+    title_en: titleEn && namesEn ? `${namesEn} won` : '',
+    summary_en: titleEn ? `Congratulations to ${namesEn || 'our undergraduate team'} on winning "" with "${titleEn}".` : '',
   }
 }

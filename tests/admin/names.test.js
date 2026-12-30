@@ -51,10 +51,22 @@ test('awardPreset：從專題帶入獲獎消息（標題「成員獲」、摘要
     category: 'Award', award_to: 'undergrad', related_project: 'u-2025-1',
     title_zh: '陳品豪、伊東和毅獲',
     summary_zh: '恭賀團隊成員陳品豪、伊東和毅以「AI 語音助理的擬人化設計」參賽，獲得「」。',
-    link: 'https://youtu.be/abc',
+    link: ['https://youtu.be/abc'],
+    title_en: '', summary_en: '',
   })
   const bare = awardPreset({ id: 'u-2025-2', title_zh: '題目', members: '', video_url: '' }, members)
   assert.equal(bare.title_zh, '')
   assert.equal(bare.summary_zh, '恭賀專題團隊以「題目」參賽，獲得「」。')
-  assert.equal(bare.link, '')
+  assert.deepEqual(bare.link, [])
+})
+
+test('awardPreset：專題有英文題目時也帶英文；英文姓名空白的用中文姓名', async () => {
+  const { awardPreset } = await import('../../admin/src/lib/names.js')
+  const project = { id: 'u-2025-1', title_zh: '題目', title_en: 'Anthropomorphic Voice Assistants', members: 'm-2025-chen-pohan-ms、m-2020-wang-xm-ms、伊東和毅', video_url: '' }
+  const preset = awardPreset(project, members)
+  assert.equal(preset.title_en, 'Po-Han Chen, 王小明, 伊東和毅 won')
+  assert.equal(preset.summary_en, 'Congratulations to Po-Han Chen, 王小明, 伊東和毅 on winning "" with "Anthropomorphic Voice Assistants".')
+  const team = awardPreset({ ...project, members: '' }, members)
+  assert.equal(team.title_en, '')
+  assert.equal(team.summary_en, 'Congratulations to our undergraduate team on winning "" with "Anthropomorphic Voice Assistants".')
 })

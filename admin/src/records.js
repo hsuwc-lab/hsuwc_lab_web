@@ -86,7 +86,7 @@ export const RECORDS = {
         key: 'honor', label: '放到首頁「成就與榮譽」', input: 'check', languages: 1, showIf: isAward, clearWhenHidden: true,
         hint: (values, records) => `首頁最多顯示 5 則，目前已勾 ${(records.news ?? []).filter((n) => n.category === 'Award' && n.honor).length} 則`,
       },
-      { key: 'link', label: '相關連結', input: 'url', languages: 1 },
+      { key: 'link', label: '相關連結', input: 'urls', languages: 1, hint: '一行一個網址；標題會連到第一個，其他列在摘要下方（YouTube 顯示「觀看影片」，其他顯示網域）' },
     ],
     defaults: (records, now) => ({ category: 'News', date: today(now) }),
   },

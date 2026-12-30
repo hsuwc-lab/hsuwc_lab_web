@@ -1,6 +1,7 @@
 <script setup>
 // 首頁「成就與榮譽」：一行統計數字＋精選獎項清單
 // 數字與清單的挑選規則寫在 src/utils/content.js（getHomeStats、getFeaturedAwards、hasHomeHonors）
+import { newsLinks } from '../../../shared/related.js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getFeaturedAwards, getHomeStats, hasHomeHonors, pick } from '../../utils/content.js'
@@ -20,7 +21,7 @@ const awardRows = computed(() =>
     id: item.id,
     year: item.date.slice(0, 4),
     title: pick(item, 'title', locale.value),
-    link: item.link,
+    link: newsLinks(item.link)[0]?.url ?? '',   // 相關連結一行一個，首頁只連第一個
     tag: STUDENT_TAGS.includes(item.award_to) ? t(`home.awardTo.${item.award_to}`) : '',
   })),
 )

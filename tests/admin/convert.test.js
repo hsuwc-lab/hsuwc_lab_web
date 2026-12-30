@@ -37,7 +37,7 @@ test('獲獎的人改成碩士生：原本選的專題不適用就清空', () =>
 test('必填：出現時才檢查；網址要完整', () => {
   const form = recordToForm('news', { ...award, category: 'News', award_to: '', title_zh: '', link: 'www.x.tw' })
   assert.deepEqual(checkRecord('news', form), { title_zh: '必填', link: '請貼上完整網址，開頭是 https://' })
-  assert.deepEqual(checkRecord('news', { ...form, category: 'Award', title_zh: '甲', link: '' }), { award_to: '必填' })
+  assert.deepEqual(checkRecord('news', { ...form, category: 'Award', title_zh: '甲', link: [] }), { award_to: '必填' })
 })
 
 const project = {
