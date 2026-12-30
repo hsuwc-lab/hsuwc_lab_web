@@ -19,6 +19,7 @@ import { checkFields, checkList } from './lib/check.js'
 import { listItems, newAreaId, rebase, sameList, usedBy } from './lib/list.js'
 import { loginMessageOf } from './lib/errors.js'
 import { pendingChanges } from './lib/pending.js'
+import { missingEnglish } from './lib/english.js'
 import LoginView from './components/LoginView.vue'
 import TopBar from './components/TopBar.vue'
 import SideMenu from './components/SideMenu.vue'
@@ -31,6 +32,7 @@ import PendingView from './components/PendingView.vue'
 import RecordPanel from './components/RecordPanel.vue'
 import RecordList from './components/RecordList.vue'
 import CenterAlert from './components/CenterAlert.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
 import { RECORDS, splitRecordKey, fieldsOf, columnsOf } from './records.js'
 import { useRecordForm } from './useRecordForm.js'
 import { useBatch } from './useBatch.js'
@@ -173,15 +175,22 @@ const toast = ref(null)
 let focusCount = 0
 const focusField = (at) => { focusAt.value = { at, n: ++focusCount } }
 
+// 只填了中文、英文空白時，存檔前問一次「是否繼續」（lib/english.js）；不擋，選「回去填寫」才不存
+// 四種表單（欄位、清單、一筆資料、新增多筆）共用這一個視窗：{ labels, answer(是否繼續) }
+const englishAsk = ref(null)
+const askEnglish = (labels) => new Promise((resolve) => {
+  englishAsk.value = { labels, answer: (yes) => { englishAsk.value = null; resolve(yes) } }
+})
+
 // ===== 一筆一筆的資料（消息…）：流程在 useRecordForm.js，這裡只接線 =====
 const rec = useRecordForm({
   drafts,
-  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l) },
+  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askEnglish },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
 
 // ===== 新增多筆：流程在 useBatch.js，畫面在 BatchView.vue =====
-const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) } } })
+const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, askEnglish } })
 // 試算表讀好之後才打開（新卡片的預設值要用到教授姓名等資料）
 watch([batchTab, () => store.status], ([tab, status]) => {
   if (tab && status === 'ready') batch.open(tab)
@@ -493,7 +502,14 @@ async function saveForm() {
     focusField(first)
     return false
   }
-  // 2. 寫進試算表
+  // 2. 只填了中文、英文空白：問一次要不要繼續（打開時就沒英文、這次也沒改的不問）
+  const english = missingEnglish(current.fields.filter((field) => field.languages === 2 && !(field.target in form.missing)).map((field) => {
+    const [zh, en] = fieldColumns(field)
+    const opened = form.opened[field.target] ?? {}
+    return { label: field.label, zh: form.values[field.target]?.[zh], en: form.values[field.target]?.[en], was: { zh: toForm(field, opened[zh]), en: toForm(field, opened[en]) } }
+  }))
+  if (english.length && !(await askEnglish(english))) return false
+  // 3. 寫進試算表
   const result = await saveRecords({ items: itemsOf(current) })
   // 存檔途中換成別的表單（LeaveDialog 會擋，保險起見）：只處理存好的情況
   if (editing.value !== current.id) {
@@ -534,6 +550,13 @@ async function saveListForm(current) {
     focusField(first)
     return false
   }
+  // 只填了中文、英文空白：問一次要不要繼續（打開時就沒英文、這次也沒改的項目不問）
+  const english = missingEnglish(form.values.flatMap((item, index) => current.fields.filter((field) => field.languages !== 1).map((field) => {
+    const [zh, en] = itemColumns(field)
+    const was = form.opened[item.origin]?.values
+    return { label: `第 ${index + 1} 項的${field.label}`, zh: item.values[zh], en: item.values[en], was: was && { zh: was[zh], en: was[en] } }
+  })))
+  if (english.length && !(await askEnglish(english))) return false
   // 新的研究領域：id 由英文名稱產生，避開打開時已有的 id（同樣的內容再存一次會得到同樣的 id，不會重複新增）
   let items = plainItems(form.values)
   if (current.tab === 'research') {
@@ -801,7 +824,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       </div>
 
       <LeaveDialog
-        v-if="leaving && !conflict"
+        v-if="leaving && !conflict && !englishAsk"
         :label="leaveLabel"
         :saving="busy"
         @keep="keepEditing"
@@ -819,6 +842,16 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         </div>
       </div>
     </template>
+    <ConfirmDialog
+      v-if="englishAsk"
+      title="尚未填寫英文內容"
+      :text="`${englishAsk.labels.join('、')}還沒有英文。\n英文頁會先顯示中文，要繼續儲存嗎？`"
+      cancel="回去填寫"
+      confirm="繼續儲存"
+      :danger="false"
+      @confirm="englishAsk.answer(true)"
+      @cancel="englishAsk.answer(false)"
+    />
     <ToastMessage :toast="toast" @close="toast = null" />
     <CenterAlert :alert="alert" @close="alert = null" />
   </div>
