@@ -82,8 +82,10 @@ watch(
   { immediate: true },
 )
 
+// 勾研究領域時一定會離開「我的領域不在這裡」（兩者不會同時勾著）
 function setAreas(ids) {
-  router.replace({ query: { ...route.query, area: ids.length ? ids.join(',') : undefined } })
+  const leaveNone = collab.value.none ? collabQuery({ ids: [], none: false, match: 'any' }, ids.length) : {}
+  router.replace({ query: { ...route.query, area: ids.length ? ids.join(',') : undefined, ...leaveNone } })
 }
 function toggleArea(id) {
   setAreas(areaIds.value.includes(id) ? areaIds.value.filter((x) => x !== id) : [...areaIds.value, id])
@@ -97,9 +99,10 @@ function toggleField(id) {
   const ids = collab.value.ids.includes(id) ? collab.value.ids.filter((x) => x !== id) : [...collab.value.ids, id]
   setCollab({ ids, none: false })
 }
-// 「我的領域不在這裡」：選了就清掉其他勾選
+// 「我的領域不在這裡」：選了就清掉其他所有勾選（研究領域、合作主題，以及這時不顯示的年份、類型）
 function toggleNone() {
-  setCollab({ ids: [], none: !collab.value.none, match: 'any' })
+  if (collab.value.none) return setCollab({ none: false })
+  router.replace({ query: { ...route.query, area: undefined, year: undefined, type: undefined, ...collabQuery({ ids: [], none: true, match: 'any' }, 0) } })
 }
 // 左欄的「清除選擇」：研究領域與合作主題一起清掉（年份、類型不動）
 function clearSide() {

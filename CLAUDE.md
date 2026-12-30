@@ -448,7 +448,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 860px 以下：浮動框改成接在按鈕下方、佔滿篩選面板寬度，學群排兩欄
   - 學群的英文由介面文字對照（`locales` 的 `collab.clusters`），試算表只填中文
   - 筆數：見上方「選項旁的筆數」（目前分頁、套用年份與類型後計算）
-  - 最後是「我的領域不在這裡／My field isn't listed」，settings `collab_open_text` 空白時不顯示。選取後清除其他合作主題勾選，上方的研究領域介紹橫幅與篩選列（年份、類型、筆數）都不顯示，清單位置改顯示 `collab_open_text`（用 `RichText.vue`，可以寫小標題與條列，見「多行說明文字」）與聯絡 Email；再勾任何主題就回到清單
+  - 最後是「我的領域不在這裡／My field isn't listed」，settings `collab_open_text` 空白時不顯示。選取後清除其他所有勾選（研究領域、合作主題，以及年份、類型），上方的研究領域介紹橫幅與篩選列（年份、類型、筆數）都不顯示，清單位置改顯示 `collab_open_text`（用 `RichText.vue`，可以寫小標題與條列，見「多行說明文字」）與聯絡 Email；再勾任何研究領域或合作主題，就取消「我的領域不在這裡」、回到清單
   - 切換的文字為「符合任一項／Any selected」與「同時符合所有勾選／All selected」；同時符合為零筆時顯示「目前沒有同時符合這些條件的成果。改看符合任一項的 N 筆」，點了切回符合任一項；N 也是 0 時顯示一般的無資料訊息
   - 網址：`?fields=health,env`；同時符合加 `&match=all`（研究領域＋合作主題合計 2 個以上才有效），符合任一項不寫；「我的領域不在這裡」為 `?fields=none`。不認得的 id 自動從網址移除；`fields` 依選項順序排列
 - 改條件一律用 `router.replace`（`ResearchView` 也負責把網址整理乾淨）
