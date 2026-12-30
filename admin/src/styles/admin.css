@@ -10,6 +10,7 @@
   --mute: light-dark(#566474, #95a3b3);
   --rule: light-dark(#dce3eb, #2c3a4a);
   --chrome: light-dark(#1e3550, #0e1620);   /* 上方列與左邊選單 */
+  --deep: light-dark(#d3dce7, #080d13);     /* 新增多筆的頁面底色：比卡片與輸入框（--bg）深一截，一張張卡片才分得開 */
   --on: light-dark(#fff, #131b25);          /* 深藍按鈕上的字 */
   --warn: light-dark(#f6eedf, #352b18);
   --warnt: light-dark(#7a5a1e, #ddc08a);

@@ -11,7 +11,7 @@ import { splitRecordKey } from './records.js'
 
 // 頁面說明的共同提示（和 README「頁面說明的字數」一致）
 const INTRO_HINT = '最多顯示 2 行，建議中文 36 字、英文 12 個單字以內'
-const INTRO_PLACEHOLDER = '＋ 填寫頁面說明'
+const INTRO_PLACEHOLDER = '＋ 填寫Hero處說明欄'
 
 const S = (key) => `settings:${key}`
 const P = (key) => `professor:基本資料|${key}`
@@ -98,7 +98,7 @@ export const FORMS = [
   },
 
   // ===== 研究成果 =====
-  intro('collab_intro', 'research', '研究成果頁說明'),
+  intro('collab_intro', 'research', 'Hero處說明欄'),
   {
     id: 'research-areas', page: 'research', alsoOn: ['home'], label: '研究領域', kind: 'list', tab: 'research', target: 'research',
     placeholder: '＋ 新增研究領域',
@@ -117,10 +117,10 @@ export const FORMS = [
   },
 
   // ===== 教授專欄 =====
-  intro('column_intro', 'column', '教授專欄頁說明'),
+  intro('column_intro', 'column', 'Hero處說明欄'),
 
   // ===== 專題研究 =====
-  intro('undergrad_intro', 'undergrad', '專題研究頁說明'),
+  intro('undergrad_intro', 'undergrad', 'Hero處說明欄'),
   {
     id: 'undergrad-join', page: 'undergrad', label: '加入專題', kind: 'fields',
     fields: [
@@ -129,7 +129,7 @@ export const FORMS = [
   },
 
   // ===== 研究團隊 =====
-  intro('people_intro', 'people', '研究團隊頁說明（成員與學位論文共用）'),
+  intro('people_intro', 'people', 'Hero處說明欄'),
   {
     id: 'people-join', page: 'people', label: '想加入實驗室？', kind: 'fields',
     fields: [
