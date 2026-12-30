@@ -202,9 +202,11 @@ const showAllEmpty = computed(() => collab.value.match === 'all' && !rows.value.
     <div class="research-main">
       <!-- 研究領域介紹：沒勾領域時輪播全部，勾一個固定在那個領域，勾多個在勾選的領域之間輪播 -->
       <!-- 手機也顯示（720px 以下排版較緊，見 ResearchAreaBanner.vue） -->
-      <ResearchAreaBanner :selected="areaIds" :tab="currentTab" />
-
-      <ResearchFilters :tab="currentTab" :rows="allRows" :count="collab.none ? null : rows.length" />
+      <!-- 選了「我的領域不在這裡」時不顯示領域介紹與篩選列，只顯示下面的說明（維護者決定） -->
+      <template v-if="!collab.none">
+        <ResearchAreaBanner :selected="areaIds" :tab="currentTab" />
+        <ResearchFilters :tab="currentTab" :rows="allRows" :count="rows.length" />
+      </template>
 
       <!-- 選了「我的領域不在這裡」：清單換成說明與聯絡 Email -->
       <div v-if="collab.none" class="open-text">
