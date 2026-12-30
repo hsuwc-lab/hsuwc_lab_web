@@ -298,7 +298,7 @@ function leaveDiscard() {
 async function leaveSave() {
   const { then } = leaving.value
   // 存檔失敗（衝突、檢查不通過、斷線）時留在表單，讓使用者看到原因
-  const saved = await save()
+  const saved = await save({ leaving: true })
   leaving.value = null
   if (saved) then()
 }
@@ -510,9 +510,10 @@ function itemsOf(current) {
 
 // 回傳是否存好（LeaveDialog 存好才離開）；儲存中再按一次拿到同一次的結果，只寫一次
 let formSave = null
-function save() {
+// options.leaving：離開前詢問的「儲存」（存好後照使用者要去的地方走）
+function save(options) {
   if (batchTab.value) return batch.save()
-  if (rec.state.tab) return rec.save()
+  if (rec.state.tab) return rec.save(options)
   formSave ??= saveForm().catch(() => {
     // 不該發生（store.js 會把 Google 的錯誤換成 failed）；發生了也要解除鎖定，內容留著讓使用者再存一次
     form.message = '儲存時發生錯誤，請再試一次'

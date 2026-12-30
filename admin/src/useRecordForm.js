@@ -275,11 +275,12 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   // 回傳是否存好（離開前詢問的「儲存」存好才離開）；儲存中再按一次拿到同一次的結果
-  function save() {
-    saving ??= run().finally(() => { saving = null })
+  // leaving：存檔是為了離開（離開前詢問的「儲存」），存好後要去使用者選的地方，不另外打開別的表單
+  function save({ leaving = false } = {}) {
+    saving ??= run(leaving).finally(() => { saving = null })
     return saving
   }
-  async function run() {
+  async function run(leaving) {
     const { tab } = state
     stopQuery()   // 查詢中的 DOI 先取消：晚到的結果不能填進正在存（或存好）的表單
     clearMessages()
@@ -334,7 +335,9 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       // 新增專題時勾了「有獲獎」：存好才有 id，接著打開這個專題的獲獎消息（勾選本身不寫進試算表）
       const award = !entry.id && state.values.award_news === true
       afterSave(result.savedIds[0])
-      if (award) notify.addAward?.(result.savedIds[0])
+      // 存檔是為了離開時照使用者要去的地方走，只提醒（先打開獲獎消息會被接著的換頁蓋掉）
+      if (award && leaving) notify.toast({ text: '專題已存好，記得回到這個專題新增獲獎消息' })
+      else if (award) notify.addAward?.(result.savedIds[0])
       return true
     }
     return failedSave(result)

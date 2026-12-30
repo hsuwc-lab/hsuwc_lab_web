@@ -251,3 +251,15 @@ test('打開的那一筆已經不在試算表（被刪除）：回傳 false、�
   form.discardDraft('news:n-gone-1')
   assert.equal(drafts.get('news:n-gone-1'), null)
 })
+
+test('勾了「有獲獎」但存檔是為了離開（換到別的地方）：不打開獲獎消息，提示記得回來新增', async () => {
+  const opened = []
+  const { form, toasts } = setup({}, { addAward: (id) => opened.push(id) })
+  form.open(TAB, null)
+  form.input('year', '2026')
+  form.input('title_zh', '有獲獎的專題')
+  form.input('award_news', true)
+  assert.equal(await form.save({ leaving: true }), true)
+  assert.deepEqual(opened, [])
+  assert.ok(toasts.includes('專題已存好，記得回到這個專題新增獲獎消息'))
+})
