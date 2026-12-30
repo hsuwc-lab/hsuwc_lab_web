@@ -87,3 +87,11 @@ export function newsLinks(text) {
     .filter(isHttpUrl)
     .map((url) => ({ url, host: new URL(url).hostname, isVideo: isYoutubeUrl(url) }))
 }
+
+// 專欄標籤：tags（中文）與 tags_en（英文）依位置配對 → [{ zh, en }]；英文缺的是空字串（前端顯示中文）
+// 舊資料沒有 tags_en 時都沒有英文。半形、全形逗號都可以分隔
+export function tagPairs(tags, tagsEn) {
+  const split = (text) => String(text ?? '').split(/[,，]/).map((part) => part.trim())
+  const en = split(tagsEn)
+  return split(tags).map((zh, index) => ({ zh, en: en[index] ?? '' })).filter((pair) => pair.zh)
+}

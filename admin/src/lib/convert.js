@@ -4,7 +4,7 @@
 import { TABS } from '../../../shared/schema.js'
 import { fieldsOf, columnsOf } from '../records.js'
 import { normalize } from './save.js'
-import { splitUrls, isHttpUrl, splitNames } from '../../../shared/related.js'
+import { splitUrls, isHttpUrl, splitNames, tagPairs } from '../../../shared/related.js'
 import { docIdOf } from './doc.js'
 
 // 複選的格子：表單裡是陣列，試算表是半形逗號分隔（讀的時候逗號後的空白也認得）
@@ -18,7 +18,8 @@ const shown = (field, values) => !field.showIf || field.showIf(values)
 // 一格是清單＋輸入框的（表單的值是 { list, pending }）：專題成員、專欄標籤。pending 是輸入框還沒加入的字，不寫進試算表
 const PENDING_LISTS = {
   names: { split: splitNames, message: '輸入框還有字，請從名單選一位，或把字清掉' },
-  tags: { split: (text) => String(text ?? '').split(/[,，]/).map((part) => part.trim()).filter(Boolean), message: '輸入框還有字，請從清單選一個或按 Enter 加入，或把字清掉' },
+  // 標籤清單的每一項是 { zh, en }（寫 tags 與 tags_en 兩欄，見 recordToForm／formToRecord）
+  tags: { split: (text) => tagPairs(text), message: '輸入框還有字，請從清單選一個或按 Enter 加入，或把字清掉' },
 }
 const blank = (value) => !String(value ?? '').trim()
 
@@ -28,7 +29,8 @@ export function recordToForm(tab, record) {
   for (const field of fieldsOf(tab)) {
     if (field.virtual) form[field.key] = []
     if (field.input === 'urls') form[field.key] = splitUrls(record?.[field.key])
-    if (PENDING_LISTS[field.input]) form[field.key] = { list: PENDING_LISTS[field.input].split(record?.[field.key]), pending: '' }
+    if (field.input === 'tags') form[field.key] = { list: tagPairs(record?.tags, record?.tags_en), pending: '' }
+    else if (PENDING_LISTS[field.input]) form[field.key] = { list: PENDING_LISTS[field.input].split(record?.[field.key]), pending: '' }
     if (field.virtual || field.input === 'urls' || PENDING_LISTS[field.input]) continue
     for (const column of columnsOf(field)) {
       const value = record?.[column]
@@ -51,6 +53,10 @@ export function upgradeValues(tab, values) {
     const value = result[field.key]
     if (field.input === 'urls' && !Array.isArray(value)) result[field.key] = splitUrls(value)
     if (PENDING_LISTS[field.input] && (value == null || typeof value !== 'object')) result[field.key] = { list: PENDING_LISTS[field.input].split(value), pending: '' }
+    // 舊草稿的標籤是字串清單：換成 { zh, en }
+    if (field.input === 'tags' && (result[field.key]?.list ?? []).some((t) => typeof t === 'string')) {
+      result[field.key] = { ...result[field.key], list: result[field.key].list.map((t) => (typeof t === 'string' ? { zh: t, en: '' } : t)) }
+    }
   }
   return result
 }
@@ -81,6 +87,9 @@ export function formToRecord(tab, values) {
       if (field.input === 'check') record[column] = value === true
       else if (MULTI.includes(field.input)) record[column] = (value ?? []).map(listItem).join(',')
       else if (field.input === 'urls') record[column] = (value ?? []).map((url) => url.trim()).filter(Boolean).join('\n')
+      // 標籤：中文寫 tags；英文寫 tags_en（依位置，缺的留空；全部沒有英文時整格空白）
+      else if (field.input === 'tags' && column.endsWith('_en')) record[column] = (value?.list ?? []).some((t) => t.en) ? value.list.map((t) => t.en).join(',') : ''
+      else if (field.input === 'tags') record[column] = (value?.list ?? []).map((t) => t.zh).join(',')
       else if (PENDING_LISTS[field.input]) record[column] = (value?.list ?? []).join(',')
       else if (types[column] === 'number') record[column] = blank(value) ? '' : Number(value) + (field.offset ?? 0)
       else if (column in record && blank(value)) continue

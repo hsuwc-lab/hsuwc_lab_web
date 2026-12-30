@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId, memberNames, isAwarded, thesisLinks, newsLinks,
+  splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId, memberNames, isAwarded, thesisLinks, newsLinks, tagPairs,
 } from '../../shared/related.js'
 
 test('論文網址用換行分隔，去掉空白行與前後空白', () => {
@@ -76,4 +76,10 @@ test('newsLinks：一行一個，略過不完整的；YouTube 標成影片，其
   ])
   assert.deepEqual(newsLinks(''), [])
   assert.deepEqual(newsLinks(undefined), [])
+})
+
+test('tagPairs：中英文標籤依位置配對；英文缺的是空字串；舊資料沒有 tags_en', () => {
+  assert.deepEqual(tagPairs('AI, 健康,教育', 'AI,,Education'), [{ zh: 'AI', en: 'AI' }, { zh: '健康', en: '' }, { zh: '教育', en: 'Education' }])
+  assert.deepEqual(tagPairs('AI，健康', undefined), [{ zh: 'AI', en: '' }, { zh: '健康', en: '' }])
+  assert.deepEqual(tagPairs('', 'x'), [])
 })

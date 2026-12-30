@@ -29,11 +29,16 @@ test('勾了公開、中英文文件都空白：擋下；草稿不擋；文件�
 })
 
 test('標籤：存成半形逗號；打「AI，健康」拆成兩個；已經有的不分大小寫視為同一個，沿用原本的寫法', () => {
-  assert.deepEqual(addTags({ list: [], pending: '' }, 'AI，健康'), { list: ['AI', '健康'], pending: '' })
-  assert.deepEqual(addTags({ list: ['AI'], pending: '' }, 'ai、Data', ['Data Science', 'data']), { list: ['AI', 'data'], pending: '' })
+  assert.deepEqual(addTags({ list: [], pending: '' }, 'AI，健康'), { list: [{ zh: 'AI', en: '' }, { zh: '健康', en: '' }], pending: '' })
+  const existing = [{ zh: '資料科學', en: 'Data Science' }, { zh: 'data', en: '' }]
+  assert.deepEqual(addTags({ list: [{ zh: 'AI', en: '' }], pending: '' }, 'ai、Data、data science', existing), {
+    list: [{ zh: 'AI', en: '' }, { zh: 'data', en: '' }, { zh: '資料科學', en: 'Data Science' }], pending: '',
+  })
+  // 在清單裡新增時填了中英文
+  assert.deepEqual(addTags({ list: [], pending: '健' }, { zh: '健康', en: 'Health' }), { list: [{ zh: '健康', en: 'Health' }], pending: '' })
   const form = recordToForm(TAB, old)
-  assert.deepEqual(form.tags, { list: ['AI', '健康'], pending: '' })
-  assert.equal(checkRecord(TAB, { ...form, tags: { list: ['AI'], pending: '新' } }).tags, '輸入框還有字，請從清單選一個或按 Enter 加入，或把字清掉')
+  assert.deepEqual(form.tags, { list: [{ zh: 'AI', en: '' }, { zh: '健康', en: '' }], pending: '' })
+  assert.equal(checkRecord(TAB, { ...form, tags: { list: [], pending: '新' } }).tags, '輸入框還有字，請從清單選一個或按 Enter 加入，或把字清掉')
 })
 
 test('系列：由現有文章整理；同一個中文名稱有不同英文時用最新一篇的英文', () => {
@@ -174,5 +179,26 @@ test('系列、標籤依使用次數排序（多的在前，同次數依最新�
     { date: '2025-04-01', series_zh: '丙', tags: '教育, AI' },
   ]
   assert.deepEqual(seriesOptions(columns).map((o) => o.zh), ['乙', '丙', '甲'])
-  assert.deepEqual(tagOptions(columns), ['AI', '教育', '健康'])
+  assert.deepEqual(tagOptions(columns).map((t) => t.zh), ['AI', '教育', '健康'])
+})
+
+test('標籤英文（tags_en）：和 tags 依位置配對；沒有英文時存成空白；只改英文也算變更、不動其他格', async () => {
+  const { formToRecord } = await import('../../admin/src/lib/convert.js')
+  const row = { ...old, tags: 'AI,健康,教育', tags_en: 'AI,,Education' }
+  const form = recordToForm(TAB, row)
+  assert.deepEqual(form.tags.list, [{ zh: 'AI', en: 'AI' }, { zh: '健康', en: '' }, { zh: '教育', en: 'Education' }])
+  assert.deepEqual(changedFields(TAB, form, row), [])
+  const rec = formToRecord(TAB, form)
+  assert.deepEqual([rec.tags, rec.tags_en], ['AI,健康,教育', 'AI,,Education'])
+  assert.equal(formToRecord(TAB, { ...form, tags: { list: [{ zh: '甲', en: '' }], pending: '' } }).tags_en, '')
+  const english = { ...form, tags: { list: form.tags.list.map((t) => (t.zh === '健康' ? { ...t, en: 'Health' } : t)), pending: '' } }
+  assert.deepEqual(changedFields(TAB, english, row), ['tags_en'])
+})
+
+test('tagOptions 帶英文：同一個標籤用最新一篇的英文', async () => {
+  const { tagOptions } = await import('../../admin/src/lib/series.js')
+  assert.deepEqual(tagOptions([
+    { date: '2025-01-01', tags: '健康', tags_en: 'Wellness' },
+    { date: '2025-02-01', tags: 'AI,健康', tags_en: 'AI,Health' },
+  ]), [{ zh: '健康', en: 'Health' }, { zh: 'AI', en: 'AI' }])
 })

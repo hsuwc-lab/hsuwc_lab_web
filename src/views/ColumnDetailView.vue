@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import { getColumn, getColumns, getMember, getProfessorRow, pick, splitList } from '../utils/content.js'
+import { tagPairs } from '../../shared/related.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -16,7 +17,8 @@ const column = computed(() => getColumn(route.params.id))
 const title = computed(() => pick(column.value, 'title', locale.value))
 const series = computed(() => pick(column.value, 'series', locale.value))
 const date = computed(() => column.value?.date.replaceAll('-', '.') || '')
-const tags = computed(() => splitList(column.value?.tags))
+// 標籤：連到列表頁時用中文（網址不隨語言改變），顯示用目前語言（英文空白時顯示中文）
+const tags = computed(() => tagPairs(column.value?.tags, column.value?.tags_en).map((tag) => ({ key: tag.zh, label: (locale.value === 'en' && tag.en) || tag.zh })))
 
 // 內文：目前語言沒有版本時改用另一種語言，並顯示提示
 const otherLang = computed(() => (locale.value === 'zh' ? 'en' : 'zh'))
@@ -63,7 +65,7 @@ const related = computed(() => {
       <div class="prose" :lang="contentLang === 'zh' ? 'zh-Hant' : 'en'" v-html="content"></div>
 
       <p v-if="tags.length" class="article-tags">
-        <RouterLink v-for="tag in tags" :key="tag" :to="{ name: 'column', query: { tag } }" class="label">{{ tag }}</RouterLink>
+        <RouterLink v-for="tag in tags" :key="tag.key" :to="{ name: 'column', query: { tag: tag.key } }" class="label">{{ tag.label }}</RouterLink>
       </p>
 
       <!-- 分享列在標題帶右下角（PageHeader 的 share），這裡只留原文連結 -->

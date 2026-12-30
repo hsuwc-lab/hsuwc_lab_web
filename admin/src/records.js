@@ -14,6 +14,7 @@
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
 //   example：(values, 格子) => 灰字範例（空白時顯示，按 Tab 才帶入，見 fields/TextField.vue）
 //   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, own) => 錯誤訊息（擋存檔；own 是自己的 id：編輯中的那一筆與送出過的，lib/doi.js 的 ownPublications）；detail：旁邊放「看詳情頁」
+//   columns：一格寫好幾欄時列出來（專欄標籤寫 tags 與 tags_en）
 //   column＋accepts：好幾格寫同一欄時（得獎的專題、得獎的學位論文都寫 related_id），讀回來時靠 accepts 分給對的那一格
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
 import zh from '../../src/locales/zh.json' with { type: 'json' }
@@ -269,7 +270,8 @@ export const RECORDS = {
       },
       { key: 'summary', label: '摘要', input: 'long', languages: 2 },
       { key: 'series', label: '系列', input: 'series', languages: 2 },
-      { key: 'tags', label: '標籤', input: 'tags', languages: 1 },
+      // 寫兩欄：tags（中文）與 tags_en（英文），依位置配對（shared/related.js 的 tagPairs）
+      { key: 'tags', label: '標籤', input: 'tags', languages: 1, columns: ['tags', 'tags_en'] },
       { key: 'author_ids', label: '作者', input: 'people', languages: 1, hint: '不選就是教授' },
       { key: 'original_url', label: '原文連結', input: 'url', languages: 1 },
       { key: 'publish', label: '公開這篇文章', input: 'check', languages: 1, hint: '未勾選時會存為草稿，不正式公開。' },
@@ -283,6 +285,7 @@ export const fieldsOf = (tab) => RECORDS[tab].fields
 // 一格寫試算表的哪幾欄
 export function columnsOf(field) {
   if (field.virtual) return []
+  if (field.columns) return field.columns
   return field.languages === 2 ? [`${field.key}_zh`, `${field.key}_en`] : [field.column ?? field.key]
 }
 

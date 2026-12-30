@@ -101,6 +101,7 @@ export const TABS = {
       title_zh: 'text', title_en: 'text', summary_zh: 'text', summary_en: 'text',
       doc_zh: 'text', doc_en: 'text', // 文件連結：只拿來讀內文，不會輸出
       author_ids: 'text', tags: 'text', original_url: 'text', publish: 'bool',
+      tags_en: 'text', // 標籤的英文，和 tags 依位置配對（AI,健康 ↔ AI,Health）；空白時英文頁顯示中文
     },
   },
 }

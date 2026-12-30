@@ -1,3 +1,5 @@
+import { tagPairs } from '../../../shared/related.js'
+
 // 專欄的系列與標籤：由現有文章整理成清單（含草稿），依使用次數多到少（同次數依最新一篇）。純函式（tests/admin/columns.test.js）
 const byLatest = (columns) => [...columns].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
 
@@ -13,17 +15,19 @@ export function seriesOptions(columns = []) {
   return [...seen.values()].sort((a, b) => b.count - a.count || a.latest - b.latest).map(({ zh, en }) => ({ zh, en }))
 }
 
-// 標籤：[名稱]；不分大小寫視為同一個，寫法用最新一篇的
+// 標籤：[{ zh, en }]；不分大小寫視為同一個，寫法與英文用最新一篇的（tags 與 tags_en 依位置配對）
 export function tagOptions(columns = []) {
   const seen = new Map()
   byLatest(columns).forEach((column, latest) => {
-    for (const tag of String(column.tags ?? '').split(/[,，]/).map((t) => t.trim()).filter(Boolean)) {
-      const key = tag.toLowerCase()
-      if (!seen.has(key)) seen.set(key, { tag, count: 0, latest })
-      seen.get(key).count++
+    for (const { zh, en } of tagPairs(column.tags, column.tags_en)) {
+      const key = zh.toLowerCase()
+      if (!seen.has(key)) seen.set(key, { zh, en, count: 0, latest })
+      const tag = seen.get(key)
+      if (!tag.en && en) tag.en = en
+      tag.count++
     }
   })
-  return [...seen.values()].sort((a, b) => b.count - a.count || a.latest - b.latest).map(({ tag }) => tag)
+  return [...seen.values()].sort((a, b) => b.count - a.count || a.latest - b.latest).map(({ zh, en }) => ({ zh, en }))
 }
 
 // 打字搜尋系列：中文或英文名稱包含打的字就列出；exact 是名稱完全相同（不分大小寫）的那一個，沒有就是新系列
