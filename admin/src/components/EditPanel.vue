@@ -1,7 +1,8 @@
 <script setup>
 // 右側表單：一個表單可以有好幾格（forms.js），中文／English 分頁切換雙語的格子
 // 內容由 App.vue 管：打字時立刻更新中間畫面並存草稿；這個元件只負責畫面
-import { computed, nextTick, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useFocusBack } from './useFocusBack.js'
 import { fieldColumns } from '../forms.js'
 import TextField from './fields/TextField.vue'
 import RichTextField from './fields/RichTextField.vue'
@@ -54,13 +55,19 @@ watch(() => props.focus, async (focus) => {
   input?.focus()
   box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }, { immediate: true })
+
+// 儲存結束後焦點回到「儲存」（存好後沒有變更、按鈕停用時回到「關閉」）
+const saveBtn = ref(null)
+const closeBtn = ref(null)
+useFocusBack(() => props.saving, () => (saveBtn.value?.disabled ? closeBtn.value : saveBtn.value))
 </script>
 
 <template>
-  <aside class="panel" aria-label="編輯" @keydown.esc="emit('close')">
+  <aside class="panel" aria-label="編輯" :aria-busy="saving" @keydown.esc="emit('close')">
+    <fieldset class="lock" :disabled="saving">
     <div class="panel-head">
       <h2>{{ form.label }}</h2>
-      <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
+      <button ref="closeBtn" type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
     </div>
 
     <div class="panel-body">
@@ -110,12 +117,15 @@ watch(() => props.focus, async (focus) => {
     <div class="panel-foot">
       <span class="status">{{ dirty ? '有還沒儲存的變更' : '沒有變更' }}</span>
       <button type="button" class="btn" :disabled="!dirty || saving" @click="emit('discard')">放棄</button>
-      <button type="button" class="btn main" :disabled="!dirty || saving" @click="emit('save')">{{ saving ? '儲存中…' : '儲存' }}</button>
+      <button ref="saveBtn" type="button" class="btn main" :disabled="!dirty || saving" @click="emit('save')">{{ saving ? '儲存中…' : '儲存' }}</button>
     </div>
+    </fieldset>
   </aside>
 </template>
 
 <style scoped>
+/* 儲存中整個表單鎖住：<fieldset disabled> 讓裡面的輸入框與按鈕一起停用；display: contents 不影響原本的版面 */
+.lock { display: contents; }
 .panel { flex: 0 0 420px; display: flex; flex-direction: column; border-left: 1px solid var(--rule); background: var(--bg); min-height: 0; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--rule); }
 .panel-head h2 { flex: 1; font: 21px var(--disp); }

@@ -43,7 +43,10 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     sent: null, basis: '',
     // DOI 帶入（著作）：locked 是帶入後鎖定、不能改的欄位（存進草稿）；doi 是查詢中與查詢結果的提示
     locked: [], doi: { loading: false, message: '' },
+    // 儲存中（含上傳照片）：整個表單鎖住。存好時表單會換成試算表的內容，途中改的會默默不見，所以會改內容的函式一律略過
+    saving: false,
   })
+  let saving = null  // 進行中的存檔（Promise）：重複按「儲存」拿到同一個結果，只寫一次
   let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
   const isNew = computed(() => Boolean(state.tab) && !state.id)
   const key = computed(() => (state.tab ? recordKey(state.tab, state.id) : ''))
@@ -59,6 +62,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
 
   // 打開一筆（id 是 null 代表新增）；找不到（別人剛刪掉）回傳 false
   function open(tab, id) {
+    if (state.saving) return false
     const record = id ? current(tab, id) : null
     if (id && !record) return false
     const draft = drafts.get(recordKey(tab, id))
@@ -83,6 +87,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return true
   }
   function close() {
+    if (state.saving) return
     stopQuery()
     state.tab = ''
     state.id = null
@@ -96,6 +101,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
 
   // 打字：隱藏的格子立刻清空（例如分類改掉「獲獎」）；紅框只重新檢查原本有問題的格子
   function input(at, value) {
+    if (state.saving) return
     if (at === 'doi') stopQuery()
     const tidy = fieldsOf(state.tab).find((field) => field.key === at)?.tidy
     state.values = clearHidden(state.tab, { ...state.values, [at]: tidy ? tidy(value) : value })
@@ -118,6 +124,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   //   新增：空白的、之前帶入的、預設值（類型、年份）換成帶入的；使用者自己打的保留並提示
   //   編輯已存檔的著作：帶入的資料覆蓋原本的內容（使用者決定，2026-12-29），提示取代了哪些；不要的話按「放棄」
   async function importDoi() {
+    if (state.saving) return
     const doi = parseDois(state.values.doi)[0]
     stopQuery()
     if (!doi) {
@@ -148,6 +155,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
   // 「資料有錯，我要修改」：帶入的欄位整批解鎖
   function unlock() {
+    if (state.saving) return
     state.locked = []
     remember()
   }
@@ -158,6 +166,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
 
   // 選好新照片（或按「換一張」清掉）
   function setPhoto(photo) {
+    if (state.saving) return
     state.photo = photo
     state.uploaded = ''
     state.uploadedFor = ''
@@ -167,6 +176,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   // 放棄：連同產生好的 id 與送出過的內容一起清掉，草稿才會刪掉（選單不再顯示「未儲存」）
   // 曾經送出、但沒收到結果的：重新讀試算表，其實已經存進去的要告訴使用者（不然以為放棄了，網站隔天卻出現）
   async function discard() {
+    if (state.saving) return
     const unsure = state.sent ?? []
     clearMessages()
     state.photo = null
@@ -186,6 +196,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
 
   // 不要找回的草稿：改回試算表現在的內容
   function dropDraft() {
+    if (state.saving) return
     clearMessages()
     if (state.id) state.opened = { ...current(state.tab, state.id) }
     return discard()
@@ -210,9 +221,14 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     notify.toast({ text: photo ? '已存進試算表，新照片明天凌晨 3 點更新後才會出現在網站上' : SAVED })
   }
 
-  // 回傳是否存好（離開前詢問的「儲存」存好才離開）
-  async function save() {
+  // 回傳是否存好（離開前詢問的「儲存」存好才離開）；儲存中再按一次拿到同一次的結果
+  function save() {
+    saving ??= run().finally(() => { saving = null })
+    return saving
+  }
+  async function run() {
     const { tab } = state
+    stopQuery()   // 查詢中的 DOI 先取消：晚到的結果不能填進正在存（或存好）的表單
     clearMessages()
     const fieldErrors = checkRecord(tab, state.values, { records: io.store.records, own: own.value })
     if ((state.values.awards ?? []).some((award) => !String(award.title_zh ?? '').trim() || !award.date)) fieldErrors.awards = '每個得獎都要填獎項名稱與日期'
@@ -238,14 +254,24 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       key: key.value, id: state.id, opened: state.opened, values: state.values, newId: state.newId, basis: state.basis,
       sent: state.sent, photo: state.photo, uploaded: state.uploaded, uploadedFor: state.uploadedFor,
     }
-    const result = await saveNew({
-      tab, entries: [entry], io,
-      onProgress: ({ stage, entries }) => {
-        state.uploading = stage === 'photo'
-        apply(entries[0])
-      },
-    })
-    state.uploading = false
+    state.saving = true
+    let result
+    try {
+      result = await saveNew({
+        tab, entries: [entry], io,
+        onProgress: ({ stage, entries }) => {
+          state.uploading = stage === 'photo'
+          apply(entries[0])
+        },
+      })
+    } catch {
+      // 不該發生（saveNew 會把 Google 的錯誤換成 failed）；發生了也要解除鎖定，內容留著讓使用者再存一次
+      state.message = '儲存時發生錯誤，請再試一次'
+      return false
+    } finally {
+      state.saving = false
+      state.uploading = false
+    }
     apply(result.entries[0])
     if (result.status === 'saved') {
       afterSave(result.savedIds[0])
@@ -273,6 +299,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
 
   // 衝突：以對方現在的內容為新的基準。我改過的格子保留我的（useMine）或換成對方的（useTheirs），我沒動的格子一律用對方的
   function rebase(useMine) {
+    if (state.saving) return
     const { current: theirs, conflicts } = state.conflict
     state.conflict = null
     const mine = changedFields(state.tab, state.values, state.opened)
@@ -285,6 +312,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
 
   // 刪除（確認視窗在 RecordPanel）；被引用時擋下並列出是哪幾筆
   async function remove() {
+    if (state.saving) return false
     clearMessages()
     const label = RECORDS[state.tab].titleOf(state.opened)
     const result = await io.saveOps({ ops: [{ type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })

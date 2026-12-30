@@ -48,6 +48,8 @@ function readFile(file) {
 const onPick = (event) => readFile(event.target.files?.[0])
 function onDrop(event) {
   dragging.value = false
+  // 儲存中表單鎖住（外層的 <fieldset disabled>）：選檔的按鈕已停用，拖進來的也不收
+  if (event.currentTarget.closest('fieldset:disabled')) return
   readFile(event.dataTransfer?.files?.[0])
 }
 
