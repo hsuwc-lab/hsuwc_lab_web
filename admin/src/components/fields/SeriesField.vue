@@ -6,6 +6,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { store } from '../../store.js'
 import { seriesOptions, searchSeries } from '../../lib/series.js'
+import { usePopover } from '../usePopover.js'
 
 const props = defineProps({
   field: { type: Object, required: true },
@@ -20,9 +21,10 @@ const emit = defineEmits(['set', 'input'])
 
 const id = computed(() => `f-${props.field.target}-series`)
 const root = ref(null)
-const open = ref(false)
 const query = ref('')
 const adding = ref(false)
+// 點到這一格外面、或焦點移到外面才關（usePopover.js）；關的時候搜尋的字與新增中的都清掉
+const { open, close, onEsc } = usePopover(root, () => { adding.value = false; query.value = '' })
 const draft = ref({ zh: '', en: '' })
 const options = computed(() => seriesOptions(store.records.columns ?? []))
 const found = computed(() => searchSeries(options.value, query.value))
@@ -31,15 +33,10 @@ const current = computed(() => [props.values.series_zh, props.values.series_en].
 const canAdd = computed(() => !query.value.trim() || !found.value.exact)
 
 function start() {
-  if (props.disabled) return
+  if (props.disabled || open.value) return
   open.value = true
   query.value = ''
   adding.value = false
-}
-function close() {
-  open.value = false
-  adding.value = false
-  query.value = ''
 }
 function choose(zh, en) {
   emit('set', { series_zh: zh, series_en: en })
@@ -55,14 +52,10 @@ function confirmAdd() {
   if (!draft.value.zh.trim()) return
   choose(draft.value.zh.trim(), draft.value.en.trim())
 }
-// 焦點離開這一格（含浮出的清單）才收起
-function onFocusOut(event) {
-  if (!root.value?.contains(event.relatedTarget)) close()
-}
 </script>
 
 <template>
-  <div ref="root" class="field series" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`" @focusout="onFocusOut" @keydown.esc="close">
+  <div ref="root" class="field series" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`" @keydown.esc="onEsc">
     <label class="field-label" :for="id">{{ field.label }}</label>
     <input
       :id="id" type="text" autocomplete="off" :disabled="disabled"

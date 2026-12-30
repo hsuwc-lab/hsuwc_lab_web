@@ -8,6 +8,7 @@ import { computed, nextTick, ref } from 'vue'
 import { store } from '../../store.js'
 import { addTags } from '../../lib/names.js'
 import { tagOptions } from '../../lib/series.js'
+import { usePopover } from '../usePopover.js'
 
 const props = defineProps({
   field: { type: Object, required: true },
@@ -21,8 +22,9 @@ const emit = defineEmits(['input'])
 const id = computed(() => `f-${props.field.target}-${props.column}`)
 const root = ref(null)
 const input = ref(null)
-const open = ref(false)
 const adding = ref(false)
+// 點到這一格外面、或焦點移到外面才關（usePopover.js）
+const { open, onEsc } = usePopover(root, () => { adding.value = false })
 const draft = ref({ zh: '', en: '' })
 const lower = (t) => String(t ?? '').toLowerCase()
 const label = (tag) => (tag.en && tag.en !== tag.zh ? `${tag.zh}／${tag.en}` : tag.zh)
@@ -54,13 +56,10 @@ async function remove(index) {
   await nextTick()
   input.value?.focus()
 }
-function onFocusOut(event) {
-  if (!root.value?.contains(event.relatedTarget)) { open.value = false; adding.value = false }
-}
 </script>
 
 <template>
-  <div ref="root" class="field tags-field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`" @focusout="onFocusOut" @keydown.esc="open = false">
+  <div ref="root" class="field tags-field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`" @keydown.esc="onEsc">
     <label class="field-label" :for="id">{{ field.label }}</label>
     <ul v-if="value.list.length" class="tags">
       <li v-for="(tag, index) in value.list" :key="tag.zh">
