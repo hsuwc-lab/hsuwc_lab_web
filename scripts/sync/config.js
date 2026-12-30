@@ -5,10 +5,11 @@ export const SHEETS = {
     professor: '12XABB6MNVTZaW79UyWU43q-Syeo-8BWy-S7NAjl9mIo', // 網站資料－教授維護
 }
 
-// 照片資料夾的 id（網址 folders/ 後面那段，? 之前）
+// 雲端資料夾的 id（網址 folders/ 後面那段，? 之前）
 export const FOLDERS = {
   memberPhotos: '1SEQxmi5-Bu1GQgNpzofNqMUfxUH7YjlP', // 成員照片
   professorPhotos: '1jY_RKoEA6bxD8wEF-N37ngWHa6ruHbXo', // 教授照片
+  columnDocs: '1ApWXad_cqkpumvdtE2j1yZ52MI9vyqjo', // 專欄：後台在這裡建立專欄的 Google 文件
 }
 
 // 照片裁切後的尺寸（像素）：成員 1:1、教授 4:5，約是網頁顯示大小的 3 倍，手機上也清楚

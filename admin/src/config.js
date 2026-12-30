@@ -29,9 +29,10 @@ export function sheetsFor(hostname) {
 
 // 照片資料夾的測試複本：本機與其他網址上傳的照片一律放這裡（成員、教授共用一個）
 export const TEST_FOLDER = '1qHqm9vSJ1dqtEvFtSh48EyzwiOQMerus' // 測試照片
+export const TEST_DOC_FOLDER = '1-pxfZ-Rdk9db4zZRPslcG51BHGqK__7K' // 後台測試：本機建立的專欄文件放這裡
 
 // 依目前的主機名決定照片上傳到哪個資料夾；規則和 sheetsFor 相同
 export function foldersFor(hostname) {
-  if (hostname === LIVE_HOST) return { memberPhotos: FOLDERS.memberPhotos, professorPhotos: FOLDERS.professorPhotos, isTest: false }
-  return { memberPhotos: TEST_FOLDER, professorPhotos: TEST_FOLDER, isTest: true }
+  if (hostname === LIVE_HOST) return { memberPhotos: FOLDERS.memberPhotos, professorPhotos: FOLDERS.professorPhotos, columnDocs: FOLDERS.columnDocs, isTest: false }
+  return { memberPhotos: TEST_FOLDER, professorPhotos: TEST_FOLDER, columnDocs: TEST_DOC_FOLDER, isTest: true }
 }
