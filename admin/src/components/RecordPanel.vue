@@ -19,6 +19,7 @@ import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
   form: { type: Object, required: true },   // useRecordForm 的回傳值
@@ -51,7 +52,11 @@ const fields = computed(() => fieldsOf(state.value.tab)
 const locked = (field) => (field.lockedWhenSaved && !props.form.isNew.value) || state.value.locked.includes(field.key)
 // 新增著作時，貼上 DOI 就自動查；編輯已存檔的只在按「帶入」時查
 const onDoiPasted = () => { if (props.form.isNew.value) props.form.importDoi() }
-const busy = computed(() => store.saving || state.value.uploading)
+// 儲存中（含上傳照片）或刪除中：整個表單鎖住（useRecordForm 也會略過途中的修改）
+const busy = computed(() => state.value.saving || store.saving)
+const saveBtn = ref(null)
+const closeBtn = ref(null)
+useFocusBack(busy, () => (saveBtn.value?.disabled ? closeBtn.value : saveBtn.value))
 // 照片：目前試算表有填照片、而且這次沒選新的，才能「移除照片」
 const hasPhoto = computed(() => Boolean(state.value.values.photo) && !state.value.photo)
 const bilingual = computed(() => fields.value.some((field) => field.languages === 2))
@@ -82,10 +87,11 @@ watch(() => props.focus, async (focus) => {
 </script>
 
 <template>
-  <aside class="panel" aria-label="編輯" @keydown.esc="emit('close')">
+  <aside class="panel" aria-label="編輯" :aria-busy="busy" @keydown.esc="emit('close')">
+    <fieldset class="lock" :disabled="busy">
     <div class="panel-head">
       <h2>{{ form.isNew.value ? `新增${record.label}` : `編輯${record.label}` }}</h2>
-      <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
+      <button ref="closeBtn" type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
     </div>
 
     <div class="panel-body">
@@ -159,8 +165,9 @@ watch(() => props.focus, async (focus) => {
       <button v-if="!form.isNew.value" type="button" class="btn danger" :disabled="busy" @click="confirming = true">刪除</button>
       <span class="status">{{ form.dirty.value ? '有還沒儲存的變更' : '沒有變更' }}</span>
       <button type="button" class="btn" :disabled="!form.dirty.value || busy" @click="form.discard">放棄</button>
-      <button type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || busy" @click="form.save">{{ state.uploading ? '上傳照片中…' : store.saving ? '儲存中…' : '儲存' }}</button>
+      <button ref="saveBtn" type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || busy" @click="form.save">{{ state.saving ? '儲存中…' : '儲存' }}</button>
     </div>
+    </fieldset>
 
     <ConfirmDialog
       v-if="confirming"
@@ -176,6 +183,8 @@ watch(() => props.focus, async (focus) => {
 </template>
 
 <style scoped>
+/* 儲存中整個表單鎖住：<fieldset disabled> 讓裡面的輸入框與按鈕一起停用；display: contents 不影響原本的版面 */
+.lock { display: contents; }
 .panel { flex: 0 0 420px; display: flex; flex-direction: column; border-left: 1px solid var(--rule); background: var(--bg); min-height: 0; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--rule); }
 .panel-head h2 { flex: 1; font: 21px var(--disp); }

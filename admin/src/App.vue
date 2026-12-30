@@ -17,7 +17,7 @@ import { normalize } from './lib/save.js'
 import { rowKey } from './lib/rows.js'
 import { checkFields, checkList } from './lib/check.js'
 import { listItems, newAreaId, rebase, sameList, usedBy } from './lib/list.js'
-import { alertTitle, loginMessageOf } from './lib/errors.js'
+import { loginMessageOf } from './lib/errors.js'
 import { pendingChanges } from './lib/pending.js'
 import LoginView from './components/LoginView.vue'
 import TopBar from './components/TopBar.vue'
@@ -35,6 +35,7 @@ import { RECORDS, splitRecordKey, fieldsOf, columnsOf } from './records.js'
 import { useRecordForm } from './useRecordForm.js'
 import { useBatch } from './useBatch.js'
 import BatchView from './components/BatchView.vue'
+import { useCenterAlert } from './centerAlert.js'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
 
@@ -48,10 +49,17 @@ function readHash() {
   return PAGES.some((page) => page.id === id) ? id : 'home'
 }
 // 從新增多筆的頁面離開（點左邊選單的頁面）：還有沒存的內容先問一次，選「繼續編輯」就留在原頁
-// 程式自己換頁（goPage，已經問過了）不再問
+// 程式自己換頁（goPage，已經問過了）不再問；儲存中一律不換頁（存好時表單會換成試算表的內容，換頁會打斷）
 let allowLeave = false
+let hereHash = location.hash
 const onHash = () => {
   const next = readHash()
+  if (busy.value && next !== route.value) {
+    history.replaceState(null, '', hereHash)
+    allowLeave = false
+    toast.value = BUSY
+    return
+  }
   if (!allowLeave && batchTab.value && next !== route.value && batch.dirty.value && !leaving.value) {
     const here = location.hash
     history.replaceState(null, '', `#/batch/${batchTab.value}`)
@@ -59,6 +67,7 @@ const onHash = () => {
     return
   }
   allowLeave = false
+  hereHash = location.hash
   route.value = next
 }
 onMounted(() => window.addEventListener('hashchange', onHash))
@@ -144,7 +153,6 @@ const form = reactive({ opened: {}, values: {}, restored: false, errors: [], mes
 // photoPreview 是中間畫面顯示的照片（存好之後也繼續顯示，直到重新整理）
 const photoPreview = ref('')
 const savedPhoto = ref('')
-const uploading = ref(false)
 const editingForm = computed(() => formOf(editing.value))
 const dirty = computed(() => {
   if (batchTab.value) return batch.dirty.value
@@ -155,6 +163,10 @@ const dirty = computed(() => {
   if (current.kind === 'list') return !sameList(form.values, form.opened)
   return current.fields.some((field) => changedColumns(field, form.values, form.opened).length)
 })
+// 儲存中（含上傳照片）：欄位表單、清單表單、教授照片在這裡；一筆資料與新增多筆在各自的 state.saving
+// 儲存中整個表單鎖住，也不能關閉、換項目、換頁、登出：存好時表單會換成試算表的內容，途中改的會默默不見
+const formSaving = ref(false)
+const busy = computed(() => formSaving.value || rec.state.saving || batch.state.saving)
 const focusAt = ref(null)   // 要把游標放進哪一格：{ at: 'target.欄位', n }
 const conflict = ref(null)  // { conflicts, current }
 const toast = ref(null)
@@ -175,22 +187,8 @@ watch([batchTab, () => store.status], ([tab, status]) => {
   if (tab && status === 'ready') batch.open(tab)
 }, { immediate: true })
 const closeBatch = () => guard(() => goPage(RECORDS[batchTab.value].page))
-const alert = ref(null)   // 畫面中間淡入淡出的錯誤 { title, text }
-
-// 存檔、刪除的錯誤：表單裡的紅框與說明照舊，另外在畫面中間淡入淡出一次（表單長時，下方的錯誤可能沒看到）
-// 只在錯誤「從沒有變成有」時顯示：打字時紅框逐一消失不會再跳出來。flush: 'sync'：存檔先清空再放新的錯誤，兩次都要看到
-// 標題：刪除被引用擋下是「不能刪除」，其他是「儲存失敗」（lib/errors.js 的 alertTitle）
-const showAlert = (lines, from = {}) => { alert.value = { title: alertTitle(from), text: lines.join('\n') } }
-const reasons = (errors) => errors.map((error) => `原因：${error}`)
-function watchErrors(source, labelOf) {
-  watch(() => source().fieldErrors, (now, was) => {
-    if (Object.keys(now ?? {}).length && !Object.keys(was ?? {}).length) {
-      showAlert(Object.entries(now).map(([at, message]) => `原因：「${labelOf(at)}」${message}`))
-    }
-  }, { flush: 'sync' })
-  watch(() => source().errors, (now) => { if (now?.length) showAlert(reasons(now), source()) }, { flush: 'sync' })
-  watch(() => source().message, (now) => { if (now) showAlert(reasons([now])) }, { flush: 'sync' })
-}
+// 畫面中間淡入淡出的錯誤（centerAlert.js）：開始儲存時先收起上一次的
+const { alert, show: showAlert, reasons, watchErrors } = useCenterAlert(busy)
 // 紅框的格子 → 畫面上的名稱：一筆資料是「欄位」，表單是「target.欄位」，清單是「項目.欄位」
 const LANG_NAMES = { zh: '中文', en: 'English' }
 function recordLabel(at) {
@@ -235,7 +233,12 @@ function openRecord({ tab, id }, stay) {
 
 // 表單有還沒儲存的變更時，關閉、改開別的表單、登出前先問一次（LeaveDialog）
 const leaving = ref(null)   // { then: 使用者決定後要做的事 }
+const BUSY = { text: '正在儲存，存好之後再換' }
 function guard(then) {
+  if (busy.value) {
+    toast.value = BUSY
+    return
+  }
   if (dirty.value) leaving.value = { then }
   else then()
 }
@@ -295,7 +298,7 @@ function openEdit(idOrTarget, fromPreview = false) {
 }
 
 function showForm(next, at) {
-  // 換到表單所在的頁面；「每一頁共用」不換頁；研究領域在首頁也看得到（研究專長），在首頁打開時不換頁
+  // 換到表單所在的頁面；「Footer」不換頁；研究領域在首頁也看得到（研究專長），在首頁打開時不換頁
   const stay = next.page === 'shared' || (next.alsoOn ?? []).includes(route.value)
   if (!stay && route.value !== next.page) goPage(next.page)
   if (next.path) sitePath.value = `/${lang.value}${next.path}`
@@ -345,6 +348,7 @@ function clearMessages() {
 
 // 打字：立刻更新中間畫面並存草稿；紅框只重新檢查原本有問題的格子，改好就消失（不會邊打邊冒出新的紅框）
 function onInput(target, column, value) {
+  if (busy.value) return
   form.values = { ...form.values, [target]: { ...form.values[target], [column]: value } }
   form.errors = []
   form.message = ''
@@ -357,6 +361,7 @@ function onInput(target, column, value) {
 
 // 清單：整份換掉（ListField 每次都給整份新的清單）
 function onUpdateList(items) {
+  if (busy.value) return
   form.values = items
   form.errors = []
   form.message = ''
@@ -379,6 +384,7 @@ function onFocusItem(key) {
 
 // 照片：選好或換一張時，中間畫面立刻顯示
 function onPhoto(photo) {
+  if (busy.value) return
   form.photo = photo
   form.uploaded = ''   // 換了照片就要重新上傳
   form.message = ''
@@ -414,6 +420,7 @@ function remember() {
 function discard() {
   if (batchTab.value) return batch.discardAll()
   if (rec.state.tab) return rec.discard()
+  if (busy.value) return
   clearMessages()
   const current = editingForm.value
   if (current.kind === 'photo') {
@@ -425,6 +432,7 @@ function discard() {
   remember()
 }
 function dropDraft() {
+  if (busy.value) return
   clearMessages()
   const current = editingForm.value
   form.opened = current.kind === 'list' ? listOf(current) : openedOf(current)
@@ -454,10 +462,23 @@ function itemsOf(current) {
     }))
 }
 
-// 回傳是否存好（LeaveDialog 存好才離開）
-async function save() {
+// 回傳是否存好（LeaveDialog 存好才離開）；儲存中再按一次拿到同一次的結果，只寫一次
+let formSave = null
+function save() {
   if (batchTab.value) return batch.save()
   if (rec.state.tab) return rec.save()
+  formSave ??= saveForm().catch(() => {
+    // 不該發生（store.js 會把 Google 的錯誤換成 failed）；發生了也要解除鎖定，內容留著讓使用者再存一次
+    form.message = '儲存時發生錯誤，請再試一次'
+    return false
+  }).finally(() => {
+    formSave = null
+    formSaving.value = false
+  })
+  return formSave
+}
+async function saveForm() {
+  formSaving.value = true
   const current = editingForm.value
   clearMessages()
   if (current.kind === 'list') return saveListForm(current)
@@ -546,15 +567,12 @@ async function savePhoto(current) {
   if (Object.keys(form.missing).length) return false
   if (!form.uploaded) {
     const name = photoName(current.prefix, new Date())
-    uploading.value = true
     try {
       await uploadPhoto({ blob: form.photo.blob, name, folderId: foldersFor(location.hostname)[current.folder] })
       form.uploaded = name
     } catch (error) {
       form.message = error instanceof GoogleError ? error.message : '上傳照片失敗，請再試一次'
       return false
-    } finally {
-      uploading.value = false
     }
   }
   const { tab, key } = splitTarget(current.target)
@@ -715,7 +733,7 @@ function onLogout() {
 // 重新整理、關閉分頁或離開後台時，還有沒存的內容就讓瀏覽器先問一次
 // （瀏覽器只顯示它自己的提醒文字，不能自訂）
 function onBeforeUnload(event) {
-  if (!dirty.value && !unsaved.value.length) return
+  if (!busy.value && !dirty.value && !unsaved.value.length) return
   event.preventDefault()
   event.returnValue = ''   // 舊版 Chrome、Safari 要設定這個才會詢問
 }
@@ -760,7 +778,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           :values="form.values"
           :dirty="dirty"
           :restored="form.restored"
-          :saving="store.saving || uploading"
+          :saving="formSaving"
           :errors="form.errors"
           :message="form.message"
           :field-errors="form.fieldErrors"
@@ -785,7 +803,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <LeaveDialog
         v-if="leaving && !conflict"
         :label="leaveLabel"
-        :saving="store.saving"
+        :saving="busy"
         @keep="keepEditing"
         @discard="leaveDiscard"
         @save="leaveSave"

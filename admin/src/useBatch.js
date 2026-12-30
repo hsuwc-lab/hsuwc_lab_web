@@ -5,7 +5,7 @@ import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf } from './records.js'
 import { clearHidden, checkRecord } from './lib/convert.js'
 import { blankEntry, copyEntry, touch, confirmSame, copiedFields, isEmptyEntry } from './lib/batch.js'
-import { parseDois, applyDoi, duplicateOf, DOI_MESSAGES } from './lib/doi.js'
+import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 import { saveNew, reportUnsure } from './saveNew.js'
 import { saveOps, findSent, loadAll, store } from './store.js'
 import { uploadPhoto } from './google/drive.js'
@@ -27,6 +27,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
     failedKeys: [],      // 會讓同步失敗的卡片
     message: '',         // 存檔失敗的說明
     syncErrors: [],      // 同步的規則擋下的原因
+    // 儲存中（含上傳照片）：整頁鎖住。存好時卡片會清空，途中改的會默默不見，所以會改內容的函式一律略過
     saving: false,
     photoLost: false,    // 找回的草稿裡原本選了照片（照片不存草稿，要重新選）
     restored: false,
@@ -35,12 +36,15 @@ export function useBatch({ drafts, notify, deps = {} }) {
   })
   const controllers = new Map()   // 每張卡片進行中的 DOI 查詢：改了 DOI、移除卡片就取消，晚到的結果不填
   let stopQueue = false
+  let saving = null   // 進行中的存檔（Promise）：重複按「全部存進試算表」拿到同一個結果，只寫一次
 
   const records = () => io.store.records
   const isEmpty = (entry) => isEmptyEntry(state.tab, entry, records())
   const filled = computed(() => state.entries.filter((entry) => !isEmpty(entry)))
   const dirty = computed(() => Boolean(state.tab) && (filled.value.length > 0 || state.removed.length > 0))
   const indexOf = (key) => state.entries.findIndex((entry) => entry.key === key)
+  // 這張卡片自己送出過的著作 id：斷線時可能其實已經寫進去，重新整理後不算重複（lib/doi.js 的 ownPublications）
+  const ownOf = (entry) => ownPublications(null, entry.sent)
 
   // ===== 草稿 =====
   function remember() {
@@ -56,7 +60,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
   }
 
   function open(tab) {
-    if (state.tab === tab) return
+    if (state.tab === tab || state.saving) return
     stopAll()
     const draft = drafts.get(draftKey(tab))?.values
     // 草稿裡的 blob: 照片網址重新整理後就失效了：已經上傳的改用上傳的檔名，沒上傳的清掉並提醒重新選
@@ -74,6 +78,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
     clearMessages()
   }
   function close() {
+    if (state.saving) return
     stopAll()
     state.tab = ''
   }
@@ -88,7 +93,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
   // ===== 卡片 =====
   const full = computed(() => state.entries.length >= MAX_ENTRIES)
   function add(entry) {
-    if (full.value) return null
+    if (full.value || state.saving) return null
     state.entries = [...state.entries, withDoi(entry)]
     state.undo = null
     remember()
@@ -97,7 +102,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
   const addBlank = () => add(blankEntry(state.tab, records()))
   const copyLast = () => copyAt(state.entries.length - 1)
   function copyAt(index) {
-    if (full.value) return null
+    if (full.value || state.saving) return null
     const copy = withDoi(copyEntry(state.tab, state.entries[index], records()))
     state.entries = [...state.entries.slice(0, index + 1), copy, ...state.entries.slice(index + 1)]
     state.undo = null
@@ -105,6 +110,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
     return copy.key
   }
   function remove(index) {
+    if (state.saving) return
     const entry = state.entries[index]
     controllers.get(entry.key)?.abort()
     state.entries = state.entries.filter((_, i) => i !== index)
@@ -117,7 +123,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
   // 復原：放回原本的位置（也從「要刪掉的」拿掉）
   function undoRemove() {
     const { entry, index } = state.undo ?? {}
-    if (!entry) return
+    if (!entry || state.saving) return
     state.undo = null
     const rest = state.entries.length === 1 && isEmpty(state.entries[0]) ? [] : state.entries
     state.entries = [...rest.slice(0, index), withDoi(entry), ...rest.slice(index)]
@@ -131,7 +137,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
   // 打字：隱藏的格子立刻清空、改過就不再算複製來的；這張卡片有紅框時只重新檢查原本有問題的格子
   function input(index, at, value) {
     const entry = state.entries[index]
-    if (entry.locked.includes(at)) return
+    if (state.saving || entry.locked.includes(at)) return
     if (at === 'doi') controllers.get(entry.key)?.abort()
     const tidy = fieldsOf(state.tab).find((field) => field.key === at)?.tidy
     const values = clearHidden(state.tab, { ...entry.values, [at]: tidy ? tidy(value) : value })
@@ -144,15 +150,18 @@ export function useBatch({ drafts, notify, deps = {} }) {
     remember()
   }
   function confirm(index, key) {
+    if (state.saving) return
     update(index, confirmSame(state.entries[index], key))
     remember()
   }
   function setPhoto(index, photo) {
+    if (state.saving) return
     const entry = state.entries[index]
     update(index, { photo, hadPhoto: false, values: { ...entry.values, photo: photo?.url ?? '' } })
     remember()
   }
   function unlock(index) {
+    if (state.saving) return
     update(index, { locked: [] })
     remember()
   }
@@ -161,12 +170,13 @@ export function useBatch({ drafts, notify, deps = {} }) {
   // ===== DOI（著作）=====
   // 一張卡片：規則同單筆新增（lib/doi.js 的 applyDoi）；複製來還沒改的格子也可以被換掉
   async function importDoi(key) {
+    if (state.saving) return
     let index = indexOf(key)
     const entry = state.entries[index]
     const doi = parseDois(entry.values.doi)[0]
     controllers.get(key)?.abort()
     if (!doi) return update(index, { doi: { loading: false, message: DOI_MESSAGES.empty } })
-    if (duplicateOf(doi, records().publications)) return
+    if (duplicateOf(doi, records().publications, ownOf(entry))) return
     const controller = new AbortController()
     controllers.set(key, controller)
     update(index, { doi: { loading: true, message: '' } })
@@ -192,13 +202,16 @@ export function useBatch({ drafts, notify, deps = {} }) {
   // 一次貼多個 DOI：每個一張卡片，依序查。第一張卡片是空白的就先用掉；已經有的著作不加入，另外列出；
   // 查不到的照樣留一張只有 DOI 的卡片。可以「停止」
   async function pasteDois(text) {
+    if (state.saving) return
     const dois = parseDois(text)
     const existing = []
+    // 先比對這一批的卡片，再比對試算表（排除這一批送出過的）：自己寫進去的列在「這一批裡已經有」，不附「打開」
+    const own = state.entries.flatMap(ownOf)
     const fresh = dois.filter((doi) => {
-      const saved = duplicateOf(doi, records().publications)
-      const inBatch = !saved && state.entries.find((e) => String(e.values.doi ?? '').trim().toLowerCase() === doi.toLowerCase())
-      if (saved) existing.push({ doi, ...saved })
-      else if (inBatch) existing.push({ doi, title: inBatch.values.title || '這一批裡已經有的卡片', inBatch: true })
+      const inBatch = state.entries.find((e) => parseDois(e.values.doi)[0]?.toLowerCase() === doi.toLowerCase())
+      const saved = !inBatch && duplicateOf(doi, records().publications, own)
+      if (inBatch) existing.push({ doi, title: inBatch.values.title || '這一批裡已經有的卡片', inBatch: true })
+      else if (saved) existing.push({ doi, ...saved })
       return !saved && !inBatch
     })
     state.queue = { running: fresh.length > 0, done: 0, total: fresh.length, existing }
@@ -220,15 +233,21 @@ export function useBatch({ drafts, notify, deps = {} }) {
     state.queue = { ...state.queue, running: false }
   }
   function stopAll() {
+    stopQueries()
+    state.queue = { running: false, done: 0, total: 0, existing: [] }
+  }
+  // 停止一次貼多個、取消每張卡片的查詢（晚到的結果因為 controller 不在了而不填）
+  function stopQueries() {
     stopQueue = true
     for (const controller of controllers.values()) controller.abort()
     controllers.clear()
-    state.queue = { running: false, done: 0, total: 0, existing: [] }
+    state.queue = { ...state.queue, running: false }
+    if (state.entries.some((entry) => entry.doi?.loading)) state.entries = state.entries.map((entry) => (entry.doi?.loading ? { ...entry, doi: { loading: false, message: '' } } : entry))
   }
 
   // ===== 檢查 =====
   function checkEntry(entry) {
-    const errors = checkRecord(state.tab, entry.values, { records: records(), id: null })
+    const errors = checkRecord(state.tab, entry.values, { records: records(), own: ownOf(entry) })
     if ((entry.values.awards ?? []).some((award) => !String(award.title_zh ?? '').trim() || !award.date)) errors.awards = '每個得獎都要填獎項名稱與日期'
     return errors
   }
@@ -247,8 +266,13 @@ export function useBatch({ drafts, notify, deps = {} }) {
   const numberOf = (key) => indexOf(key) + 1
 
   // ===== 存檔 =====
-  // 回傳是否存好（離開前詢問的「儲存」存好才離開）
-  async function save() {
+  // 回傳是否存好（離開前詢問的「儲存」存好才離開）；儲存中再按一次拿到同一次的結果
+  function save() {
+    saving ??= run().finally(() => { saving = null })
+    return saving
+  }
+  async function run() {
+    stopQueries()   // 查詢中的 DOI 先停：晚到的結果不能填進正在存（或存好清空）的卡片
     clearMessages()
     const entries = filled.value
     if (!entries.length) {
@@ -271,8 +295,16 @@ export function useBatch({ drafts, notify, deps = {} }) {
       state.removed = state.removed.map((entry) => byKey.get(entry.key) ?? entry)
       remember()
     }
-    const result = await saveNew({ tab: state.tab, entries: [...entries, ...state.removed], io, onProgress: ({ entries: list }) => keep(list) })
-    state.saving = false
+    let result
+    try {
+      result = await saveNew({ tab: state.tab, entries: [...entries, ...state.removed], io, onProgress: ({ entries: list }) => keep(list) })
+    } catch {
+      // 不該發生（saveNew 會把 Google 的錯誤換成 failed）；發生了也要解除鎖定，卡片留著讓使用者再存一次
+      state.message = '儲存時發生錯誤，請再試一次'
+      return false
+    } finally {
+      state.saving = false
+    }
     keep(result.entries)
     if (result.status === 'saved') {
       const count = entries.length
@@ -299,6 +331,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
 
   // 「全部不要」：清空；曾經送出、但沒收到結果的，重新讀試算表並提示（同單筆）
   async function discardAll() {
+    if (state.saving) return
     const unsure = [...state.entries, ...state.removed].flatMap((entry) => entry.sent)
     const tab = state.tab
     stopAll()
@@ -319,6 +352,6 @@ export function useBatch({ drafts, notify, deps = {} }) {
   return {
     state, dirty, filled, full, errorCards, open, close, addBlank, copyLast, copyAt, remove, undoRemove,
     input, confirm, setPhoto, unlock, importDoi, pasteDois, stop: () => { stopQueue = true }, save, discardAll,
-    copiedOf, warningsOf, numberOf, label: () => RECORDS[state.tab]?.label ?? '',
+    copiedOf, warningsOf, numberOf, ownOf, label: () => RECORDS[state.tab]?.label ?? '',
   }
 }

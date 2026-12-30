@@ -4,6 +4,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import BatchCard from './BatchCard.vue'
 import { MAX_ENTRIES } from '../useBatch.js'
+import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
   batch: { type: Object, required: true },   // useBatch 的回傳值
@@ -36,11 +37,18 @@ const add = (key) => { if (key) scrollToCard(key) }
 // 存檔被擋下：捲到第一張有問題的卡片
 watch(() => props.batch.errorCards.value, (keys) => { if (keys.length) scrollToCard(keys[0]) })
 
+// 儲存結束後焦點回到「全部存進試算表」；存好清空、按鈕停用時回到第一張卡片的第一格
+// （有問題的卡片由上面的 errorCards 捲過去並放焦點）
+const saveBtn = ref(null)
+useFocusBack(() => state.value.saving, () => (saveBtn.value?.disabled ? page.value?.querySelector('.card input, .card textarea, .card select') : saveBtn.value))
+
 const numbers = (keys) => keys.map((key) => `第 ${props.batch.numberOf(key)} 筆`).join('、')
 </script>
 
 <template>
-  <main ref="page" class="batch" :aria-label="`新增多筆${label}`">
+  <main ref="page" class="batch" :aria-label="`新增多筆${label}`" :aria-busy="state.saving">
+    <!-- 儲存中整頁鎖住：輸入框、新增、複製、移除、復原、確認相同、選照片、DOI、全部不要、儲存都停用（useBatch 也會略過途中的修改） -->
+    <fieldset class="lock" :disabled="state.saving">
     <div class="head">
       <h1>新增多筆{{ label }}</h1>
       <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
@@ -95,6 +103,7 @@ const numbers = (keys) => keys.map((key) => `第 ${props.batch.numberOf(key)} �
       :copied="batch.copiedOf(entry)"
       :warnings="batch.warningsOf(entry)"
       :only="state.entries.length === 1"
+      :own="batch.ownOf(entry)"
       :full="batch.full.value"
       @input="(at, value) => batch.input(index, at, value)"
       @copy="add(batch.copyAt(index))"
@@ -119,15 +128,18 @@ const numbers = (keys) => keys.map((key) => `第 ${props.batch.numberOf(key)} �
       </p>
       <div class="foot-save">
         <button type="button" class="btn" :disabled="!batch.dirty.value || state.saving" @click="batch.discardAll">全部不要</button>
-        <button type="button" class="btn main" :disabled="!batch.filled.value.length || state.saving" @click="batch.save">
+        <button ref="saveBtn" type="button" class="btn main" :disabled="!batch.filled.value.length || state.saving" @click="batch.save">
           {{ state.saving ? '儲存中…' : '全部存進試算表' }}
         </button>
       </div>
     </div>
+    </fieldset>
   </main>
 </template>
 
 <style scoped>
+/* 儲存中整個表單鎖住：<fieldset disabled> 讓裡面的輸入框與按鈕一起停用；display: contents 不影響原本的版面 */
+.lock { display: contents; }
 .batch { flex: 1; min-width: 0; overflow-y: auto; padding: 24px clamp(16px, 4vw, 48px) 0; background: var(--soft); scroll-padding-bottom: 180px; }   /* 底部那一列不蓋住正在填的格子 */
 .head { display: flex; align-items: center; gap: 8px; }
 .head h1 { flex: 1; font: 30px/1.25 var(--disp); }

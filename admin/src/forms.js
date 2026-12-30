@@ -137,7 +137,7 @@ export const FORMS = [
     ],
   },
 
-  // ===== 每一頁共用 =====
+  // ===== Footer =====
   {
     id: 'site-footer', page: 'shared', label: '網站名稱與頁尾', kind: 'fields',
     fields: [
@@ -153,7 +153,7 @@ export const FORMS = [
 ]
 
 // 左邊選單：和前台導覽列同名同順序（名稱讀前台的介面文字，不另寫一份）；path 不含語言
-// 最後一組「每一頁共用」不是頁面，點了不換頁
+// 最後一組「Footer」不是頁面，點了不換頁
 export const PAGES = [
   { id: 'home', path: '/' },
   { id: 'research', path: '/research' },
@@ -163,7 +163,7 @@ export const PAGES = [
   { id: 'news', path: '/news' },
 ].map((page) => ({ ...page, label: zh.nav[page.id], forms: FORMS.filter((form) => form.page === page.id).map((form) => form.id) }))
 
-export const SHARED = { id: 'shared', label: '每一頁共用', forms: FORMS.filter((form) => form.page === 'shared').map((form) => form.id) }
+export const SHARED = { id: 'shared', label: 'Footer', forms: FORMS.filter((form) => form.page === 'shared').map((form) => form.id) }
 
 // 前台網址（/zh/people/theses）屬於哪一頁：詳情頁、子頁面歸到上層，和前台導覽列的判斷相同
 export function pageOfPath(path) {
