@@ -95,3 +95,22 @@ export function tagPairs(tags, tagsEn) {
   const en = split(tagsEn)
   return split(tags).map((zh, index) => ({ zh, en: en[index] ?? '' })).filter((pair) => pair.zh)
 }
+
+// 專欄的標籤與系列在前台顯示的名稱：同一個標籤（系列）用「最新一篇有填英文」的英文名稱，
+// 較舊的文章沒填英文也照樣顯示英文；中文頁一律顯示中文。列表、篩選選單、文章頁都用這一份，才會一致
+// 回傳 { tag(中文名稱, 語言), series(系列的中文名稱, 語言) }
+export function columnNames(columns = []) {
+  const latest = [...columns].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
+  const tagEn = new Map()
+  const seriesEn = new Map()
+  for (const column of latest) {
+    for (const { zh, en } of tagPairs(column.tags, column.tags_en)) if (en && !tagEn.has(zh)) tagEn.set(zh, en)
+    const zh = String(column.series_zh ?? '').trim()
+    const en = String(column.series_en ?? '').trim()
+    if (zh && en && !seriesEn.has(zh)) seriesEn.set(zh, en)
+  }
+  return {
+    tag: (zh, lang) => (lang === 'en' && tagEn.get(zh)) || zh,
+    series: (zh, lang) => (lang === 'en' && seriesEn.get(zh)) || zh,
+  }
+}

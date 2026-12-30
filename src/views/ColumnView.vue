@@ -2,9 +2,8 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { tagPairs } from '../../shared/related.js'
 import PageHeader from '../components/PageHeader.vue'
-import { getColumns, getSetting, pick } from '../utils/content.js'
+import { getColumns, getColumnTags, getColumnSeries, getSetting, pick } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -20,10 +19,10 @@ const columns = computed(() =>
     date: column.date.replaceAll('-', '.'),
     title: pick(column, 'title', locale.value),
     summary: pick(column, 'summary', locale.value),
-    series: pick(column, 'series', locale.value),          // 顯示用
+    series: getColumnSeries(column, locale.value),          // 顯示用（同一個系列用最新一篇的英文）
     seriesKey: column.series_zh || column.series_en,       // 篩選用（不隨語言改變）
-    // 標籤：篩選用中文（key，網址不隨語言改變），顯示用目前語言（英文空白時顯示中文）
-    tags: tagPairs(column.tags, column.tags_en).map((tag) => ({ key: tag.zh, label: (locale.value === 'en' && tag.en) || tag.zh })),
+    // 標籤：篩選用中文（key，網址不隨語言改變），顯示用目前語言（content.js 的 getColumnTags）
+    tags: getColumnTags(column, locale.value),
   })),
 )
 

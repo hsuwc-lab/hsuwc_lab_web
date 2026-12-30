@@ -83,3 +83,17 @@ test('tagPairs：中英文標籤依位置配對；英文缺的是空字串；舊
   assert.deepEqual(tagPairs('AI，健康', undefined), [{ zh: 'AI', en: '' }, { zh: '健康', en: '' }])
   assert.deepEqual(tagPairs('', 'x'), [])
 })
+
+test('columnNames：同一個標籤、系列用最新一篇有填英文的名稱（較舊的沒填英文也一樣）', async () => {
+  const { columnNames } = await import('../../shared/related.js')
+  const names = columnNames([
+    { date: '2025-01-01', tags: '健康', tags_en: '', series_zh: '人機共生', series_en: '' },
+    { date: '2025-06-01', tags: '健康,AI', tags_en: 'Health,', series_zh: '人機共生', series_en: 'Symbiosis' },
+    { date: '2025-03-01', tags: '健康', tags_en: 'Wellness', series_zh: '其他', series_en: '' },
+  ])
+  assert.equal(names.tag('健康', 'en'), 'Health')
+  assert.equal(names.tag('健康', 'zh'), '健康')
+  assert.equal(names.tag('AI', 'en'), 'AI')
+  assert.equal(names.series('人機共生', 'en'), 'Symbiosis')
+  assert.equal(names.series('其他', 'en'), '其他')
+})

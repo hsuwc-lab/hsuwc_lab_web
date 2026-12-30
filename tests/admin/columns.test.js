@@ -202,3 +202,82 @@ test('tagOptions 帶英文：同一個標籤用最新一篇的英文', async () 
     { date: '2025-02-01', tags: 'AI,健康', tags_en: 'AI,Health' },
   ]), [{ zh: '健康', en: 'Health' }, { zh: 'AI', en: 'AI' }])
 })
+
+// ===== 第 2 項：換一份之後建立新文件 =====
+test('換一份：換成新的 key，再建立是另一份；換掉的那份是這張表單建立的，放棄時一起列出', async () => {
+  let n = 0
+  const keys = []
+  const createDoc = async ({ key }) => { keys.push(key); n++; return { id: `doc${n}`, url: `https://docs.google.com/document/d/doc${n}/edit` } }
+  const { form, docsLeft } = setup({ createDoc })
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  await form.createDoc('zh')
+  form.replaceDoc('zh')
+  assert.equal(form.state.values.doc_zh, '')
+  await form.createDoc('zh')
+  assert.notEqual(keys[0], keys[1])
+  assert.equal(form.state.values.doc_zh, 'https://docs.google.com/document/d/doc2/edit')
+  await form.discard()
+  assert.deepEqual(docsLeft.at(-1).map((d) => d.url), ['https://docs.google.com/document/d/doc1/edit', 'https://docs.google.com/document/d/doc2/edit'])
+})
+
+test('存好之後 docKeys 清掉：再換一份、再建立是新的一份', async () => {
+  const keys = []
+  const createDoc = async ({ key }) => { keys.push(key); return { id: `d${keys.length}`, url: `https://docs.google.com/document/d/d${keys.length}/edit` } }
+  const { form } = setup({ createDoc })
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  await form.createDoc('zh')
+  assert.equal(await form.save(), true)
+  assert.deepEqual(form.state.docKeys, {})
+  form.replaceDoc('zh')
+  await form.createDoc('zh')
+  assert.notEqual(keys[0], keys[1])
+})
+
+// ===== 第 3 項：標籤名稱不能有逗號 =====
+test('標籤名稱：中英文不能有逗號，中文也不能有頓號；存檔前再檢查；存好讀回來中英文配對不變', async () => {
+  const { tagNameError } = await import('../../admin/src/lib/names.js')
+  assert.equal(tagNameError({ zh: '健康', en: 'Health, Care' }), '標籤名稱不能有逗號')
+  assert.equal(tagNameError({ zh: '健康，照護', en: '' }), '標籤名稱不能有逗號')
+  assert.equal(tagNameError({ zh: '健康、照護', en: '' }), '標籤名稱不能有逗號')
+  assert.equal(tagNameError({ zh: '健康', en: 'Health' }), '')
+  const base = recordToForm(TAB, old)
+  assert.equal(checkRecord(TAB, { ...base, tags: { list: [{ zh: 'AI', en: 'A,I' }], pending: '' } }).tags, '標籤名稱不能有逗號')
+
+  const { sheet, form } = setup()
+  sheet.seed(TAB, [{ ...old, doc_zh: DOC }])
+  form.open(TAB, old.id)
+  const list = [{ zh: 'AI', en: 'AI' }, { zh: '健康', en: '' }, { zh: '教育', en: 'Education' }]
+  form.input('tags', { list, pending: '' })
+  assert.equal(await form.save(), true)
+  form.open(TAB, old.id)
+  assert.deepEqual(form.state.values.tags.list, list)
+})
+
+// ===== 第 5 項：建立途中放棄或換到別篇 =====
+test('建立途中放棄：文件建好後不填進表單，列出「還留在雲端」', async () => {
+  const drive = fakeDrive()
+  const { form, docsLeft } = setup({ createDoc: drive.createDoc })
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  const job = form.createDoc('zh')
+  await form.discard()
+  drive.release()
+  await job
+  assert.equal(form.state.values.doc_zh, '')
+  assert.deepEqual(docsLeft.at(-1), [{ label: '中文文件：新文章', url: 'https://docs.google.com/document/d/doc1/edit' }])
+})
+
+test('建立途中換到別篇：建好後列出「還留在雲端」', async () => {
+  const drive = fakeDrive()
+  const { sheet, form, docsLeft } = setup({ createDoc: drive.createDoc })
+  sheet.seed(TAB, [old])
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  const job = form.createDoc('en')
+  form.open(TAB, old.id)
+  drive.release()
+  await job
+  assert.deepEqual(docsLeft.at(-1), [{ label: '英文文件：新文章', url: 'https://docs.google.com/document/d/doc1/edit' }])
+})

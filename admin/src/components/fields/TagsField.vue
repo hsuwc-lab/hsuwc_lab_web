@@ -6,7 +6,7 @@
 // 值是 { list, pending }：pending 是格子裡打了還沒加入的字，存檔時擋下（同專題成員）
 import { computed, nextTick, ref } from 'vue'
 import { store } from '../../store.js'
-import { addTags } from '../../lib/names.js'
+import { addTags, tagNameError } from '../../lib/names.js'
 import { tagOptions } from '../../lib/series.js'
 import { usePopover } from '../usePopover.js'
 
@@ -26,6 +26,8 @@ const adding = ref(false)
 // 點到這一格外面、或焦點移到外面才關（usePopover.js）
 const { open, onEsc } = usePopover(root, () => { adding.value = false })
 const draft = ref({ zh: '', en: '' })
+// 在清單裡新增時名稱有逗號（或中文有頓號）：擋下並說明
+const draftError = computed(() => tagNameError(draft.value))
 const lower = (t) => String(t ?? '').toLowerCase()
 const label = (tag) => (tag.en && tag.en !== tag.zh ? `${tag.zh}／${tag.en}` : tag.zh)
 // 現有文章用過的標籤，依使用次數多到少
@@ -77,13 +79,14 @@ async function remove(index) {
         <button v-if="canAdd" type="button" class="item add" @click="startAdding">＋ 新增標籤{{ text ? `「${text}」` : '' }}</button>
         <button v-for="tag in matches" :key="tag.zh" type="button" class="item" @click="add(tag)">{{ label(tag) }}</button>
       </template>
-      <form v-else class="add-form" @submit.prevent="draft.zh.trim() && add({ ...draft })">
+      <form v-else class="add-form" @submit.prevent="draft.zh.trim() && !draftError && add({ ...draft })">
         <input v-model="draft.zh" class="add-name" type="text" placeholder="標籤名稱（中文，必填）" aria-label="標籤名稱（中文）" />
         <input v-model="draft.en" type="text" lang="en" placeholder="Tag (English, optional)" aria-label="標籤名稱（English）" />
         <div class="add-actions">
           <button type="button" class="btn small" @click="adding = false">取消</button>
-          <button type="submit" class="btn small main" :disabled="!draft.zh.trim()">加入</button>
+          <button type="submit" class="btn small main" :disabled="!draft.zh.trim() || Boolean(draftError)">加入</button>
         </div>
+        <p v-if="draftError" class="field-err" role="alert">{{ draftError }}</p>
       </form>
     </div>
     <p v-if="error" class="field-err">{{ error }}</p>

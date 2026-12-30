@@ -85,3 +85,9 @@ export function addTags(value, input, existing = []) {
   }
   return { list, pending: '' }
 }
+
+// 標籤名稱不能有逗號：tags 與 tags_en 用逗號分隔、依位置配對，名稱裡有逗號會錯位；
+// 中文也不能有頓號（打字新增時頓號是分隔符號）。回傳錯誤訊息，沒問題是 ''
+export function tagNameError({ zh, en } = {}) {
+  return /[,，、]/.test(String(zh ?? '')) || /[,，]/.test(String(en ?? '')) ? '標籤名稱不能有逗號' : ''
+}

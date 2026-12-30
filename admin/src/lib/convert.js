@@ -6,6 +6,7 @@ import { fieldsOf, columnsOf } from '../records.js'
 import { normalize } from './save.js'
 import { splitUrls, isHttpUrl, splitNames, tagPairs } from '../../../shared/related.js'
 import { docIdOf } from './doc.js'
+import { tagNameError } from './names.js'
 
 // 複選的格子：表單裡是陣列，試算表是半形逗號分隔（讀的時候逗號後的空白也認得）
 const MULTI = ['pills', 'people', 'collab']
@@ -132,6 +133,11 @@ export function checkRecord(tab, values, context = {}) {
       const message = field.check(values, context.records ?? {}, context.own ?? [])
       if (message) errors[at] = message
     }
+  }
+  // 專欄標籤：名稱不能有逗號（存檔前再檢查一次，tags 與 tags_en 才不會錯位）
+  for (const field of fieldsOf(tab).filter((f) => f.input === 'tags')) {
+    const bad = (values[field.key]?.list ?? []).map(tagNameError).find(Boolean)
+    if (!errors[field.key] && bad) errors[field.key] = bad
   }
   // 專欄的內文連結：中英文各自檢查，要是 Google 文件的網址
   for (const field of fieldsOf(tab).filter((f) => f.input === 'doc')) {

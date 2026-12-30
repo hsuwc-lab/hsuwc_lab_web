@@ -3,8 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
-import { getColumn, getColumns, getMember, getProfessorRow, pick, splitList } from '../utils/content.js'
-import { tagPairs } from '../../shared/related.js'
+import { getColumn, getColumns, getColumnTags, getColumnSeries, getMember, getProfessorRow, pick, splitList } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -15,10 +14,10 @@ const crumbs = computed(() => [{ label: t('nav.column'), to: { name: 'column' } 
 const column = computed(() => getColumn(route.params.id))
 
 const title = computed(() => pick(column.value, 'title', locale.value))
-const series = computed(() => pick(column.value, 'series', locale.value))
+const series = computed(() => getColumnSeries(column.value, locale.value))
 const date = computed(() => column.value?.date.replaceAll('-', '.') || '')
-// 標籤：連到列表頁時用中文（網址不隨語言改變），顯示用目前語言（英文空白時顯示中文）
-const tags = computed(() => tagPairs(column.value?.tags, column.value?.tags_en).map((tag) => ({ key: tag.zh, label: (locale.value === 'en' && tag.en) || tag.zh })))
+// 標籤：連到列表頁時用中文（網址不隨語言改變），顯示用目前語言（content.js 的 getColumnTags）
+const tags = computed(() => getColumnTags(column.value, locale.value))
 
 // 內文：目前語言沒有版本時改用另一種語言，並顯示提示
 const otherLang = computed(() => (locale.value === 'zh' ? 'en' : 'zh'))

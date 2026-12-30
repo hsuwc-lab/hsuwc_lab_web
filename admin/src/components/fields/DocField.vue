@@ -14,6 +14,7 @@ const props = defineProps({
   message: { type: String, default: '' },     // 建立失敗、先填標題
   titled: { type: Boolean, default: false },   // 標題有填才能建立（檔名用標題）
   create: { type: Function, default: null },   // () => Promise<{ url } | null>
+  replace: { type: Function, default: null },  // 「換一份」：清掉連結，下次建立用新的 key
 })
 const emit = defineEmits(['input'])
 
@@ -38,7 +39,7 @@ async function onCreate() {
     <template v-if="value.trim()">
       <p class="doc-row">
         <a :href="value" target="_blank" rel="noopener noreferrer" class="btn small">打開文件 ↗</a>
-        <button type="button" class="link" :disabled="disabled || busy" @click="emit('input', ''); pasting = false">換一份</button>
+        <button type="button" class="link" :disabled="disabled || busy" @click="replace ? replace() : emit('input', ''); pasting = false">換一份</button>
       </p>
     </template>
     <template v-else>

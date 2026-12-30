@@ -91,6 +91,7 @@ function extrasOf(field) {
       busy: Boolean(state.value.docBusy[lang]), message: state.value.docMessage[lang] ?? '',
       titled: Boolean(String(state.value.values.title_zh || state.value.values.title_en || '').trim()),
       create: () => props.form.createDoc(lang),
+      replace: () => props.form.replaceDoc(lang),
     }
   }
   if (field.input === 'series') return { values: state.value.values }
