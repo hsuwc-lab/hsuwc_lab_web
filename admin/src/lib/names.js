@@ -1,0 +1,69 @@
+// 專題成員欄：一格裡混著成員 id 與直接打的姓名（shared/related.js 的 splitNames、isMemberId）
+// 純函式（tests/admin/names.test.js）；畫面在 components/fields/NamesField.vue
+import zh from '../../../src/locales/zh.json' with { type: 'json' }
+import { splitNames, isMemberId } from '../../../shared/related.js'
+
+// 清單每一項：member 公開的成員、hidden 沒公開、missing 找不到（介面不能顯示 id）、text 直接打的姓名
+// extra：同名的成員（碩士、博士各一筆）註明身分與入學年，規則同 PeopleField
+export function describeNames(list, members = []) {
+  return list.map((token) => {
+    if (!isMemberId(token)) return { token, name: token, state: 'text', extra: '' }
+    const member = members.find((m) => m.id === token)
+    if (!member) return { token, name: '找不到的成員', state: 'missing', extra: '' }
+    const twins = members.filter((m) => m.name_zh === member.name_zh).length > 1
+    return {
+      token,
+      name: member.name_zh || member.name_en,
+      state: member.show ? 'member' : 'hidden',
+      extra: twins ? `${zh.degrees[member.degree] ?? ''}・${member.entry_year ?? ''} 入學` : '',
+    }
+  })
+}
+
+// 成員只能從名單選（維護者決定）：舊資料裡直接打的名字，名單上剛好一位同名（中文姓名）、而且已公開，就換成他；
+// 同名的人裡有未公開的、或不只一位同名、找不到的，照原樣保留（顯示「直接輸入」，讓使用者自己選）。
+// 換完後同一位成員不出現兩次，留第一次出現的位置。回傳 { list, linked: 換了幾位 }
+export function linkNames(list, members = []) {
+  let linked = 0
+  const seen = new Set()
+  const result = []
+  for (const token of list) {
+    let id = token
+    if (!isMemberId(token)) {
+      const same = members.filter((m) => m.name_zh === token)
+      if (same.length === 1 && same[0].show) {
+        id = same[0].id
+        linked++
+      }
+    }
+    if (seen.has(id)) continue
+    seen.add(id)
+    result.push(id)
+  }
+  return { list: result, linked }
+}
+
+// 從專題新增獲獎消息時先填好的值（useRecordForm 的 open 的 preset，不算使用者改過）：
+// 分類、獲獎的人、得獎的專題、影片連結直接帶入；標題與摘要只放灰字範例（examples），使用者按 Tab 才帶入
+// 未公開、找不到的成員不寫進去：消息是公開的
+export function awardPreset(project, members = []) {
+  const shown = describeNames(splitNames(project.members), members).filter((row) => row.state === 'member' || row.state === 'text')
+  const names = shown.map((row) => row.name).join('、')
+  // 英文：成員用英文姓名（空白時用中文），直接打的名字照原樣；專題有英文題目才帶
+  const namesEn = shown.map((row) => (row.state === 'member' && members.find((m) => m.id === row.token)?.name_en) || row.name).join(', ')
+  const title = project.title_zh || project.title_en || ''
+  const titleEn = String(project.title_en ?? '').trim()
+  const video = String(project.video_url ?? '').trim()
+  return {
+    category: 'Award',
+    award_to: 'undergrad',
+    related_project: project.id,
+    link: video ? [video] : [],
+    examples: {
+      title_zh: names ? `${names}獲` : '',
+      summary_zh: `恭賀${names ? `團隊成員${names}` : '專題團隊'}以「${title}」參賽，獲得「」。`,
+      title_en: titleEn && namesEn ? `${namesEn} won` : '',
+      summary_en: titleEn ? `Congratulations to ${namesEn || 'our undergraduate team'} on winning "" with "${titleEn}".` : '',
+    },
+  }
+}

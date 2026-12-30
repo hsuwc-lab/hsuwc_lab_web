@@ -3,11 +3,12 @@
 // 純函式（tests/admin/previewData.test.js）
 import { TABS } from '../../../shared/schema.js'
 import { rowKey } from './rows.js'
+import { splitNames } from '../../../shared/related.js'
 
 // edits：{ 'settings:people_intro': { value_zh, value_en } }，key 是「分頁:rowKey」（和表單的 target 相同）
 // baseline：上次同步的 JSON（外層的 siteData）；專欄內文與照片檔名只有同步後才有，從這裡補
 // placeholders：{ 目標: 提示文字 }，中英文都空白時顯示，否則前台不顯示那段、後台就找不到入口
-// 回傳 { data: { 分頁: [...] }, emptyTargets: [顯示提示文字的目標], offTargets: [沒公開的成員] }
+// 回傳 { data: { 分頁: [...] }, emptyTargets: [顯示提示文字的目標], offTargets: [沒公開的成員與專題] }
 // 'professor:基本資料|name' → ['professor', '基本資料|name']
 const splitKey = (target) => [target.slice(0, target.indexOf(':')), target.slice(target.indexOf(':') + 1)]
 
@@ -28,6 +29,7 @@ function emptyRow(tab, key) {
 export function toPreviewData({ records, baseline, edits, placeholders, lists = [], listPlaceholders = {}, photo = '', drafts = [] }) {
   const data = {}
   const offTargets = []
+  const hiddenMembers = new Set()
   for (const [tab, { keep }] of Object.entries(TABS)) {
     let list = (records[tab] ?? baseline[tab] ?? []).map((record) => {
       const edit = edits[`${tab}:${rowKey(tab, record)}`]
@@ -35,13 +37,20 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
       return { ...record, ...edit, ...draft?.values }
     })
     for (const draft of drafts.filter((d) => d.tab === tab && d.isNew)) list.push({ ...draft.values, id: draft.id })
-    // 沒公開的成員照樣顯示（後台才找得到、點得到），記在 offTargets，中間畫面把它變淡並標「未公開」
-    if (tab === 'members') {
-      for (const member of list.filter((m) => !keep(m))) offTargets.push(`members:${member.id}`)
-      list = list.map((member) => ({ ...member, show: true }))
+    // 沒公開的成員、專題照樣顯示（後台才找得到、點得到），記在 offTargets，中間畫面把它變淡並標「未公開」
+    if (tab === 'members' || tab === 'undergrad_projects') {
+      for (const row of list.filter((r) => !keep(r))) offTargets.push(`${tab}:${row.id}`)
+      if (tab === 'members') list.filter((m) => !keep(m)).forEach((m) => hiddenMembers.add(m.id))
+      list = list.map((row) => ({ ...row, show: true }))
     } else if (keep) list = list.filter(keep)
     data[tab] = list
   }
+
+  // 上面把未公開的成員都標成公開（研究團隊頁才看得到），專題與計畫的參與成員就會顯示他的名字：
+  // 從這兩種資料拿掉他的 id（只改中間畫面，不改表單的值，也不改前台元件）
+  const visible = (ids) => ids.filter((id) => !hiddenMembers.has(id)).join(',')
+  data.undergrad_projects = data.undergrad_projects.map((p) => ({ ...p, members: visible(splitNames(p.members)) }))
+  data.projects = data.projects.map((p) => ({ ...p, member_ids: visible(String(p.member_ids ?? '').split(',').map((id) => id.trim()).filter(Boolean)) }))
 
   // 還沒存的清單：order 照清單的順序重新編號；新的研究領域還沒有 id，先用暫時的（編輯時中間畫面要開 ?area=）
   for (const { tab, section, items } of lists) {

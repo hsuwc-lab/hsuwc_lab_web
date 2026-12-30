@@ -103,7 +103,7 @@ shared/           同步腳本、前台與後台共用的規則：schema.js（�
 tests/            測試（Node 內建的 node:test，`npm test`）：shared/ 是共用規則，admin/ 是後台的純函式
 admin/            後台（/admin/），見「後台」
 ├── index.html、preview.html   後台入口；中間的前台畫面（iframe）
-└── src/          config.js（用戶端 ID、試算表與照片資料夾 id）、google/（auth.js 登入、sheets.js 讀寫試算表、drive.js 上傳照片：只有這三個檔案接觸 Google）、lib/（純函式，可用 Node 測試）、store.js（資料與存檔流程）、forms.js（後台可以改的內容：表單清單）、records.js（一筆一筆的資料：消息、成員、研究計畫、研究著作的欄位）、useRecordForm.js（這四種資料的打開、草稿、存檔、刪除流程）、saveNew.js（單筆與多筆共用的存檔流程）、useBatch.js（新增多筆）、crossref.js（用 DOI 查 Crossref）、components/（fields/ 是各種輸入欄位）、preview/（iframe 裡的程式）
+└── src/          config.js（用戶端 ID、試算表與照片資料夾 id）、google/（auth.js 登入、sheets.js 讀寫試算表、drive.js 上傳照片：只有這三個檔案接觸 Google）、lib/（純函式，可用 Node 測試）、store.js（資料與存檔流程）、forms.js（後台可以改的內容：表單清單）、records.js（一筆一筆的資料：消息、成員、研究計畫、研究著作、歷屆專題的欄位）、useRecordForm.js（這五種資料的打開、草稿、存檔、刪除流程）、saveNew.js（單筆與多筆共用的存檔流程）、useBatch.js（新增多筆）、crossref.js（用 DOI 查 Crossref）、components/（fields/ 是各種輸入欄位）、preview/（iframe 裡的程式）
 .github/workflows/deploy.yml  同步＋建置＋部署
 docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference/（視覺參考稿）
 ```
@@ -133,7 +133,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 - 檢查寫在 `shared/validate.js`（欄位白名單 `shared/schema.js`、轉換 `shared/convert.js`），同步腳本與後台共用同一份
 - **錯誤**（停止同步、不寫入任何檔案、exit 1）：id 空白或重複、數字欄不是數字、日期格式不對、members id 結尾和 `degree` 不一致、projects `member_ids` 有不存在的成員、professor「基本資料」少了 `name`／`title`／`photo` 列、undergrad_projects `year` 空白、collab_fields 的 id 為 `other` 或 `none`（網址保留字）
-- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 有填但不是大學學群（前端歸到「其他」）、news 的 `related_id` 找不到對應的專題或成員（不顯示獲獎標籤）、undergrad_projects 的 `video_url` 不是 https 的 YouTube 網址（不顯示影片連結）、members 的 `thesis_url` 有一行不是 `http://` 或 `https://` 開頭（略過那一行）、undergrad_projects 的 `members` 裡有成員 id 找不到或對到沒勾 `show` 的成員（前端略過這個人）
+- **警告**（印出但繼續）：`degree`／`icon` 不在選項裡、`area` 對不到 research（顯示為其他領域）、專欄作者不在 members、找不到照片（`photo` 輸出為空字串）、news `category` 為 `Award` 但 `award_to` 空白或不是 `professor`／`phd`／`ms`／`undergrad`、settings `home_stats` 有不認得的代碼（首頁略過該項）、professor 的 `orcid_url`／`scholar_url`／`scopus_url`／`cv_url` 有填但不是 `http://` 或 `https://` 開頭、projects／publications 的 `collab_fields` 對不到 collab_fields 的 id（前端略過該主題）、collab_fields 的 `group` 有填但不是大學學群（前端歸到「其他」）、news 的 `related_id` 找不到對應的專題或成員（不顯示獲獎標籤）、undergrad_projects 的 `video_url` 不是 https 的 YouTube 網址（不顯示影片連結）、members 的 `thesis_url` 或 news 的 `link` 有一行不是 `http://` 或 `https://` 開頭（略過那一行）、undergrad_projects 的 `members` 裡有成員 id 找不到或對到沒勾 `show` 的成員（前端略過這個人）
 - professor「基本資料」的 `tagline`、`roles` 與四個 `*_url` 都是選填，**不是**必要列
 - 照片：同一個檔名只下載一次（已存在就跳過）；**換照片要換檔名**。成員 600×600、教授 800×1000，轉成 JPEG
 - 專欄：Google 文件匯出 Markdown → HTML → sanitize-html 白名單過濾 → 文件有 h1 時整篇標題各降一級（h1→h2、h2→h3、h3→h4，h4 維持；文章頁的 h1 是專欄標題，避免一頁多個 h1；`columns.js` 的 `demoteHeadings`，下次同步才反映在資料上）；文中圖片存 `public/images/columns/<hash>.jpg`，HTML 內寫 `{{BASE}}images/...`，由前端 `ColumnDetailView.vue` 換成 `import.meta.env.BASE_URL`
@@ -516,7 +516,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 目前語言空白時顯示另一語言；兩個都空白或只有空白字元時，整個區塊（含標題）不顯示（`content.js` 的 `getSettingText`）
   - 區塊內不放 Email（標題帶右下角已經有）；不用圖示
   - 外觀：為了和上下兩個白底清單（獲獎、歷屆專題）區隔，整個區塊包成面板：淺藍灰底（`--color-bg-soft`）、上緣 3px 深藍粗線（`--color-navy`）、下方兩角小圓角，只在內容寬度內、不做滿版；內距 36px 40px（720px 以下 28px 20px）。`RichText` 本身不帶底色，面板樣式寫在 `UndergradView.vue`
-- **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊、全部列出；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
+- **專題獲獎**（Awards）：news 中 `category = Award` 且 `award_to = undergrad` 的消息，日期新到舊，**先只列最新 5 則**，超過時清單下方右側有「顯示全部 N 則」／「Show all N」（文字連結樣式，`aria-expanded`），按了在原地展開、再按「只顯示最新 5 則」收回（維護者決定，不另加勾選欄）；後台「獲獎的人」選專題生時提示這條規則；樣式與消息與獲獎頁相同（共用元件 `NewsRow`：日期、分類標籤、標題，有 `link` 才可點，有摘要時顯示）；沒有資料時整區不顯示
 - **歷屆專題**（Past Projects）：undergrad_projects 依 `year` 由新到舊分組，同年依 `order`（空白排最後）；每題一列：題目（`--font-display`）、一句介紹 `desc`（有才顯示）、成員姓名 `members`（有才顯示）、影片連結（有才顯示），細線分隔、不用圖片；沒有資料時顯示「尚無專題資料」／「No projects yet」
   - **獲獎標籤**：有獲獎消息（news `category = Award` 且 `related_id` 為這個專題的 id）時，題目後面同一行加標籤，樣式與文字同消息頁的分類標籤（`.tag .tag-award`、`categories.Award`）。只看獲獎消息，不另外勾選（`content.js` 的 `isAwardedItem`）；舊 JSON 沒有 `related_id` 時都不顯示
   - **影片**：`video_url` 是 https 的 YouTube 網址（`youtu.be`、`youtube.com`、`www.youtube.com`、`m.youtube.com`）時，成員姓名下方顯示「觀看影片 ↗」／「Watch video ↗」（`undergrad.video`），新分頁開啟、`rel="noopener"`；**不內嵌播放器**；其他網址不顯示
@@ -555,6 +555,8 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 完整消息，依日期新到舊排列，可依分類與年份篩選，有摘要時顯示。不使用圖片。
 
+- 相關連結 `link` 可以放多個（一行一個，`shared/related.js` 的 `newsLinks`）：標題連到第一個（新分頁），第二個以後列在摘要下方，YouTube 顯示「觀看影片 ↗」、其他顯示網域；首頁精選獎項只連第一個。舊資料只有一個網址，照樣能用
+
 - 中文選單、頁面標題、分頁標題都是「消息與獲獎」；英文選單用 News，頁面標題與瀏覽器分頁標題用 News & Awards
 
 ### 搜尋
@@ -589,7 +591,7 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - 第一個小標題之前的段落與條列是引言
 - 不符合格式的寫法（例如 `#標題` 沒空白）一律當段落，不報錯、不漏字
 - **不用 v-html、不用 Markdown 套件**：文字一律以純文字顯示，內容裡的 `<b>`、`<script>` 原樣顯示為文字
-- 版面：引言、沒有小標題時的段落與條列最寬約 40em；有小標題時小節並排，961px 以上最多三欄、721～960px 兩欄、720px 以下單欄，欄數不超過小節數（只有一個小節時最寬 40em）；每個小節上緣一條細線（`--color-rule`），小標題 `--font-sans`、字重 600；不用卡片、圖示、底色
+- 版面：引言、沒有小標題時的段落與條列最寬約 40em；有小標題時小節並排，961px 以上最多三欄、721～960px 兩欄、720px 以下單欄，欄數不超過小節數（只有一個小節時最寬 40em）；加 `stacked` 時小節不並排、一律往下排成一欄，不加細線、間距同段落，讀起來是同一篇文章、小標題只是粗體（研究成果頁「我的領域不在這裡」）；每個小節上緣一條細線（`--color-rule`），小標題 `--font-sans`、字重 600；不用卡片、圖示、底色
 - 用法：`<RichText :text="..." :heading-level="3" />`；整個區塊要不要顯示由頁面以 `isRichTextEmpty(parseRichText(text))` 判斷
 - 同步只去掉整格前後的空白，儲存格內的換行與行首的 `- `、`# ` 都會保留。儲存格第一個字是 `-` 時試算表可能當成公式，README 請填寫者在前面加 `'`
 
@@ -637,19 +639,22 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 
 網址 `https://hsuwc-lab.github.io/hsuwc_lab_web/admin/`（結尾要有 `/`）。架構書 `docs/admin/admin-design.md`，畫面參考 `docs/admin/admin-preview.html`，實作計畫 `docs/admin/admin-plan*.md`。前台不放連結，`admin/index.html`、`admin/preview.html` 都有 `noindex`，不列入 sitemap。
 
-目前（階段 6）能做的：登入登出；中間顯示即時的前台畫面；修改首頁（姓名、職稱與標語、教授照片、簡介、學歷、經歷、開設課程、學術服務、Office Hours、聯絡資訊、學術連結、成就數字、訪客導覽）、研究領域、各頁標題下方的說明、「我的領域不在這裡」、加入專題、想加入實驗室、網站名稱與頁尾；新增、修改、刪除消息、成員（含照片、論文得獎）、研究計畫、研究著作（含跨領域合作）；一次新增多筆；著作用 DOI 帶入；草稿；兩人同時改的提醒；等待上線頁（列出已存檔、還沒同步上網站的內容，可以還原）。歷屆專題、專欄仍在試算表修改（階段 7、8）。
+目前（階段 7）能做的：登入登出；中間顯示即時的前台畫面；修改首頁（姓名、職稱與標語、教授照片、簡介、學歷、經歷、開設課程、學術服務、Office Hours、聯絡資訊、學術連結、成就數字、訪客導覽）、研究領域、各頁標題下方的說明、「我的領域不在這裡」、加入專題、想加入實驗室、網站名稱與頁尾；新增、修改、刪除消息、成員（含照片、論文得獎）、研究計畫、研究著作（含跨領域合作）、歷屆專題（含成員、獲獎消息）；一次新增多筆；著作用 DOI 帶入；草稿；兩人同時改的提醒；等待上線頁（列出已存檔、還沒同步上網站的內容，可以還原）。專欄仍在試算表修改（階段 8）。
 
 可以改的內容都列在 `admin/src/forms.js` 的 `FORMS`，一個表單對應右側打開的一個編輯面板，分三種：
 
 - **欄位表單**（`kind: 'fields'`）：一個表單可以有好幾格，可以跨 settings 與 professor 基本資料（同一份試算表，一次寫入，`store.js` 的 `saveRecords`）
 - **清單表單**（`kind: 'list'`）：教授完整介紹的一個區塊（簡介、學歷、經歷…）、研究領域。可以新增、刪除、排序（用按鈕，不做拖曳），**整份一次存**（`saveList`、`lib/list.js`）：professor 的區塊每一列 `order` 常常都是 1，沒辦法逐列配對，所以把打開時的整份清單和試算表現在的整份比對，一樣才寫入；存檔時 `order` 重新編成 1、2、3…。新的研究領域存檔時才由英文名稱產生 id，已有的 id 不變；還有計畫或著作使用的研究領域不能刪
 - **照片表單**（`kind: 'photo'`）：教授照片
-- **一筆一筆的資料**（`admin/src/records.js` 的 `RECORDS`：消息、成員、研究計畫、研究著作）：一筆一個表單，用 `id` 對應試算表的一列；欄位、必填、出現條件（`showIf`）、隱藏時清空（`clearWhenHidden`）、預設值都寫在 `records.js`，轉換在 `lib/convert.js`，流程在 `useRecordForm.js`，畫面是 `RecordPanel.vue`、「全部消息」這類清單是 `RecordList.vue`
+- **一筆一筆的資料**（`admin/src/records.js` 的 `RECORDS`：消息、成員、研究計畫、研究著作、歷屆專題）：一筆一個表單，用 `id` 對應試算表的一列；欄位、必填、出現條件（`showIf`）、隱藏時清空（`clearWhenHidden`）、預設值都寫在 `records.js`，轉換在 `lib/convert.js`，流程在 `useRecordForm.js`，畫面是 `RecordPanel.vue`、「全部消息」這類清單是 `RecordList.vue`
   - 左邊選單點大標換到那一頁（中間畫面跟著換），已經在那一頁時再點一下收合或展開底下的項目；目前頁面的項目分「編輯」（表單、「全部…」）與「新增」（「＋ 新增…」）兩組；「＋ 新增多筆…」縮排在「＋ 新增…」下面，只在打開「＋ 新增…」或新增多筆、或新增多筆有還沒存的內容時出現；中間畫面點到那一筆就打開它的表單（新增時中間畫面立刻出現這一筆）
   - **id 由後台產生**（`lib/ids.js`，格式見「id 格式」），使用者看不到也改不了；新增的草稿連同產生的 id 一起存，斷線後再存一次用同一個 id，不會變成兩筆
   - 存檔是「一組操作」（`store.js` 的 `saveOps`、`lib/ops.js`：新增、修改、刪除），同一份試算表合成一次 `batchUpdate`；新增寫在第一個空白列（只有未勾核取方塊的列也算），布林欄一律寫 true／false、其他空白格不寫；新增的 id 已被別人用掉時換下一個再存，最多三次
-  - **刪除**：先確認；還被引用（成員被計畫、專題、專欄、獲獎消息引用，專題被獲獎消息引用，`lib/refs.js`）時擋下並列出是哪幾筆，消息、計畫可以直接點開
+  - **刪除**：先確認；還被引用（成員被計畫、專題、專欄、獲獎消息引用，專題被獲獎消息引用，`lib/refs.js`）時擋下並列出是哪幾筆，消息、計畫、專題可以直接點開
   - **成員**：已存檔的不能改身分（id 含身分）；入學年畫面填民國、存西元，畢業年兩邊都是民國；照片裁成正方形（圓形預覽），用 `<成員 id>-日期-時間.jpg` 上傳到成員照片資料夾；論文得獎存檔時和成員一起新增成獲獎消息（標題「姓名獲獎項」、`related_id` 是成員 id），之後要改就改那則消息；沒公開的成員在中間畫面照樣出現、變淡並標「未公開」（`previewData.js` 的 `offTargets`，前台元件不改判斷）
+  - **刪除專題**：還連著獲獎消息時照樣擋下，但改成彈出清單（`CascadeDialog.vue`，預設全部勾選，「是否一併刪除？若未勾選則無法移除此專題內容」）：全部勾著才能按刪除，消息和專題在同一次寫入一起刪除（`useRecordForm` 的 `removeWith`），刪掉的消息草稿一起清掉。確認前其中一則消息被別人改過時，清單換成最新內容、說明是哪一則（不動專題表單），再確認一次就能刪
+  - **從專題新增獲獎消息**（`lib/names.js` 的 `awardPreset`）：分類、獲獎的人、得獎的專題、影片連結直接帶入；標題（「成員獲」）與摘要（範例句型套上題目）只是**灰字範例**，按 Tab 才帶入（`TextField` 的 `example`，不算自動帶入、不算改過）；專題有英文題目時也有英文範例（成員用英文姓名，空白時用中文）；未公開、找不到的成員不寫進去。一般新增獲獎消息時，標題與摘要也有灰字範例（`records.js` 的 `example`）
+  - **歷屆專題**：年份是西元、必填；`order` 不在表單（修改時不動，新增時空白）；影片只收 https 的 YouTube。成員欄（`fields/NamesField.vue`、`lib/names.js`）**只能從名單選**（存成員 id，維護者決定），搜尋框打了名單上沒有的名字時提示「請先新增這位成員」並附「＋ 新增成員」（身分預選專題生、帶入姓名）；舊資料直接打的姓名，打開時名單上剛好一位同名、而且已公開就換成他（`linkNames`，算有變更、存檔後生效；換完同一位不重複，留第一次的位置；存好或放棄後說明消失），同名裡有未公開的、不只一位、找不到的保留並標「直接輸入（舊資料）」。新增多筆的卡片不提供「＋ 新增成員」，改提示先到研究團隊新增、搜尋框的字要清掉才能存。表單的值是 `{ list, pending }`，搜尋框的字（`pending`）算有變更、擋存檔、不寫進試算表；**只有改了成員才寫 `members` 那一格**，舊資料用頓號分隔的姓名不會被改寫。未公開、找不到的成員留在清單並說明，不自動拿掉；中間畫面的專題與計畫不顯示未公開成員的姓名（`previewData.js` 從該筆拿掉）。表單列出連到這個專題的獲獎消息，可以「＋ 新增這個專題的獲獎消息」（新增專題時改成核取方塊「這個專題有獲獎」，勾了存好後接著打開獲獎消息，沒勾就不跳轉；存檔是為了離開（離開前詢問的「儲存」）時照使用者要去的地方走，只提示「專題已存好，記得回到這個專題新增獲獎消息」）（`open(tab, id, preset)` 先填好分類、獲獎的人、得獎的專題；已經有沒存的新消息草稿時打開那份、不蓋掉）。新增多筆時複製上一筆只帶年份與「顯示在網站上」（`copyOnly`）
   - **跨領域合作**（計畫、著作）：先選學群（`shared/clusters.js`），再選既有的領域或新增名稱；打名稱時列出相近的既有領域，同名的直接帶入原本的（`lib/collab.js`）。計畫和新領域在同一份試算表一次寫入；著作在教授試算表，先寫領域、再寫著作，著作失敗時表單記住領域已存好，再存一次只存著作
   - 存檔或刪除的錯誤，除了表單裡的紅框與說明，也會在畫面中間淡入淡出一次（`CenterAlert.vue`，`centerAlert.js` 的 `watchErrors`）；再按一次儲存時先收起上一次的，成功時不會和成功訊息同時出現
   - **單筆與多筆共用同一個存檔流程**（`saveNew.js`）：產生 id、上傳照片、跨領域合作、論文得獎、斷線後的送出紀錄（`sent`：之前送出過的內容，試算表那一列和其中一次相同就改成修改，不再新增）、id 被占用時換號，只寫這一份
@@ -659,12 +664,13 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
   - 改了 DOI 或關掉表單就取消上一次查詢，晚到的結果只用在同一個 DOI、同一張卡片
   - 查不到（404）或連不上時照樣可以手動填完存檔。**華藝（Airiti）登記的中文期刊不在 Crossref**，一定查不到
   - DOI 和已有的著作相同（不分大小寫、去掉 `https://doi.org/`；修改中的那一篇、這張表單或卡片送出過的著作（送出紀錄 `sent`，斷線時可能其實已經寫進去）自己不算，`lib/doi.js` 的 `ownPublications`；別人的照樣擋）：不查、「帶入」不能按，並擋下存檔，請使用者打開原本那一篇修改；一次貼多個 DOI 時先比對這一批的卡片，再比對試算表
-- **新增多筆**（`#/batch/<分頁>`，消息、成員、研究計畫、研究著作；`useBatch.js`、`lib/batch.js`、`BatchView.vue`、`BatchCard.vue`）：左邊選單「＋ 新增多筆…」打開一整頁，一筆一張卡片，欄位和單筆表單相同（中英文並排，長欄位收在「更多欄位」）
+- **新增多筆**（`#/batch/<分頁>`，消息、成員、研究計畫、研究著作、歷屆專題；`useBatch.js`、`lib/batch.js`、`BatchView.vue`、`BatchCard.vue`）：左邊選單「＋ 新增多筆…」打開一整頁，一筆一張卡片，欄位和單筆表單相同（中英文並排，長欄位收在「更多欄位」）
   - 一次最多 30 筆；空白的卡片（只有預設值）存檔時略過
   - 「複製上一筆再改」：照片、論文得獎、論文題目與網址、DOI 與 DOI 帶入的格子不複製；複製來還沒改的格子灰字虛線，可以「確認相同」。同名成員、同一批相同的 DOI 只提醒；**提醒都不擋存檔，只有必填與格式會擋**
   - 著作可以一次貼多個 DOI：先用掉第一張空白卡片，每個 DOI 一張；已經有的著作不加入、另外列出
   - 「全部存進試算表」同一份試算表一次寫入；擋下時列出是第幾筆、捲到那一張。移除的卡片可以復原；已送出過的卡片被移除時，存檔順便刪掉已寫進去的那一列
   - 整批是一份草稿（key `batch:<分頁>`）；照片不存草稿，找回時提醒重新選
+- **欄位說明放進格子裡當灰字**（維護者決定，`lib/hint.js`）：能打字的格子（一行、多行、網址、清單的每一項、加入專題的多行說明、專題成員的搜尋框）把說明放進框裡，打字就消失、清空再出現；一行的框只放 30 字以內、沒有換行的說明，放不下的、沒有輸入框的欄位（按鈕、核取方塊、日期、下拉選單…）與有「按 Tab 帶入」範例的格子，說明照舊在下方。放進框裡的說明下方另留一份只給螢幕閱讀器讀（`.sr-only`）
 - 介面上一律用中文名稱（例外：左邊選單最下面網站名稱與頁尾那一組叫「Footer」，維護者指定），不出現試算表的欄位名稱、key、`＃`、`｜` 這類代號；試算表少了某一列時不自動新增，提示使用者先補上
 
 不能打破的規則：
@@ -679,12 +685,13 @@ docs/             DEVELOPER.md、templates/（試算表範本 CSV）、reference
 - **`data-edit` 屬性**（前台為了後台只能加這個屬性，對前台沒有任何作用）：
   - 欄位表單的一格：`data-edit="分頁:key"`（例如 `settings:collab_intro`、`professor:基本資料|tagline`）；清單：`professor:區塊名稱`、`research`；值和 `forms.js` 的 `target` 相同，點到就打開所屬的表單
   - 一筆一筆的資料：`data-edit="分頁:id"`（例如 `NewsRow` 的 `news:n-20261224-1`、`MemberCard` 的 `members:<id>`），點到就打開那一筆
-  - 只能在試算表改的區塊：`data-edit="sheet:分頁"`（例如專欄文章頁的 `sheet:columns`）。預覽不標成可以編輯、不擋連結，點了提示「這一塊目前請在試算表修改」並附試算表連結（`preview/main.js`）
+  - 只能在試算表改的區塊：`data-edit="sheet:分頁"`（目前只剩專欄的 `sheet:columns`）。預覽不標成可以編輯、不擋連結，點了提示「這一塊目前請在試算表修改」並附試算表連結（`preview/main.js`）；中間畫面上方也只提示「專欄請先在試算表修改：教授維護」（`SitePreview.vue`）
 - **照片**：在瀏覽器裁切成 4:5、轉 JPEG 後，用新檔名（`professor-日期-時間.jpg`）上傳到雲端硬碟（`google/drive.js`，只要 `drive.file` 權限），再把檔名寫進 professor「基本資料」`photo` 的 `text_zh`；雲端的舊照片不刪。上傳成功、寫試算表失敗時記住檔名，再存一次只補寫試算表、不重複上傳。正式網址才上傳到正式照片資料夾（`config.js` 的 `foldersFor`），其他一律上傳到測試照片資料夾。照片不存草稿；中間畫面用 `blob:` 網址即時顯示（`content.js` 的 `photoUrl`）
 - **等待上線**（`lib/pending.js`）：試算表現在的內容和上次同步的 JSON 比對。教授完整介紹的每個區塊、研究領域各合成一筆，兩邊並排顯示；`order` 重新編號但順序沒變不算修改。還原＝把上次同步的內容寫回試算表，照存檔的規則檢查
 - **草稿**存在 localStorage（`hwc-admin:test:…`／`hwc-admin:live:…`），只放使用者打的字與打開時看到的內容，不放憑證；讀寫失敗時當成沒有草稿
-- **沒存的內容不能默默丟掉**：表單有變更時，關閉（✕、Esc）、改開別的項目、登出前先跳出「這一段還沒儲存」（繼續編輯／放棄變更／儲存）；重新整理或關閉分頁時由瀏覽器詢問。左邊選單的頁面名稱旁顯示「N 項未儲存」
+- **沒存的內容不能默默丟掉**：表單有變更時，關閉（✕、Esc）、改開別的項目、登出前先跳出「這一段還沒儲存」（繼續編輯／放棄變更／儲存）；重新整理或關閉分頁時由瀏覽器詢問。左邊選單的頁面名稱旁顯示「N 項未儲存」，點它回到那裡繼續編輯（只有一項直接打開，好幾項時在下方列出，`SideMenu.vue`）。那一筆已經被刪除（試算表裡找不到）時說明，並讓使用者按「捨棄草稿」，不默默刪掉打的字
 - **只填中文時提醒**（每一種表單）：存檔前，有格子中文有填、英文空白，跳出「尚未填寫英文內容」並列出是哪幾格（新增多筆是「第 N 筆的…」），選「回去填寫」不存、「繼續儲存」照存，**不擋存檔**（前台某語言空白時本來就顯示另一語言）。打開時就是有中文沒英文、這次也沒改的格子不再問（`lib/english.js`）
+- **內容還是範例時提醒**：標題或摘要（中英文）和灰字範例完全相同，或還有沒填的「」、""，存檔前跳出「內容還是範例」並列出哪幾格（「回去修改」／「繼續儲存」，不擋存檔；`lib/samples.js`）。從專題帶來的範例存進草稿，找回後照樣認得；新增多筆寫成「第 N 筆的…」；打開時就是這樣、這次沒改的不問。和英文提醒同時符合時合成一個視窗（`App.vue` 的 `askBeforeSave`）
 - **儲存途中鎖住**（含上傳照片；每一種表單都一樣）：存好時表單會換成試算表的內容，途中改的會默默不見，所以整個表單鎖住（`<fieldset disabled>`，按鈕顯示「儲存中…」），也不能關閉、換項目、換頁、登出（提示「正在儲存，存好之後再換」），重新整理或關閉分頁時由瀏覽器詢問。不只鎖畫面：`useRecordForm.js`、`useBatch.js`、`App.vue` 會改內容的函式在儲存途中直接略過；重複按儲存拿到同一次的結果、只寫一次；按下儲存時先取消查詢中的 DOI（含一次貼多個）。結束後（成功、失敗或例外）一律解除鎖定，焦點回到「儲存」按鈕
 
 ## 雙語
@@ -885,7 +892,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 ### 填寫格式
 
 - 日期：`2025-04-15`；年月：`2025-08`
-- 多個值：半形逗號分隔、不加空格（例如 `hci,healthcare`、projects／publications 的 `collab_fields`）；例外：undergrad_projects 的 `members`（成員 id 或姓名）半形逗號、全形逗號、頓號都可以；members 的 `thesis_url`（論文網址）一行一個，以換行分隔（網址裡可能有逗號）
+- 多個值：半形逗號分隔、不加空格（例如 `hci,healthcare`、projects／publications 的 `collab_fields`）；例外：undergrad_projects 的 `members`（成員 id 或姓名）半形逗號、全形逗號、頓號都可以；members 的 `thesis_url`（論文網址）與 news 的 `link`（相關連結）一行一個，以換行分隔（網址裡可能有逗號）
 - 勾選欄位：試算表中為核取方塊（TRUE／FALSE），JSON 中為布林值
 - 網址欄位（professor 的 `*_url`、members 的 `thesis_url`）要填完整網址，以 `http://` 或 `https://` 開頭
 - undergrad_projects `video_url`：YouTube 影片連結（`https://youtu.be/…` 或 `https://www.youtube.com/watch?v=…`），選填
@@ -903,7 +910,7 @@ Footer 文字使用淺色（例如 `#C9D5E2`、`#A9BACB`），需維持足夠對
 | members | `m-入學西元年-姓-名-身分`（英文姓名的最後一個字是姓，其餘去掉連字號接在一起；同名時在身分前加 `-2`、`-3`…；沒有英文姓名時 `m-入學年-流水號-身分`；結尾一定是 `-degree`） | `m-2022-li-muheng-phd`、`m-2026-1-ms` | **後台產生**（直接在試算表填時照同樣格式手填） |
 | projects | `p-開始年月-流水號`；舊的 `p-起始年月-英文縮寫`（例如 `p-202508-pt`）不改 | `p-202608-1` | **後台產生** |
 | news | `n-年月日-流水號` | `n-20261117-1` | **後台產生** |
-| undergrad_projects | `u-年份-流水號` | `u-2025-1` | 學生手填（後台在階段 7） |
+| undergrad_projects | `u-年份-流水號` | `u-2025-1` | **後台產生**（直接在試算表填時照同樣格式手填） |
 | collab_fields | 英文名稱轉小寫、空白換成 `-`；沒有英文時 `field-流水號`；**不可為 `other` 或 `none`**（網址保留字）；會出現在分享網址與 QR code 裡，上線後不要改 | `public-health`、`health` | **後台產生**（計畫或著作新增領域名稱時） |
 | columns | `c-送出日期-時間` | `c-20250501-0930` | **自動**：Apps Script 於表單送出時寫入一次 |
 | publications | 後台新增：`pub-新增日期-時間-流水號`；Google 表單：`pub-送出日期-時間` | `pub-20261224-1530-1`、`pub-20250501-0930` | **自動**：後台或 Apps Script |
@@ -922,7 +929,9 @@ news 的 `category` 為 `Award` 時要填 `award_to`（獲獎者身分），專�
 
 `related_id`（選填）：這個獎是頒給哪個專題或哪篇學位論文，填專題的 id（undergrad_projects 的 `id`）或畢業生的成員 id（members 的 `id`）；空白代表沒有連結。填了之後，專題研究頁的那個專題、學位論文頁的那篇論文會顯示「獲獎」標籤。只有 `category` 為 `Award` 的消息才算
 
-`honor`（核取方塊，標記重要獎項）：勾選的獎會列在首頁「成就與榮譽」的精選獎項（日期新到舊，最多 5 則，所以請只勾真正重要的）；一則都沒勾時，首頁改列最新 3 則頒給教授的獎。
+後台的消息表單在分類是獲獎時，欄位順序是「獲獎的人、標題、得獎的專題（或學位論文）、摘要、放到首頁、相關連結」，標題與摘要下方有寫法範例（`records.js` 的 `SUMMARY_HINTS`）。
+
+`honor`（核取方塊，標記重要獎項）：勾選的獎會列在首頁「成就與榮譽」的精選獎項（日期新到舊，最多 5 則，所以請只勾真正重要的）；一則都沒勾時，首頁改列最新 3 則頒給教授的獎。後台在別則已經勾滿 5 則時又勾一則，會彈出清單（`HonorDialog.vue`、`lib/honors.js`）列出勾著的獎與哪幾則會出現在首頁，可以原地取消勾選別則（按「完成」馬上寫進試算表，只改 `honor`，獲獎次數不變）；選「這一則先不放」就不勾這一則。
 
 ### 注意事項
 

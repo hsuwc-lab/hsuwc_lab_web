@@ -183,3 +183,8 @@ test('成員＋計畫＋得獎消息一起還原、再復原，每一步都不�
 test('後台的成員狀態寫「在學」，不寫「現任」', () => {
   assert.equal(displayValue('members', 'status', 'current', {}), '在學')
 })
+
+test('displayValue：專題成員顯示姓名，不顯示 id；找不到的寫「找不到的成員」', () => {
+  const records = { members: [{ id: 'm-2025-chen-pohan-ms', name_zh: '陳品豪' }] }
+  assert.equal(displayValue('undergrad_projects', 'members', 'm-2025-chen-pohan-ms,伊東和毅、m-2019-gone-ms', records), '陳品豪、伊東和毅、找不到的成員')
+})

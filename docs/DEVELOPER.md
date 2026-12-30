@@ -223,7 +223,7 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 1. 先照上面「加一個資料欄位」把欄位加進試算表、`shared/schema.js`、「欄位規格」分頁與 `docs/templates/`（**先加試算表的欄，再合併程式**，反過來每日同步會找不到欄位而失敗）
 2. 在 `RECORDS.news.fields` 加一格，例如 `{ key: 'place', label: '地點', input: 'text', languages: 2 }`：
    - `key`：雙語（`languages: 2`）時是欄位名稱去掉 `_zh`／`_en`，只有一格時就是欄位名稱
-   - `input`：`text`、`long`、`url`、`choice`（按鈕單選，`options` 給選項）、`select`（下拉選單）、`date`、`month`（年月）、`year`（民國年；試算表存西元時加 `offset: 1911`）、`check`、`pills`（按鈕複選）、`people`（成員複選）、`collab`（跨領域合作）、`urls`（多個網址）、`photo`、`doi`（DOI＋「帶入」按鈕，只用在著作）
+   - `input`：`text`、`long`、`url`、`choice`（按鈕單選，`options` 給選項）、`select`（下拉選單）、`date`、`month`（年月）、`year`（民國年；試算表存西元時加 `offset: 1911`）、`check`、`pills`（按鈕複選）、`people`（成員複選）、`collab`（跨領域合作）、`urls`（多個網址）、`photo`、`doi`（DOI＋「帶入」按鈕，只用在著作）、`names`（專題成員：成員 id 與姓名混用，值是 `{ list, pending }`）、`projectAwards`（專題的獲獎消息，不是試算表的欄）
    - 選填的設定：`required`（可以是函式）、`hint`（可以是函式）、`showIf(values)` 什麼時候出現、`clearWhenHidden` 隱藏時存成空白、`check(values, records, own)` 會擋存檔的檢查（`records` 是後台讀到的全部資料，`own` 是自己的 id：修改中的那一筆，以及這張表單或卡片送出過的，見 `lib/doi.js` 的 `ownPublications`）、`warn(values, records, id)` 只提醒不擋、`suggest` 用過的值、`tidy` 打字時整理
    - 選項的文字讀 `src/locales/zh.json`，不要另寫一份；介面上不要出現欄位名稱或代碼
 3. 前台顯示的地方不用改（`data-edit="news:<id>"` 已經在整列上）
@@ -231,7 +231,7 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 
 轉換有特別規則（例如複選存成半形逗號、民國年）時寫在 `admin/src/lib/convert.js`，並在 `tests/admin/convert.test.js` 加一個「來回轉換一次內容不變」的測試。
 
-新增的欄位會自動出現在「新增多筆」的卡片上（`BatchCard.vue` 也是讀 `records.js`）：`long`、`photo`、`collab`、`people`、`awards` 收在「更多欄位」。這一欄每一筆都不同、不該被「複製上一筆再改」帶過去時（像照片、論文題目），加進 `admin/src/lib/batch.js` 的 `NO_COPY`。
+新增的欄位會自動出現在「新增多筆」的卡片上（`BatchCard.vue` 也是讀 `records.js`）：`long`、`photo`、`collab`、`people`、`awards` 收在「更多欄位」。這一欄每一筆都不同、不該被「複製上一筆再改」帶過去時（像照片、論文題目），加進 `admin/src/lib/batch.js` 的 `NO_COPY`；整種資料只想複製少數幾格時，在 `RECORDS[分頁]` 寫 `copyOnly`（歷屆專題只複製年份與「顯示在網站上」）。
 
 ### 存檔流程：單筆與多筆共用（saveNew.js）
 

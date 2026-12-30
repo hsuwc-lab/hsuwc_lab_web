@@ -3,17 +3,19 @@
 //   input：text 一行、long 多行、url、choice 按鈕單選、select 下拉選單、date 日期、month 年月、check 勾選、
 //          pills 按鈕複選、people 成員複選、collab 跨領域合作（後三種在表單裡是陣列，存成半形逗號分隔）、
 //          year 民國年（offset 1911：試算表存西元）、urls 多個網址（陣列，存成換行分隔）、photo 照片、
-//          doi DOI＋「帶入」按鈕（著作）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
+//          doi DOI＋「帶入」按鈕（著作）、projectAwards 專題的獲獎消息（不是試算表的欄）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
 //   languages：2 = 中英文各一格（key_zh、key_en）；1 = 只有一格，寫在 column（沒寫就是 key）
 //   required：true 或 (values) => boolean；showIf 為假時不顯示、不檢查；clearWhenHidden：隱藏時存成空白
 //   hint：文字或 (values, records) => 文字；options：(records, values) => [{ value, label }]
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
+//   copyOnly（整種資料的設定）：新增多筆「複製上一筆」只複製這幾格
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
+//   example：(values, 格子) => 灰字範例（空白時顯示，按 Tab 才帶入，見 fields/TextField.vue）
 //   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, own) => 錯誤訊息（擋存檔；own 是自己的 id：編輯中的那一筆與送出過的，lib/doi.js 的 ownPublications）；detail：旁邊放「看詳情頁」
 //   column＋accepts：好幾格寫同一欄時（得獎的專題、得獎的學位論文都寫 related_id），讀回來時靠 accepts 分給對的那一格
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
 import zh from '../../src/locales/zh.json' with { type: 'json' }
-import { isMemberId } from '../../shared/related.js'
+import { isMemberId, isYoutubeUrl } from '../../shared/related.js'
 import { duplicateOf } from './lib/doi.js'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -33,6 +35,13 @@ const urlsOf = (text) => String(text ?? '').split(/\r?\n/).map((url) => url.trim
 
 const isAward = (values) => values.category === 'Award'
 // 獲獎的人：學生的身分和成員的學籍同一套代碼（前台精選獎項、專題獲獎都靠它挑）；教授在 zh.json 沒有這個詞
+// 消息摘要的範例提示，依分類
+const SUMMARY_HINTS = {
+  Award: '只顯示於消息頁面，首頁不顯示。\n內容可自由填寫隊名、作品名稱、指導教授或評審評語...等',
+  Event: '選填，消息頁會顯示在標題下方。例如：活動時間、地點與一兩句說明',
+  News: '選填，一兩句說明，消息頁會顯示在標題下方',
+  Publication: '選填，一兩句說明，消息頁會顯示在標題下方',
+}
 const AWARD_TO = [{ value: 'professor', label: '教授' }, ...['phd', 'ms', 'undergrad'].map((value) => ({ value, label: zh.degrees[value] }))]
 
 export const RECORDS = {
@@ -49,8 +58,15 @@ export const RECORDS = {
     fields: [
       { key: 'category', label: '分類', input: 'choice', languages: 1, required: true, options: () => options(zh.categories) },
       { key: 'date', label: '日期', input: 'date', languages: 1, required: true },
-      { key: 'title', label: '標題', input: 'text', languages: 2, required: true },
-      { key: 'award_to', label: '獲獎的人', input: 'choice', languages: 1, required: true, showIf: isAward, clearWhenHidden: true, options: () => AWARD_TO },
+      {
+        key: 'award_to', label: '獲獎的人', input: 'choice', languages: 1, required: true, showIf: isAward, clearWhenHidden: true, options: () => AWARD_TO,
+        hint: (values) => (values.award_to === 'undergrad' ? '專題研究頁的「專題獲獎」只先顯示最新 5 則，其他的在「顯示全部」裡' : ''),
+      },
+      {
+        key: 'title', label: '標題', input: 'text', languages: 2, required: true,
+        hint: (values) => (isAward(values) ? '範例：王小明、李小華獲全國大專校院智慧創新競賽佳作。\n注意：不用寫年份和碩士生、專題生這類身分，網站會自動加上' : ''),
+        example: (values, column) => (isAward(values) && column === 'title_zh' ? '王小明、李小華獲全國大專校院智慧創新競賽佳作' : ''),
+      },
       {
         key: 'related_project', column: 'related_id', accepts: (id) => !isMemberId(id), label: '得獎的專題', input: 'select', languages: 1,
         showIf: (values) => isAward(values) && values.award_to === 'undergrad', clearWhenHidden: true,
@@ -68,11 +84,14 @@ export const RECORDS = {
           .map((m) => ({ value: m.id, label: [m.name_zh, m.thesis_title_zh || m.thesis_title_en].filter(Boolean).join('　') })),
       },
       {
+        key: 'summary', label: '摘要', input: 'long', languages: 2, hint: (values) => SUMMARY_HINTS[values.category] ?? SUMMARY_HINTS.News,
+        example: (values, column) => (isAward(values) && column === 'summary_zh' ? '恭賀團隊成員王小明、李小華以「AI 語音助理的擬人化設計」參賽，獲得「大專校院資訊應用服務創新競賽」佳作。' : ''),
+      },
+      {
         key: 'honor', label: '放到首頁「成就與榮譽」', input: 'check', languages: 1, showIf: isAward, clearWhenHidden: true,
         hint: (values, records) => `首頁最多顯示 5 則，目前已勾 ${(records.news ?? []).filter((n) => n.category === 'Award' && n.honor).length} 則`,
       },
-      { key: 'summary', label: '摘要', input: 'long', languages: 2 },
-      { key: 'link', label: '相關連結', input: 'url', languages: 1 },
+      { key: 'link', label: '相關連結', input: 'urls', languages: 1, hint: '一行一個網址；標題會連到第一個，其他列在摘要下方（YouTube 顯示「觀看影片」，其他顯示網域）' },
     ],
     defaults: (records, now) => ({ category: 'News', date: today(now) }),
   },
@@ -114,7 +133,7 @@ export const RECORDS = {
     fields: [
       // DOI 放最上面：貼上後由 Crossref 帶入其他欄位（useRecordForm 的 importDoi）；和現有著作相同時由 DoiField 提醒
       {
-        key: 'doi', label: 'DOI', input: 'doi', languages: 1, hint: '例如 10.4018/JGIM.318661；貼上完整網址也可以。選填，華藝登記的中文期刊查不到，請直接填寫',
+        key: 'doi', label: 'DOI', input: 'doi', languages: 1, hint: '華藝登記的中文期刊查不到，無法自動帶入搜尋，請直接填寫。',
         tidy: (text) => String(text).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
         // 已經有這篇著作就不能再存一篇（使用者決定，2026-12-29）；編輯那一篇自己不算
         check: (values, records, own) => (duplicateOf(values.doi, records.publications, own) ? '已經有這篇著作，請打開那一篇修改' : ''),
@@ -198,6 +217,34 @@ export const RECORDS = {
       { key: 'show', label: '顯示在網站上', input: 'check', languages: 1, hint: '姓名與照片會公開，請先取得本人同意' },
     ],
     defaults: (records, now) => ({ status: 'current', entry_year: String(now.getFullYear() - 1911), show: true }),
+  },
+  undergrad_projects: {
+    label: '專題',
+    page: 'undergrad',
+    path: () => '/undergrad',
+    titleOf: (record) => record?.title_zh || record?.title_en || '（沒有題目）',
+    sort: (a, b) => (b.year ?? 0) - (a.year ?? 0),
+    metaOf: (record) => [record.year, record.show ? '' : '未公開'],
+    // 每個專題的題目、介紹、成員、影片都不同，複製上一筆只帶年份與公開與否
+    copyOnly: ['year', 'show'],
+    // order 不放進表單：修改時不寫那一格，新增時空白
+    fields: [
+      {
+        key: 'year', label: '年份', input: 'text', languages: 1, required: true, hint: '西元，例如 2025',
+        check: (values) => (/^\d{4}$/.test(String(values.year ?? '').trim()) ? '' : '請填西元四位數，例如 2025'),
+      },
+      { key: 'title', label: '題目', input: 'text', languages: 2, required: true },
+      { key: 'desc', label: '介紹', input: 'long', languages: 2 },
+      { key: 'members', label: '成員', input: 'names', languages: 1 },
+      {
+        key: 'video_url', label: 'YouTube 影片連結', input: 'text', languages: 1, hint: '例如 https://youtu.be/…；空白時不顯示',
+        check: (values) => (!String(values.video_url ?? '').trim() || isYoutubeUrl(values.video_url) ? '' : '請貼上 YouTube 網址，開頭是 https://'),
+      },
+      // 不是試算表的欄：列出連到這個專題的獲獎消息，並可以從這裡新增（fields/ProjectAwardsField.vue）
+      { key: 'award_news', label: '獲獎消息', input: 'projectAwards', languages: 1, virtual: true },
+      { key: 'show', label: '顯示在網站上', input: 'check', languages: 1 },
+    ],
+    defaults: (records, now) => ({ year: String(now.getFullYear()), show: true }),
   },
 }
 

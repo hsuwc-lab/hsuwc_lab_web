@@ -151,7 +151,14 @@ export function validate(data) {
     }
   }
 
-  // 16. members：論文網址每一行都要是完整網址，不完整的那一行前台略過
+  // 16. news：相關連結每一行都要是完整網址，不完整的那一行前台略過
+  for (const n of data.news) {
+    splitUrls(n.link)
+      .filter((url) => !isHttpUrl(url))
+      .forEach((url) => warnings.push(`news：${n.id} 的 link「${url}」不是 http:// 或 https:// 開頭，不會顯示`))
+  }
+
+  // 16-1. members：論文網址每一行都要是完整網址，不完整的那一行前台略過
   for (const m of data.members) {
     splitUrls(m.thesis_url)
       .filter((url) => !isHttpUrl(url))

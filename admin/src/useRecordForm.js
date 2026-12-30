@@ -5,12 +5,15 @@
 // 就當成是自己存的、改成修改；這張表單用過的舊 id 如果是自己的列，就在同一次寫入刪掉
 import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf, columnsOf, recordKey } from './records.js'
-import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden } from './lib/convert.js'
+import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden, upgradeValues } from './lib/convert.js'
 import { saveOps, findSent, loadAll, store } from './store.js'
 import { saveNew, sentList, reportUnsure } from './saveNew.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
 import { missingEnglish, recordCells } from './lib/english.js'
+import { leftoverSamples, sampleCells } from './lib/samples.js'
+import { overLimit } from './lib/honors.js'
+import { linkNames } from './lib/names.js'
 import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
@@ -26,7 +29,8 @@ const pick = (record, columns) => Object.fromEntries(columns.map((column) => [co
 
 
 // drafts：lib/drafts.js；notify：{ toast(訊息), unsaved()（左邊選單重新數「未儲存」）, focus(格子), lang(語言),
-//   askEnglish(格子名稱) → Promise<是否繼續>（只填中文時問一次；沒給就不問） }
+//   askBeforeSave({ english, samples }) → Promise<是否繼續>（只填中文、內容還是範例時問一次；沒給就不問）,
+//   addAward(專題 id)（新增專題時勾了「有獲獎」，存好後接著新增獲獎消息） }
 // deps：測試時換成假的試算表（tests/admin/recordForm.test.js）；平常不用傳
 export function useRecordForm({ drafts, notify, deps = {} }) {
   const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, reload: () => loadAll({ quiet: true }), ...deps }
@@ -47,6 +51,14 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     locked: [], doi: { loading: false, message: '' },
     // 儲存中（含上傳照片）：整個表單鎖住。存好時表單會換成試算表的內容，途中改的會默默不見，所以會改內容的函式一律略過
     saving: false,
+    // 獲獎消息勾「放到首頁」時別則已經勾滿 5 則：彈出清單（HonorDialog.vue）讓使用者原地取消別則
+    honorAsk: false,
+    // 刪除專題被獲獎消息擋下時，那幾則消息 [{ tab, id, title }]：彈出清單讓使用者勾要不要一併刪除（CascadeDialog.vue）
+    cascade: null,
+    // 灰字範例 { 格子: 文字 }：從專題新增獲獎消息時的標題、摘要；按 Tab 才帶入（TextField），不是表單的值
+    examples: {},
+    // 欄位下方的說明 { 欄位: 文字 }（例如舊專題的成員已換成名單上的成員）
+    notes: {},
   })
   let saving = null  // 進行中的存檔（Promise）：重複按「儲存」拿到同一個結果，只寫一次
   let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
@@ -63,16 +75,18 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   const current = (tab, id) => io.store.records[tab]?.find((row) => row.id === id) ?? null
 
   // 打開一筆（id 是 null 代表新增）；找不到（別人剛刪掉）回傳 false
-  function open(tab, id) {
+  // preset：新增時先填好的值（例如從專題新增獲獎消息），算進預設內容、不算使用者改過；有草稿時用草稿、不蓋掉
+  function open(tab, id, presetWithExamples = null) {
+    const { examples = {}, ...preset } = presetWithExamples ?? {}
     if (state.saving) return false
     const record = id ? current(tab, id) : null
     if (id && !record) return false
     const draft = drafts.get(recordKey(tab, id))
     state.tab = tab
     state.id = id
-    state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(io.store.records, new Date()) })
+    state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(io.store.records, new Date()), ...(draft ? {} : preset) })
     state.opened = draft?.opened ?? (record && { ...record })
-    state.values = draft?.values ?? recordToForm(tab, record ?? state.initial)
+    state.values = draft?.values ? upgradeValues(tab, draft.values) : recordToForm(tab, record ?? state.initial)
     // 草稿裡的 blob: 網址在重新整理後就失效了（照片不存草稿），換回原本的照片
     if (String(state.values.photo ?? '').startsWith('blob:')) state.values = { ...state.values, photo: record?.photo ?? '' }
     state.photo = null
@@ -85,6 +99,19 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     stopQuery()
     state.restored = Boolean(draft)
     state.conflict = null
+    state.honorAsk = false
+    state.cascade = null
+    state.examples = draft ? (draft.examples ?? {}) : examples
+    state.notes = {}
+    // 專題成員只能從名單選：舊資料直接打的名字，名單上剛好一位同名就換成他（算有變更，存檔後生效）
+    const names = fieldsOf(tab).find((field) => field.input === 'names')
+    if (names && !draft) {
+      const { list, linked } = linkNames(state.values[names.key].list, io.store.records.members)
+      if (linked) {
+        state.values = { ...state.values, [names.key]: { ...state.values[names.key], list } }
+        state.notes = { [names.key]: `已把名單上找得到的 ${linked} 位換成成員，存檔後生效` }
+      }
+    }
     clearMessages()
     return true
   }
@@ -96,7 +123,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   function remember() {
-    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked })
+    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked, examples: state.examples })
     else drafts.remove(key.value)
     notify.unsaved()
   }
@@ -107,6 +134,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     if (at === 'doi') stopQuery()
     const tidy = fieldsOf(state.tab).find((field) => field.key === at)?.tidy
     state.values = clearHidden(state.tab, { ...state.values, [at]: tidy ? tidy(value) : value })
+    if (state.tab === 'news' && at === 'honor' && value === true && overLimit(io.store.records.news ?? [], state.id)) state.honorAsk = true
     state.errors = []
     state.message = ''
     if (Object.keys(state.fieldErrors).length) {
@@ -166,6 +194,27 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   // DOI 和現有的其他著作相同（不分大小寫）：{ id, title }
   const doiDuplicate = computed(() => (state.tab === 'publications' ? duplicateOf(state.values.doi, io.store.records.publications, own.value) : null))
 
+  // 精選獎項清單按「完成」：unchecked 是取消勾選的別則（馬上寫進試算表，只改 honor，獲獎次數不變）；
+  // mine 是這一則還要不要勾（只改表單，按「儲存」才寫）。寫入失敗時清單留著，讓使用者再按一次
+  async function answerHonors({ unchecked, mine }) {
+    if (state.saving) return false
+    if (!mine) input('honor', false)
+    if (unchecked.length) {
+      const ops = unchecked.map((id) => {
+        const row = current('news', id)
+        return { type: 'update', tab: 'news', id, opened: { ...row }, values: { honor: false }, label: RECORDS.news.titleOf(row) }
+      })
+      const result = await io.saveOps({ ops })
+      if (result.status !== 'saved') {
+        state.message = result.status === 'conflict' ? '這幾則消息剛被別人改過，請重新打開清單再試' : result.message
+        return false
+      }
+      notify.toast({ text: `已從首頁拿掉 ${unchecked.length} 則獲獎，明天凌晨 3 點更新後生效` })
+    }
+    state.honorAsk = false
+    return true
+  }
+
   // 選好新照片（或按「換一張」清掉）
   function setPhoto(photo) {
     if (state.saving) return
@@ -191,6 +240,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     stopQuery()
     state.values = recordToForm(state.tab, state.opened ?? state.initial)
     state.restored = false
+    state.notes = {}
     remember()
     if (unsure.length) await checkUnsure(unsure)
   }
@@ -207,6 +257,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   // 存好之後：表單換成試算表現在的內容（新增的變成修改這一筆）
   function afterSave(id) {
     if (!state.id) drafts.remove(recordKey(state.tab, null))
+    state.notes = {}
     state.id = id
     state.newId = ''
     state.sent = null
@@ -224,11 +275,12 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   // 回傳是否存好（離開前詢問的「儲存」存好才離開）；儲存中再按一次拿到同一次的結果
-  function save() {
-    saving ??= run().finally(() => { saving = null })
+  // leaving：存檔是為了離開（離開前詢問的「儲存」），存好後要去使用者選的地方，不另外打開別的表單
+  function save({ leaving = false } = {}) {
+    saving ??= run(leaving).finally(() => { saving = null })
     return saving
   }
-  async function run() {
+  async function run(leaving) {
     const { tab } = state
     stopQuery()   // 查詢中的 DOI 先取消：晚到的結果不能填進正在存（或存好）的表單
     clearMessages()
@@ -241,9 +293,10 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       notify.focus(`rec.${first}`)
       return false
     }
-    // 只填了中文、英文空白：問一次要不要繼續（不擋，選「回去填寫」才不存）
+    // 只填了中文、英文空白，或內容還是範例：合成一次詢問要不要繼續（不擋，選「回去修改」才不存）
     const english = missingEnglish(recordCells(tab, state.values, state.opened))
-    if (english.length && notify.askEnglish && !(await notify.askEnglish(english))) return false
+    const samples = leftoverSamples(sampleCells(tab, state.values, state.opened, state.examples))
+    if ((english.length || samples.length) && notify.askBeforeSave && !(await notify.askBeforeSave({ english, samples }))) return false
     // 存檔流程（跨領域合作、產生 id、論文得獎、照片、斷線與 id 被占用）和新增多筆共用 saveNew.js
     // 每一步之後把進度（產生的 id、送出紀錄、已上傳的照片）記回表單與草稿
     const apply = (entry) => {
@@ -279,7 +332,12 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     }
     apply(result.entries[0])
     if (result.status === 'saved') {
+      // 新增專題時勾了「有獲獎」：存好才有 id，接著打開這個專題的獲獎消息（勾選本身不寫進試算表）
+      const award = !entry.id && state.values.award_news === true
       afterSave(result.savedIds[0])
+      // 存檔是為了離開時照使用者要去的地方走，只提醒（先打開獲獎消息會被接著的換頁蓋掉）
+      if (award && leaving) notify.toast({ text: '專題已存好，記得回到這個專題新增獲獎消息' })
+      else if (award) notify.addAward?.(result.savedIds[0])
       return true
     }
     return failedSave(result)
@@ -316,12 +374,29 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   // 刪除（確認視窗在 RecordPanel）；被引用時擋下並列出是哪幾筆
-  async function remove() {
+  // extra：同一次寫入要一起做的操作（一併刪除或解除連結的獲獎消息，見 removeWith）
+  async function remove(extra = []) {
     if (state.saving) return false
     clearMessages()
     const label = RECORDS[state.tab].titleOf(state.opened)
-    const result = await io.saveOps({ ops: [{ type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })
+    const result = await io.saveOps({ ops: [...extra, { type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })
+    const asked = state.cascade
+    state.cascade = null
+    // 一併刪除的消息剛被別人改過（專題本身沒被改）：清單換成最新內容、說明是哪幾則，讓使用者看過再確認一次
+    const changed = result.status === 'conflict' && !result.conflicts.some((c) => c.tab === state.tab && c.id === state.id)
+      ? result.conflicts.filter((c) => c.tab === 'news') : []
+    if (asked && changed.length) {
+      state.cascade = asked.map((ref) => {
+        const row = result.current[`news:${ref.id}`]
+        return row ? { ...ref, title: RECORDS.news.titleOf(row), row } : ref
+      })
+      const titles = [...new Set(changed.map((c) => state.cascade.find((ref) => ref.id === c.id)?.title ?? c.id))]
+      state.message = `消息「${titles.join('」「')}」在你打開之後被別人改過，已換成最新的內容。請看過清單再確認一次`
+      return false
+    }
     if (result.status === 'saved') {
+      // 一併刪除的消息，草稿也一起清掉
+      for (const op of extra.filter((o) => o.type === 'delete')) drafts.remove(recordKey(op.tab, op.id))
       drafts.remove(key.value)
       notify.unsaved()
       close()
@@ -334,6 +409,9 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       state.values = recordToForm(state.tab, state.opened)
       remember()
       state.message = '這一筆在你打開之後被別人改過，已換成最新的內容。確定要刪除，請再按一次「刪除」'
+    } else if (result.status === 'invalid' && state.tab === 'undergrad_projects' && result.refs?.length && result.refs.every((ref) => ref.tab === 'news')) {
+      // 專題只會被獲獎消息擋下：不顯示錯誤，改彈出清單讓使用者勾要不要一併刪除
+      state.cascade = result.refs
     } else if (result.status === 'invalid') {
       // 先放 refs 再放錯誤：畫面中間的提示看 refs 決定標題（「不能刪除」）
       state.refs = result.refs
@@ -344,11 +422,26 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return false
   }
 
+  // 刪除專題時一併刪除連著的獲獎消息（ids 是勾選的）：全部勾了才刪（維護者決定，沒勾完就不能刪專題），
+  // 和專題的刪除在同一次寫入，要嘛全部做、要嘛都不做
+  async function removeWith(ids) {
+    const refs = state.cascade ?? []
+    if (!refs.length || refs.some((ref) => !ids.includes(ref.id))) return false
+    // opened：別人改過時用剛拿到的最新內容（ref.row），否則用讀到的那一列
+    return remove(refs.map((ref) => ({ type: 'delete', tab: 'news', id: ref.id, opened: { ...(ref.row ?? current('news', ref.id)) }, label: ref.title })))
+  }
+
   // 中間畫面：新增的一打開就出現；修改的有變更才換
   const previewDrafts = computed(() => {
     if (!state.tab || (!isNew.value && !dirty.value)) return []
     return [{ tab: state.tab, id: state.id ?? 'new', values: formToRecord(state.tab, state.values), isNew: isNew.value }]
   })
 
-  return { state, isNew, key, dirty, open, close, input, setPhoto, importDoi, unlock, doiDuplicate, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
+  // 捨棄一份草稿（那一筆已經不在試算表時，由使用者選擇捨棄，不默默刪掉打的字）
+  function discardDraft(draftKey) {
+    drafts.remove(draftKey)
+    notify.unsaved()
+  }
+
+  return { state, isNew, key, dirty, open, close, input, discardDraft, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, removeWith, cancelCascade: () => { state.cascade = null }, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
 }

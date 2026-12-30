@@ -37,7 +37,7 @@ test('獲獎的人改成碩士生：原本選的專題不適用就清空', () =>
 test('必填：出現時才檢查；網址要完整', () => {
   const form = recordToForm('news', { ...award, category: 'News', award_to: '', title_zh: '', link: 'www.x.tw' })
   assert.deepEqual(checkRecord('news', form), { title_zh: '必填', link: '請貼上完整網址，開頭是 https://' })
-  assert.deepEqual(checkRecord('news', { ...form, category: 'Award', title_zh: '甲', link: '' }), { award_to: '必填' })
+  assert.deepEqual(checkRecord('news', { ...form, category: 'Award', title_zh: '甲', link: [] }), { award_to: '必填' })
 })
 
 const project = {
@@ -100,4 +100,19 @@ test('論文得獎產生的消息', () => {
   })
   assert.equal(awardNews({ ...member, name_en: '' }, { title_zh: '獎', title_en: 'Award', date: '2026-12-24' }).title_en, '')
   assert.equal(awardNews(member, { title_zh: '獎', title_en: '', date: '2026-12-24' }).title_en, '')
+})
+
+test('舊草稿的格式：相關連結還是文字、專題成員還是文字，打開時換成新的格式，存檔不會壞', async () => {
+  const { setup, setupBatch } = await import('./helpers/fakeSheet.js')
+  const { sheet, drafts, form } = setup()
+  drafts.set('news:new', { opened: null, values: { category: 'Award', date: '2026-01-02', title_zh: '舊草稿', award_to: 'ms', link: 'https://a.tw/1' } })
+  form.open('news', null)
+  assert.deepEqual(form.state.values.link, ['https://a.tw/1'])
+  assert.equal(await form.save(), true)
+  assert.equal(sheet.records('news')[0].link, 'https://a.tw/1')
+
+  const many = setupBatch()
+  many.drafts.set('batch:news', { opened: null, values: { entries: [{ key: 'b1', values: { category: 'News', date: '2026-01-02', title_zh: '甲', link: '' }, copied: [], locked: [], newId: '', basis: '', sent: [], uploaded: '' }], removed: [] } })
+  many.batch.open('news')
+  assert.deepEqual(many.batch.state.entries[0].values.link, [])
 })

@@ -17,6 +17,9 @@ const emit = defineEmits(['input'])
 const id = computed(() => `f-${props.field.target}-${props.column}`.replace(/[^\w-]/g, '_'))
 const isEn = computed(() => props.column.endsWith('_en'))
 const hintId = computed(() => `${id.value}-hint`)
+// 說明放進格子裡當灰字（打字就消失、清空再出現）；下方保留一份只給螢幕閱讀器讀
+const PREVIEW = '結果可於中間畫面中預覽'
+const placeholder = computed(() => [props.field.hint, PREVIEW].filter(Boolean).join('\n'))
 const box = ref(null)
 
 async function apply(prefix) {
@@ -44,14 +47,14 @@ async function apply(prefix) {
       :value="value"
       :lang="isEn ? 'en' : 'zh-Hant'"
       :disabled="disabled"
+      :placeholder="placeholder"
       :aria-invalid="error ? 'true' : undefined"
       :aria-describedby="hintId"
       @input="emit('input', $event.target.value)"
     ></textarea>
     <div :id="hintId">
       <p v-if="error" class="field-err">{{ error }}</p>
-      <p class="hint">選一行再按按鈕。結果看中間的畫面</p>
-      <p v-if="field.hint" class="hint">{{ field.hint }}</p>
+      <p class="sr-only">{{ placeholder }}</p>
       <p v-if="note" class="hint">{{ note }}</p>
     </div>
   </div>

@@ -5,6 +5,8 @@ import { TABS } from '../../../shared/schema.js'
 import { rowKey } from './rows.js'
 import { listItems, sameList } from './list.js'
 import { RECORDS, fieldsOf, columnsOf } from '../records.js'
+import { describeNames } from './names.js'
+import { splitNames } from '../../../shared/related.js'
 
 // JSON 裡沒有、不能比的欄位：專欄的 Google 文件連結（JSON 放的是轉出來的內文）
 const SKIP = { columns: ['doc_zh', 'doc_en'] }
@@ -184,6 +186,7 @@ export function displayValue(tab, column, value, records) {
   if (field.input === 'choice') return field.options().find((option) => option.value === value)?.label ?? String(value)
   if (field.offset) return String(Number(value) - field.offset)
   if (field.input === 'people') return names('members', 'name_zh', 'name_en')
+  if (field.input === 'names') return describeNames(splitNames(value), records.members).map((row) => row.name).join('、')
   if (field.input === 'collab') return names('collab_fields', 'name_zh', 'name_en')
   if (column === 'area') return names('research', 'title_zh', 'title_en')
   return String(value)

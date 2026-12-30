@@ -54,13 +54,14 @@ export function makeId(tab, values, usedIds, now = new Date()) {
     const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
     return firstFree((n) => `pub-${stamp}-${n}`, used)
   }
+  if (tab === 'undergrad_projects') return firstFree((n) => `u-${values.year}-${n}`, used)
   if (tab === 'collab_fields') return slugId(values.name_en, used, 'field')
   throw new Error(`不認得的分頁 ${tab}`)
 }
 
 // id 會用到的欄位：新增還沒存好之前這些欄位改了，產生好的 id 就要重新產生（例如成員改了身分，id 結尾要跟著換）
 // 著作的 id 只看新增的時間，不必重新產生
-const ID_FIELDS = { members: ['degree', 'entry_year', 'name_en'], news: ['date'], projects: ['start'] }
+const ID_FIELDS = { members: ['degree', 'entry_year', 'name_en'], news: ['date'], projects: ['start'], undergrad_projects: ['year'] }
 export function idBasis(tab, record) {
   return JSON.stringify((ID_FIELDS[tab] ?? []).map((field) => String(record[field] ?? '').trim()))
 }

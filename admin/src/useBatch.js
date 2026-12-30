@@ -3,7 +3,7 @@
 // 草稿的 key 是「batch:分頁」，整批一起存（含送出紀錄）；照片不存，找回時提醒要重新選
 import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf } from './records.js'
-import { clearHidden, checkRecord } from './lib/convert.js'
+import { clearHidden, checkRecord, upgradeValues } from './lib/convert.js'
 import { blankEntry, copyEntry, touch, confirmSame, copiedFields, isEmptyEntry } from './lib/batch.js'
 import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 import { saveNew, reportUnsure } from './saveNew.js'
@@ -11,11 +11,12 @@ import { saveOps, findSent, loadAll, store } from './store.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
 import { missingEnglish, recordCells } from './lib/english.js'
+import { leftoverSamples, sampleCells } from './lib/samples.js'
 
 export const MAX_ENTRIES = 30
 const draftKey = (tab) => `batch:${tab}`
 
-// drafts：lib/drafts.js；notify：{ toast(訊息), unsaved(), askEnglish(格子名稱) → Promise<是否繼續> }；deps：測試時換成假的試算表
+// drafts：lib/drafts.js；notify：{ toast(訊息), unsaved(), askBeforeSave({ english, samples }) → Promise<是否繼續> }；deps：測試時換成假的試算表
 export function useBatch({ drafts, notify, deps = {} }) {
   const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, reload: () => loadAll({ quiet: true }), ...deps }
   const state = reactive({
@@ -68,7 +69,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
     const restore = (entry) => {
       const blob = String(entry.values.photo ?? '').startsWith('blob:')
       const photo = blob ? entry.uploaded || '' : entry.values.photo
-      return { ...entry, values: { ...entry.values, photo }, photo: null, uploadedFor: '', doi: { loading: false, message: '' } }
+      return { ...entry, values: { ...upgradeValues(tab, entry.values), photo }, photo: null, uploadedFor: '', doi: { loading: false, message: '' } }
     }
     state.tab = tab
     state.entries = draft?.entries?.length ? draft.entries.map(restore) : [withDoi(blankEntry(tab, records()))]
@@ -285,12 +286,14 @@ export function useBatch({ drafts, notify, deps = {} }) {
       state.errors = errors
       return false
     }
-    // 只填了中文、英文空白：列出第幾筆的哪幾格，問一次要不要繼續（不擋，選「回去填寫」才不存）
-    const english = entries.flatMap((entry) => {
-      const labels = missingEnglish(recordCells(state.tab, entry.values, null))
+    // 只填了中文、英文空白，或內容還是範例：列出第幾筆的哪幾格，合成一次詢問（不擋，選「回去修改」才不存）
+    const per = (labelsOf) => entries.flatMap((entry) => {
+      const labels = labelsOf(entry)
       return labels.length ? [`第 ${numberOf(entry.key)} 筆的${labels.join('、')}`] : []
     })
-    if (english.length && notify.askEnglish && !(await notify.askEnglish(english))) return false
+    const english = per((entry) => missingEnglish(recordCells(state.tab, entry.values, null)))
+    const samples = per((entry) => leftoverSamples(sampleCells(state.tab, entry.values, null)))
+    if ((english.length || samples.length) && notify.askBeforeSave && !(await notify.askBeforeSave({ english, samples }))) return false
     state.saving = true
     const keep = (list) => {
       // saveNew 回傳的進度寫回卡片（產生的 id、送出紀錄、已上傳的照片、換好 id 的論文得獎與領域）

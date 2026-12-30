@@ -6,6 +6,7 @@ import { planOps, applyOps, matchesSent } from '../../../admin/src/lib/ops.js'
 import { createDrafts } from '../../../admin/src/lib/drafts.js'
 import { validate } from '../../../shared/validate.js'
 import { newErrors } from '../../../admin/src/lib/save.js'
+import { references } from '../../../admin/src/lib/refs.js'
 
 globalThis.location = { hostname: 'localhost' }   // store.js 載入時要用（測試不會真的連 Google）
 const { useRecordForm } = await import('../../../admin/src/useRecordForm.js')
@@ -37,6 +38,9 @@ export function fakeSheet() {
       if (plan.status === 'conflict') return { status: 'conflict', conflicts: plan.conflicts, idTaken: plan.idTaken, current: plan.current }
       // 和 store.js 一樣：用同步的規則檢查，只擋這次新造成的錯誤（全部不寫）
       const changed = applyOps(rows, plan.writes)
+      // 和 store.js 一樣：刪除的那一筆還有人引用就擋下（用寫完之後的資料算，同一次一起移除引用的不算）
+      const refs = plan.writes.filter((w) => w.type === 'delete').flatMap((w) => references(w.tab, w.id, recordsOf(changed)))
+      if (refs.length) return { status: 'invalid', errors: ['還有引用，不能刪除'], refs }
       const errors = newErrors(validate(recordsOf(rows)).errors, validate(recordsOf(changed)).errors)
       if (errors.length) return { status: 'invalid', errors, refs: [] }
       rows = changed
@@ -65,19 +69,19 @@ export function memoryStorage() {
 }
 // deps：再換掉其他東西（例如查 DOI 的 lookupDoi）
 // shared：{ sheet, drafts } 沿用另一次 setup 的（像重新整理頁面：試算表和瀏覽器的草稿還在，表單是新的）
-//   askEnglish：「尚未填寫英文內容，是否繼續」的回答（沒給就不問，當成繼續）
-export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), askEnglish } = {}) {
+//   ask：存檔前的提醒（{ english: 只有中文的格子, samples: 還是範例的格子 }）的回答（沒給就不問，當成繼續）；addAward：新增專題勾了「有獲獎」，存好後呼叫
+export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), ask, addAward } = {}) {
   let unsaved = []
   const toasts = []
-  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askEnglish }
+  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askBeforeSave: ask, addAward }
   const form = useRecordForm({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
   return { sheet, drafts, form, toasts, unsaved: () => unsaved }
 }
 
 // 新增多筆（useBatch.js）
-export function setupBatch(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), askEnglish } = {}) {
+export function setupBatch(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), ask } = {}) {
   const toasts = []
-  const notify = { toast: (t) => toasts.push(t.text), unsaved() {}, askEnglish }
+  const notify = { toast: (t) => toasts.push(t.text), unsaved() {}, askBeforeSave: ask }
   const batch = useBatch({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
   return { sheet, drafts, batch, toasts }
 }

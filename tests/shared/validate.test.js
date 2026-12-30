@@ -77,3 +77,9 @@ test('專題的成員 id 對到未公開的成員是警告', () => {
   data.undergrad_projects = [{ id: 'u-2026-1', year: 2026, members: 'm-2025-chen-pohan-ms' }]
   warnsOnce(data, 'u-2026-1')
 })
+
+test('消息的相關連結有不完整的一行是警告', () => {
+  const data = emptyData()
+  data.news = [{ id: 'n-20260101-1', date: '2026-01-01', category: 'News', link: 'https://a.tw/1\nabc' }]
+  warnsOnce(data, 'n-20260101-1')
+})

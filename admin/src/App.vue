@@ -20,6 +20,7 @@ import { listItems, newAreaId, rebase, sameList, usedBy } from './lib/list.js'
 import { loginMessageOf } from './lib/errors.js'
 import { pendingChanges } from './lib/pending.js'
 import { missingEnglish } from './lib/english.js'
+import { awardPreset } from './lib/names.js'
 import LoginView from './components/LoginView.vue'
 import TopBar from './components/TopBar.vue'
 import SideMenu from './components/SideMenu.vue'
@@ -33,7 +34,7 @@ import RecordPanel from './components/RecordPanel.vue'
 import RecordList from './components/RecordList.vue'
 import CenterAlert from './components/CenterAlert.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
-import { RECORDS, splitRecordKey, fieldsOf, columnsOf } from './records.js'
+import { RECORDS, recordKey, splitRecordKey, fieldsOf, columnsOf } from './records.js'
 import { useRecordForm } from './useRecordForm.js'
 import { useBatch } from './useBatch.js'
 import BatchView from './components/BatchView.vue'
@@ -175,22 +176,30 @@ const toast = ref(null)
 let focusCount = 0
 const focusField = (at) => { focusAt.value = { at, n: ++focusCount } }
 
-// 只填了中文、英文空白時，存檔前問一次「是否繼續」（lib/english.js）；不擋，選「回去填寫」才不存
-// 四種表單（欄位、清單、一筆資料、新增多筆）共用這一個視窗：{ labels, answer(是否繼續) }
+// 存檔前問一次「是否繼續」，不擋，選「回去修改」才不存：只填了中文、英文空白（lib/english.js）、
+// 內容還是範例（lib/samples.js）。兩種同時有時合成一個視窗；四種表單（欄位、清單、一筆資料、新增多筆）共用
+// englishAsk：{ english: [格子], samples: [格子], answer(是否繼續) }
 const englishAsk = ref(null)
-const askEnglish = (labels) => new Promise((resolve) => {
-  englishAsk.value = { labels, answer: (yes) => { englishAsk.value = null; resolve(yes) } }
+const askBeforeSave = ({ english = [], samples = [] }) => new Promise((resolve) => {
+  englishAsk.value = { english, samples, answer: (yes) => { englishAsk.value = null; resolve(yes) } }
 })
+const askEnglish = (english) => askBeforeSave({ english })
+const askTitle = (ask) => (ask.english.length && ask.samples.length ? '存檔前請確認' : ask.samples.length ? '內容還是範例' : '尚未填寫英文內容')
+const askText = (ask) => [
+  ask.samples.length && `內容還是範例：${ask.samples.join('、')}，請把範例改成這次的內容，或填上「」裡的字。`,
+  ask.english.length && `尚未填寫英文內容：${ask.english.join('、')}還沒有英文，英文頁會先顯示中文。`,
+  '要繼續儲存嗎？',
+].filter(Boolean).join('\n')
 
 // ===== 一筆一筆的資料（消息…）：流程在 useRecordForm.js，這裡只接線 =====
 const rec = useRecordForm({
   drafts,
-  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askEnglish },
+  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askBeforeSave, addAward: (id) => openAward(id) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
 
 // ===== 新增多筆：流程在 useBatch.js，畫面在 BatchView.vue =====
-const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, askEnglish } })
+const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, askBeforeSave } })
 // 試算表讀好之後才打開（新卡片的預設值要用到教授姓名等資料）
 watch([batchTab, () => store.status], ([tab, status]) => {
   if (tab && status === 'ready') batch.open(tab)
@@ -229,15 +238,43 @@ const leaveLabel = computed(() => {
 })
 
 // stay：從中間畫面點進來的停在原頁（例如專題研究頁的專題獲獎）；從選單、清單打開的換到那一頁
-function openRecord({ tab, id }, stay) {
+// preset：新增時先填好的值（useRecordForm 的 open）
+function openRecord({ tab, id }, stay, preset = null) {
   editing.value = ''
-  if (!rec.open(tab, id)) {
-    toast.value = { text: '找不到這一筆，可能已經被刪除' }
+  if (!rec.open(tab, id, preset)) {
+    // 試算表裡已經沒有這一筆：有草稿時說明並讓使用者選擇捨棄，不默默刪掉打的字
+    const draftKey = recordKey(tab, id)
+    toast.value = drafts.get(draftKey)
+      ? { text: `這筆${RECORDS[tab].label}已經被刪除（試算表裡找不到），你打的內容還留在草稿裡`, action: { label: '捨棄草稿', run: () => rec.discardDraft(draftKey) } }
+      : { text: '找不到這一筆，可能已經被刪除' }
     return
   }
   if (stay) return
   if (route.value !== RECORDS[tab].page) goPage(RECORDS[tab].page)
   sitePath.value = `/${lang.value}${RECORDS[tab].path(rec.state.values)}`
+}
+
+// 從專題新增獲獎消息：專題有沒存的變更照樣先問；已經有一則沒存的新消息時打開那份草稿、不蓋掉，並提示
+// 新增專題勾了「有獲獎」時，存好後由 useRecordForm 直接呼叫 openAward（專題剛存好，不用再問）
+function openAward(projectId) {
+  // 停在專題研究頁：存好之後，中間畫面的題目旁立刻出現「獲獎」
+  // 專題的題目、成員、影片連結先帶進去（lib/names.js 的 awardPreset）
+  const project = store.records.undergrad_projects?.find((p) => p.id === projectId) ?? { id: projectId }
+  openRecord({ tab: 'news', id: null }, true, awardPreset(project, store.records.members))
+  if (rec.state.restored) toast.value = { text: '你有一則還沒存的消息，先處理完再新增這個專題的獲獎消息' }
+}
+// 專題成員名單上找不到：搜尋框的字先清掉（不然專題存不了），專題有沒存的變更照樣先問，
+// 再打開新增成員，身分預選專題生、中文姓名帶入剛才打的字；已經有沒存的新成員時打開那份、不蓋掉
+function addMemberFromProject(name) {
+  rec.input('members', { ...rec.state.values.members, pending: '' })
+  guard(() => {
+    openRecord({ tab: 'members', id: null }, false, { name_zh: name, degree: 'undergrad' })
+    if (rec.state.restored) toast.value = { text: '你有一位還沒存的新成員，先處理完再新增' }
+  })
+}
+function addProjectAward() {
+  const projectId = rec.state.id
+  guard(() => openAward(projectId))
 }
 
 // 表單有還沒儲存的變更時，關閉、改開別的表單、登出前先問一次（LeaveDialog）
@@ -261,7 +298,7 @@ function leaveDiscard() {
 async function leaveSave() {
   const { then } = leaving.value
   // 存檔失敗（衝突、檢查不通過、斷線）時留在表單，讓使用者看到原因
-  const saved = await save()
+  const saved = await save({ leaving: true })
   leaving.value = null
   if (saved) then()
 }
@@ -473,9 +510,10 @@ function itemsOf(current) {
 
 // 回傳是否存好（LeaveDialog 存好才離開）；儲存中再按一次拿到同一次的結果，只寫一次
 let formSave = null
-function save() {
+// options.leaving：離開前詢問的「儲存」（存好後照使用者要去的地方走）
+function save(options) {
   if (batchTab.value) return batch.save()
-  if (rec.state.tab) return rec.save()
+  if (rec.state.tab) return rec.save(options)
   formSave ??= saveForm().catch(() => {
     // 不該發生（store.js 會把 Google 的錯誤換成 failed）；發生了也要解除鎖定，內容留著讓使用者再存一次
     form.message = '儲存時發生錯誤，請再試一次'
@@ -819,7 +857,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           @save="save"
           @close="closeForm"
         />
-        <RecordPanel v-else-if="rec.state.tab && !batchTab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
+        <RecordPanel v-else-if="rec.state.tab && !batchTab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @add-award="addProjectAward" @add-member="addMemberFromProject" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
         <RecordList v-else-if="listing && !batchTab" :tab="listing" :unsaved="unsaved" @open="openEdit" @close="listing = ''" />
       </div>
 
@@ -844,9 +882,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     </template>
     <ConfirmDialog
       v-if="englishAsk"
-      title="尚未填寫英文內容"
-      :text="`${englishAsk.labels.join('、')}還沒有英文。\n英文頁會先顯示中文，要繼續儲存嗎？`"
-      cancel="回去填寫"
+      :title="askTitle(englishAsk)"
+      :text="askText(englishAsk)"
+      :cancel="englishAsk.samples.length ? '回去修改' : '回去填寫'"
       confirm="繼續儲存"
       :danger="false"
       @confirm="englishAsk.answer(true)"

@@ -4,7 +4,8 @@
 // 1100px 以下移到上方，六頁、目前頁面的表單、Footer排成一排
 import { ref, watch } from 'vue'
 import { PAGES, SHARED, formOf } from '../forms.js'
-import { RECORDS, recordKey } from '../records.js'
+import { RECORDS, recordKey, splitRecordKey } from '../records.js'
+import { store } from '../store.js'
 
 const props = defineProps({
   page: { type: String, required: true },
@@ -31,21 +32,62 @@ function onPage(event, item) {
   event.preventDefault()
   folded.value = !folded.value
 }
-const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(id)).length
-  + props.unsaved.filter((key) => recordsOf(item.id).some(({ tab }) => key.startsWith(`${tab}:`) || key === `batch:${tab}`)).length
+// 這一頁（或 Footer）還沒存的：表單 id、一筆資料的「分頁:id」、新增多筆的「batch:分頁」
+const unsavedKeys = (item) => [
+  ...item.forms.filter((id) => props.unsaved.includes(id)),
+  ...props.unsaved.filter((key) => recordsOf(item.id).some(({ tab }) => key.startsWith(`${tab}:`) || key === `batch:${tab}`)),
+]
+const unsavedCount = (item) => unsavedKeys(item).length
+
+// 點「N 項未儲存」回到那裡繼續編輯：只有一項直接打開；好幾項時在下方列出，點哪個打開哪個
+const resuming = ref('')
+function resume(item) {
+  const keys = unsavedKeys(item)
+  if (keys.length === 1) {
+    resuming.value = ''
+    emit('open', keys[0])
+  } else {
+    resuming.value = resuming.value === item.id ? '' : item.id
+  }
+}
+function openDraft(key) {
+  resuming.value = ''
+  emit('open', key)
+}
+// 清單上的名稱：表單名稱；新增的「新增消息」；修改的「消息：標題」；新增多筆「新增多筆消息」
+function draftLabel(key) {
+  if (formOf(key)) return formOf(key).label
+  if (key.startsWith('batch:')) return `新增多筆${RECORDS[key.slice('batch:'.length)]?.label ?? ''}`
+  const at = splitRecordKey(key)
+  if (!at) return key
+  const record = RECORDS[at.tab]
+  if (!at.id) return `新增${record.label}`
+  const row = store.records[at.tab]?.find((r) => r.id === at.id)
+  return `${record.label}：${row ? record.titleOf(row) : '（已不在試算表）'}`
+}
 </script>
 
 <template>
   <nav class="menu" aria-label="網站頁面">
     <template v-for="item in PAGES" :key="item.id">
-      <a
-        :href="hrefOf(item)" class="menu-page" :class="{ on: page === item.id, folded: page === item.id && folded }"
-        :aria-current="page === item.id ? 'page' : undefined" :aria-expanded="page === item.id ? !folded : undefined"
-        @click="onPage($event, item)"
-      >
-        <span class="menu-page-name">{{ item.label }}</span><span v-if="unsavedCount(item)" class="unsaved">{{ unsavedCount(item) }} 項未儲存</span>
-        <span v-if="page === item.id" class="caret" aria-hidden="true"></span>
-      </a>
+      <div class="menu-row">
+        <a
+          :href="hrefOf(item)" class="menu-page" :class="{ on: page === item.id, folded: page === item.id && folded }"
+          :aria-current="page === item.id ? 'page' : undefined" :aria-expanded="page === item.id ? !folded : undefined"
+          @click="onPage($event, item)"
+        >
+          <span class="menu-page-name">{{ item.label }}</span>
+          <span v-if="page === item.id" class="caret" aria-hidden="true"></span>
+        </a>
+        <button
+          v-if="unsavedCount(item)" type="button" class="unsaved unsaved-btn"
+          :aria-expanded="unsavedCount(item) > 1 ? resuming === item.id : undefined" :title="'回到還沒存的地方繼續編輯'"
+          @click="resume(item)"
+        >{{ unsavedCount(item) }} 項未儲存</button>
+      </div>
+      <div v-if="resuming === item.id" class="resume">
+        <button v-for="key in unsavedKeys(item)" :key="key" type="button" class="menu-sec menu-resume" @click="openDraft(key)">{{ draftLabel(key) }}</button>
+      </div>
       <!-- 目前頁面的項目分兩組：「編輯」改已經有的（表單、全部…），「新增」加新的一筆（＋ 新增…、＋ 新增多筆…） -->
       <template v-if="page === item.id && !folded">
         <div class="menu-set">
@@ -75,7 +117,13 @@ const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(
       </template>
     </template>
 
-    <p class="menu-group">{{ SHARED.label }}<span v-if="unsavedCount(SHARED)" class="unsaved">{{ unsavedCount(SHARED) }} 項未儲存</span></p>
+    <p class="menu-group">
+      {{ SHARED.label }}
+      <button v-if="unsavedCount(SHARED)" type="button" class="unsaved unsaved-btn shared" :title="'回到還沒存的地方繼續編輯'" @click="resume(SHARED)">{{ unsavedCount(SHARED) }} 項未儲存</button>
+    </p>
+    <div v-if="resuming === SHARED.id" class="resume">
+      <button v-for="key in unsavedKeys(SHARED)" :key="key" type="button" class="menu-sec menu-resume" @click="openDraft(key)">{{ draftLabel(key) }}</button>
+    </div>
     <button v-for="id in SHARED.forms" :key="id" type="button" class="menu-sec" :class="{ on: editing === id }" @click="emit('open', id)">
       <span>{{ formOf(id).label }}</span>
       <span v-if="unsaved.includes(id)" class="unsaved">未儲存</span>
@@ -115,6 +163,12 @@ const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(
 .menu-group { margin-top: 18px; border-top: 1px solid #ffffff22; padding-top: 10px; font-size: 13px; color: #ffffff99; letter-spacing: 0.04em; }
 .unsaved, .empty { flex: none; font-size: 12px; padding: 0 6px; border-radius: 4px; font-weight: 400; }
 .unsaved { background: var(--warn); color: var(--warnt); }
+/* 「N 項未儲存」可以點：回到還沒存的地方繼續編輯（疊在大標那一列的右邊，大標本身照舊是換頁的連結） */
+.menu-row { position: relative; }
+.unsaved-btn { border: 0; min-height: 24px; cursor: pointer; }
+.menu-row .unsaved-btn { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); }
+.unsaved-btn:hover { text-decoration: underline; }
+.menu-resume { padding-left: 36px; font-size: 13px; color: #fff; background: #ffffff0d; }
 .empty { border: 1px solid #ffffff55; color: #ffffffcc; }
 
 @media (max-width: 1100px) {
@@ -130,6 +184,9 @@ const unsavedCount = (item) => item.forms.filter((id) => props.unsaved.includes(
   .menu-set { display: contents; }
   .menu-set::before { content: none; }
   .menu-label { flex: none; display: flex; align-items: center; margin: 0 0 0 8px; padding: 0 6px 0 10px; border-left: 1px solid #ffffff33; white-space: nowrap; }
+  .menu-row { display: contents; }
+  .menu-row .unsaved-btn { position: static; transform: none; flex: none; align-self: center; margin-right: 6px; }
+  .resume { display: contents; }
   .menu-group { width: auto; flex: none; margin: 0 0 0 8px; padding: 0 8px; border-top: 0; border-left: 1px solid #ffffff33; white-space: nowrap; }
 }
 </style>

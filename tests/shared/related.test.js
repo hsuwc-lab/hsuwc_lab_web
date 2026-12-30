@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId, memberNames, isAwarded, thesisLinks,
+  splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId, memberNames, isAwarded, thesisLinks, newsLinks,
 } from '../../shared/related.js'
 
 test('論文網址用換行分隔，去掉空白行與前後空白', () => {
@@ -67,4 +67,13 @@ test('論文連結分出臺灣博碩士論文與其他網站，不完整的網�
   ])
   assert.equal(thesisLinks('https://hdl.handle.net/10000/x')[0].isNdltd, false)
   assert.deepEqual(thesisLinks(undefined), [])
+})
+
+test('newsLinks：一行一個，略過不完整的；YouTube 標成影片，其他顯示網域', () => {
+  assert.deepEqual(newsLinks('https://news.ncu.edu.tw/a\nabc\nhttps://youtu.be/x'), [
+    { url: 'https://news.ncu.edu.tw/a', host: 'news.ncu.edu.tw', isVideo: false },
+    { url: 'https://youtu.be/x', host: 'youtu.be', isVideo: true },
+  ])
+  assert.deepEqual(newsLinks(''), [])
+  assert.deepEqual(newsLinks(undefined), [])
 })

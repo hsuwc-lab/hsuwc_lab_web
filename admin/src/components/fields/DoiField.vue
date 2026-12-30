@@ -23,14 +23,15 @@ function onPaste(event) {
 </script>
 
 <template>
-  <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
-    <label class="field-label" :for="`f-${field.target}-${column}`">{{ field.label }}</label>
+  <div class="field doi-field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
+    <label class="field-label" :for="`f-${field.target}-${column}`">{{ field.label }}<span class="doi-tag">可自動帶入</span></label>
     <div class="doi-row">
       <input
         :id="`f-${field.target}-${column}`"
         type="text"
         inputmode="url"
         lang="en"
+        placeholder="帶入搜尋，例如 10.4018/JGIM.318661"
         :value="value"
         :disabled="disabled"
         :aria-describedby="`f-${field.target}-${column}-hint`"
@@ -54,10 +55,14 @@ function onPaste(event) {
 </template>
 
 <style scoped>
+/* DOI 放在表單最上面、填了能帶入其他欄位：淺藍底＋左側藍色粗線標出來（和「DOI 帶入」的提示同一組顏色） */
+.doi-field { padding: 12px 14px 14px; border-left: 3px solid var(--blue); border-radius: 0 4px 4px 0; background: var(--bsoft); }
+.doi-field .field-label { color: var(--navy); }
+.doi-tag { margin-left: 8px; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; background: var(--blue); color: var(--on); vertical-align: 1px; }
 .doi-row { display: flex; gap: 8px; }
 .doi-row input { flex: 1; }
 .doi-row .btn { flex: none; min-height: 44px; }
-.doi-msg { margin-top: 6px; padding: 6px 10px; border-radius: 4px; background: var(--bsoft); font-size: 14px; }
+.doi-msg { margin-top: 6px; padding: 6px 10px; border-radius: 4px; background: var(--bg); font-size: 14px; }
 .doi-msg.dup { background: var(--warn); color: var(--warnt); }
 .doi-msg .link { padding: 0 0 0 6px; }
 </style>

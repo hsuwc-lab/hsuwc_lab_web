@@ -135,3 +135,24 @@ test('沒公開的成員在中間畫面照樣出現，列在 offTargets；選好
   assert.deepEqual(offTargets, ['members:m-2025-b-ms'])
   assert.equal(data.members[0].photo, 'blob:http://x/1')
 })
+
+test('專題：沒公開的也出現並列在 offTargets；專題與計畫裡未公開的成員從該筆拿掉（姓名不會顯示），表單的值不受影響', () => {
+  const more = {
+    ...records,
+    undergrad_projects: [
+      { id: 'u-2025-1', year: 2025, title_zh: '公開', members: '甲、m-2025-b-ms,m-2025-a-ms', show: true },
+      { id: 'u-2025-2', year: 2025, title_zh: '沒公開', members: '', show: false },
+    ],
+    projects: [{ id: 'p-1', title_zh: '計畫', member_ids: 'm-2025-a-ms,m-2025-b-ms' }],
+  }
+  const draftValues = { members: 'm-2025-b-ms,乙', show: true }
+  const drafts = [{ tab: 'undergrad_projects', id: 'new', values: draftValues, isNew: true }]
+  const { data, offTargets } = toPreviewData({ records: more, baseline, edits: {}, placeholders: {}, drafts })
+  assert.deepEqual(data.undergrad_projects.map((p) => [p.id, p.members, p.show]), [
+    ['u-2025-1', '甲,m-2025-a-ms', true], ['u-2025-2', '', true], ['new', '乙', true],
+  ])
+  assert.deepEqual(offTargets, ['members:m-2025-b-ms', 'undergrad_projects:u-2025-2'])
+  assert.equal(data.projects[0].member_ids, 'm-2025-a-ms')
+  assert.ok(data.members.some((m) => m.id === 'm-2025-b-ms'))   // 研究團隊頁照舊顯示（變淡）
+  assert.equal(draftValues.members, 'm-2025-b-ms,乙')
+})

@@ -15,10 +15,14 @@ import PeopleField from './fields/PeopleField.vue'
 import CollabField from './fields/CollabField.vue'
 import UrlsField from './fields/UrlsField.vue'
 import AwardsField from './fields/AwardsField.vue'
+import NamesField from './fields/NamesField.vue'
+import ProjectAwardsField from './fields/ProjectAwardsField.vue'
 import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import HonorDialog from './HonorDialog.vue'
+import CascadeDialog from './CascadeDialog.vue'
 import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
@@ -26,13 +30,13 @@ const props = defineProps({
   lang: { type: String, required: true },
   focus: { type: Object, default: null },   // { at: 'rec.欄位', n }
 })
-const emit = defineEmits(['lang', 'close', 'open', 'path'])
+const emit = defineEmits(['lang', 'close', 'open', 'path', 'add-award', 'add-member'])
 
 const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
 const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField,
-  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField,
+  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField, projectAwards: ProjectAwardsField,
 }
 const blank = (value) => !String(value ?? '').trim()
 
@@ -63,10 +67,17 @@ const bilingual = computed(() => fields.value.some((field) => field.languages ==
 const columnOf = (field) => (field.languages === 2 ? `${field.key}_${props.lang}` : field.key)
 function noteOf(field) {
   const values = state.value.values
-  const warning = field.warn?.(values, store.records, state.value.id)
+  const warning = state.value.notes?.[field.key] || field.warn?.(values, store.records, state.value.id)
   if (warning) return warning
   if (field.languages !== 2 || props.lang !== 'en') return ''
   return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
+}
+
+// 灰字範例（按 Tab 帶入）：從專題帶來的（state.examples）優先，其次 records.js 的 example；只傳給有範例的格子
+function exampleOf(field) {
+  const column = columnOf(field)
+  const text = state.value.examples?.[column] || field.example?.(state.value.values, column) || ''
+  return text ? { example: text } : {}
 }
 
 const confirming = ref(false)
@@ -141,8 +152,11 @@ watch(() => props.focus, async (focus) => {
           :note="noteOf(field)"
           :disabled="locked(field)"
           :class="{ 'is-imported': state.locked.includes(field.key) }"
+          v-bind="exampleOf(field)"
           @input="form.input(columnOf(field), $event)"
           @open="emit('open', $event)"
+          @add-award="emit('add-award')"
+          @add-member="emit('add-member', $event)"
         />
         <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
         <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">看詳情頁</button>
@@ -178,6 +192,8 @@ watch(() => props.focus, async (focus) => {
       @confirm="remove"
       @cancel="confirming = false"
     />
+    <CascadeDialog v-if="state.cascade" :items="state.cascade" :busy="store.saving" @confirm="form.removeWith" @cancel="form.cancelCascade" />
+    <HonorDialog v-if="state.honorAsk" :current="{ id: state.id, ...state.values }" :busy="store.saving" @done="form.answerHonors" />
     <ConflictDialog v-if="state.conflict" :conflicts="state.conflict.conflicts" multi @mine="form.useMine" @theirs="form.useTheirs" />
   </aside>
 </template>
