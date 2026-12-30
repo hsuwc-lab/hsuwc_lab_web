@@ -63,6 +63,8 @@ button { cursor: pointer; }
 .field input[disabled], .field textarea[disabled] { background: var(--soft); color: var(--mute); }
 .field.has-error input, .field.has-error textarea { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .field-err { margin-top: 4px; font-size: 14px; color: var(--bad); }
+/* 只給螢幕閱讀器讀（例如移進格子裡當灰字的說明，打字後灰字消失，螢幕閱讀器照樣讀得到） */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .field .hint { margin-top: 4px; font-size: 14px; color: var(--mute); white-space: pre-line; }   /* 提示可以換行（\n） */
 .rich-tools { display: flex; gap: 8px; margin-bottom: 6px; }
 .btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }

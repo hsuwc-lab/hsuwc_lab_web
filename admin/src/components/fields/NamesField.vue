@@ -61,7 +61,6 @@ async function remove(index) {
 <template>
   <div class="field" :class="{ 'has-error': error }" :data-field="`${field.target}.${column}`">
     <label class="field-label" :for="id">{{ field.label }}</label>
-    <p class="hint">打姓名搜尋，從名單選；英文頁會自動顯示英文姓名</p>
 
     <ol v-if="rows.length" class="names">
       <li v-for="(row, index) in rows" :key="row.token" :class="row.state">
@@ -79,7 +78,7 @@ async function remove(index) {
     </ol>
 
     <input
-      :id="id" ref="input" type="text" :value="value.pending" placeholder="搜尋姓名，例如 王小明"
+      :id="id" ref="input" type="text" :value="value.pending" placeholder="打姓名搜尋，從名單選；英文頁會顯示英文姓名"
       :disabled="disabled" :aria-invalid="error ? 'true' : undefined"
       @input="set(value.list, $event.target.value)" @keydown.enter="onEnter"
     />

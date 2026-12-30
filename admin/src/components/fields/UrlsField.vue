@@ -1,6 +1,7 @@
 <script setup>
 // 多個網址（論文網址）：一格一個，可以加、可以移除；值是陣列，存成換行分隔
 // 至少顯示一格空的，才有地方貼
+import { hintInside } from '../../lib/hint.js'
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -16,6 +17,8 @@ const emit = defineEmits(['input'])
 const rows = computed(() => (props.value.length ? props.value : ['']))
 const set = (index, url) => emit('input', rows.value.map((item, i) => (i === index ? url : item)))
 const remove = (index) => emit('input', rows.value.filter((_, i) => i !== index))
+// 說明放進格子裡當灰字（放得下的才放，lib/hint.js）；放不下的留在下方
+const inside = computed(() => hintInside(props.field.hint, false))
 </script>
 
 <template>
@@ -25,7 +28,7 @@ const remove = (index) => emit('input', rows.value.filter((_, i) => i !== index)
       <input
         type="url"
         inputmode="url"
-        placeholder="https://"
+        :placeholder="inside || 'https://'"
         :value="url"
         :disabled="disabled"
         :aria-labelledby="`l-${field.target}-${column}`"
@@ -36,7 +39,7 @@ const remove = (index) => emit('input', rows.value.filter((_, i) => i !== index)
     </div>
     <button type="button" class="btn small" :disabled="disabled" @click="emit('input', [...rows, ''])">＋ 再加一個網址</button>
     <p v-if="error" class="field-err">{{ error }}</p>
-    <p v-if="field.hint" class="hint">{{ field.hint }}</p>
+    <p v-if="field.hint" class="hint" :class="{ 'sr-only': inside }">{{ field.hint }}</p>
     <p v-if="note" class="hint">{{ note }}</p>
   </div>
 </template>

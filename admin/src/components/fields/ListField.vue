@@ -2,6 +2,7 @@
 // 清單表單的內容：一項一張小卡，有上移、下移、刪除，最下面「＋ 新增一項」
 // 刪除立刻從清單拿掉，按「復原」放回原位；按儲存才會真的刪
 // 清單由 App.vue 管（草稿、中間畫面），這裡改完一律 emit 整份新的清單
+import { hintInside } from '../../lib/hint.js'
 import { nextTick, ref, toRaw, watch } from 'vue'
 import { ICONS, itemColumns } from '../../forms.js'
 import ResearchIcon from '../../../../src/components/ResearchIcon.vue'
@@ -76,6 +77,8 @@ async function add() {
   await nextTick()
   list.value?.querySelector(`[data-key="${key}"] input, [data-key="${key}"] textarea`)?.focus()
 }
+// 說明放進格子裡當灰字（放得下的才放，lib/hint.js）；放進去的下方只留給螢幕閱讀器
+const insideHint = (field) => hintInside(field.hint, field.input === 'long')
 </script>
 
 <template>
@@ -121,6 +124,7 @@ async function add() {
                 v-if="field.input === 'long'"
                 :id="inputId(item, field)"
                 rows="3"
+                :placeholder="insideHint(field) || undefined"
                 :value="item.values[columnOf(field)]"
                 :lang="columnOf(field).endsWith('_en') ? 'en' : 'zh-Hant'"
                 @input="set(item, columnOf(field), $event.target.value)"
@@ -129,13 +133,14 @@ async function add() {
                 v-else
                 :id="inputId(item, field)"
                 type="text"
+                :placeholder="insideHint(field) || undefined"
                 :value="item.values[columnOf(field)]"
                 :lang="columnOf(field).endsWith('_en') ? 'en' : 'zh-Hant'"
                 @input="set(item, columnOf(field), $event.target.value)"
               />
             </template>
             <p v-if="errors[`${item.key}.${columnOf(field)}`]" class="field-err">{{ errors[`${item.key}.${columnOf(field)}`] }}</p>
-            <p v-if="field.hint" class="hint">{{ field.hint }}</p>
+            <p v-if="field.hint" class="hint" :class="{ 'sr-only': insideHint(field) }">{{ field.hint }}</p>
             <p v-if="field.languages === 2 && lang === 'en' && blank(item.values[columnOf(field)]) && !blank(item.values[itemColumns(field)[0]])" class="hint">英文版會顯示中文</p>
           </div>
         </template>
