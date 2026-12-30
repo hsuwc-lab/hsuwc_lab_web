@@ -85,3 +85,25 @@ test('打開舊專題：名單上找得到的直接打的名字換成成員（�
   assert.equal(await form.save(), true)
   assert.equal(sheet.records('undergrad_projects')[0].members, 'm-2025-chen-pohan-ms,伊東和毅')
 })
+
+test('linkNames：只換已公開的成員；同名裡有未公開的或不只一位都保留姓名；同一位不出現兩次，留第一次的位置', () => {
+  const more = [...members, { id: 'm-2026-chen-ph2-undergrad', name_zh: '陳小一', degree: 'undergrad', entry_year: 2026, show: true }, { id: 'm-2026-chen-ph3-undergrad', name_zh: '陳小一', degree: 'undergrad', entry_year: 2026, show: false }]
+  assert.deepEqual(linkNames(['林語', '陳小一', '王小明'], more).list, ['林語', '陳小一', '王小明'])
+  assert.deepEqual(linkNames(['陳品豪', '伊東和毅', 'm-2025-chen-pohan-ms'], members), { list: ['m-2025-chen-pohan-ms', '伊東和毅'], linked: 1 })
+  assert.deepEqual(linkNames(['m-2025-chen-pohan-ms', '伊東和毅', '陳品豪'], members), { list: ['m-2025-chen-pohan-ms', '伊東和毅'], linked: 1 })
+})
+
+test('「存檔後生效」的說明：存好或放棄後消失', async () => {
+  const { setup } = await import('./helpers/fakeSheet.js')
+  const { sheet, form } = setup()
+  sheet.seed('members', members)
+  sheet.seed('undergrad_projects', [{ id: 'u-2025-1', year: 2025, title_zh: '題目', members: '陳品豪', show: true }, { id: 'u-2025-2', year: 2025, title_zh: '題目二', members: '陳品豪', show: true }])
+  form.open('undergrad_projects', 'u-2025-1')
+  assert.ok(form.state.notes.members)
+  assert.equal(await form.save(), true)
+  assert.deepEqual(form.state.notes, {})
+  form.open('undergrad_projects', 'u-2025-2')
+  assert.ok(form.state.notes.members)
+  await form.discard()
+  assert.deepEqual(form.state.notes, {})
+})

@@ -240,6 +240,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     stopQuery()
     state.values = recordToForm(state.tab, state.opened ?? state.initial)
     state.restored = false
+    state.notes = {}
     remember()
     if (unsure.length) await checkUnsure(unsure)
   }
@@ -256,6 +257,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   // 存好之後：表單換成試算表現在的內容（新增的變成修改這一筆）
   function afterSave(id) {
     if (!state.id) drafts.remove(recordKey(state.tab, null))
+    state.notes = {}
     state.id = id
     state.newId = ''
     state.sent = null

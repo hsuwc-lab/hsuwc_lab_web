@@ -20,17 +20,26 @@ export function describeNames(list, members = []) {
   })
 }
 
-// 成員只能從名單選（維護者決定）：舊資料裡直接打的名字，名單上剛好一位同名（中文姓名）就換成他；
-// 同名不只一位、找不到的照原樣保留（顯示「直接輸入」，可以移除）。回傳 { list, linked: 換了幾位 }
+// 成員只能從名單選（維護者決定）：舊資料裡直接打的名字，名單上剛好一位同名（中文姓名）、而且已公開，就換成他；
+// 同名的人裡有未公開的、或不只一位同名、找不到的，照原樣保留（顯示「直接輸入」，讓使用者自己選）。
+// 換完後同一位成員不出現兩次，留第一次出現的位置。回傳 { list, linked: 換了幾位 }
 export function linkNames(list, members = []) {
   let linked = 0
-  const result = list.map((token) => {
-    if (isMemberId(token)) return token
-    const same = members.filter((m) => m.name_zh === token)
-    if (same.length !== 1) return token
-    linked++
-    return same[0].id
-  })
+  const seen = new Set()
+  const result = []
+  for (const token of list) {
+    let id = token
+    if (!isMemberId(token)) {
+      const same = members.filter((m) => m.name_zh === token)
+      if (same.length === 1 && same[0].show) {
+        id = same[0].id
+        linked++
+      }
+    }
+    if (seen.has(id)) continue
+    seen.add(id)
+    result.push(id)
+  }
   return { list: result, linked }
 }
 
