@@ -58,7 +58,7 @@ async function start() {
 
 // ===== 可以編輯的地方：前台元件上有 data-edit 屬性的元素 =====
 // 標記用 data 屬性而不是 class：Vue 重新渲染時會覆蓋 class，但不會動它不認得的屬性
-// data-edit="sheet:分頁"（例如 sheet:news）是目前只能在試算表改的區塊：不標成可以編輯、不擋連結，點了只提示去試算表
+// data-edit="sheet:分頁"（目前只剩專欄的 sheet:columns）是只能在試算表改的區塊：不標成可以編輯、不擋連結，點了只提示去試算表
 const EDITABLE = '[data-edit]:not([data-edit^="sheet:"])'
 const SHEET_ONLY = '[data-edit^="sheet:"]'
 let markQueued = false

@@ -92,8 +92,8 @@ onBeforeUnmount(() => {
       <ul><li v-for="error in sheetErrors" :key="error">{{ error }}</li></ul>
     </div>
     <p v-else class="preview-note">
-      歷屆專題、專欄請先在試算表修改：
-      <a :href="sheetUrl(SHEET_IDS.student)" target="_blank" rel="noopener">學生維護</a>、<a :href="sheetUrl(SHEET_IDS.professor)" target="_blank" rel="noopener">教授維護</a>
+      專欄請先在試算表修改：
+      <a :href="sheetUrl(SHEET_IDS.professor)" target="_blank" rel="noopener">教授維護</a>
     </p>
     <div ref="box" class="preview-box">
       <iframe ref="frame" :src="src" title="前台畫面" class="preview-frame" :style="frameStyle"></iframe>
