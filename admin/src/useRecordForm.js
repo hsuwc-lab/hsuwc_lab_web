@@ -10,6 +10,7 @@ import { saveOps, findSent, loadAll, store } from './store.js'
 import { saveNew, sentList, reportUnsure } from './saveNew.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
+import { missingEnglish, recordCells } from './lib/english.js'
 import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 
 const SAVED = '已存進試算表，明天凌晨 3 點更新後會出現在網站上'
@@ -24,7 +25,8 @@ const shown = (value) => (value === true ? '是' : value === false ? '否' : Str
 const pick = (record, columns) => Object.fromEntries(columns.map((column) => [column, record[column]]))
 
 
-// drafts：lib/drafts.js；notify：{ toast(訊息), unsaved()（左邊選單重新數「未儲存」）, focus(格子), lang(語言) }
+// drafts：lib/drafts.js；notify：{ toast(訊息), unsaved()（左邊選單重新數「未儲存」）, focus(格子), lang(語言),
+//   askEnglish(格子名稱) → Promise<是否繼續>（只填中文時問一次；沒給就不問） }
 // deps：測試時換成假的試算表（tests/admin/recordForm.test.js）；平常不用傳
 export function useRecordForm({ drafts, notify, deps = {} }) {
   const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, reload: () => loadAll({ quiet: true }), ...deps }
@@ -239,6 +241,9 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       notify.focus(`rec.${first}`)
       return false
     }
+    // 只填了中文、英文空白：問一次要不要繼續（不擋，選「回去填寫」才不存）
+    const english = missingEnglish(recordCells(tab, state.values, state.opened))
+    if (english.length && notify.askEnglish && !(await notify.askEnglish(english))) return false
     // 存檔流程（跨領域合作、產生 id、論文得獎、照片、斷線與 id 被占用）和新增多筆共用 saveNew.js
     // 每一步之後把進度（產生的 id、送出紀錄、已上傳的照片）記回表單與草稿
     const apply = (entry) => {

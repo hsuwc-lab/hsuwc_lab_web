@@ -10,11 +10,12 @@ import { saveNew, reportUnsure } from './saveNew.js'
 import { saveOps, findSent, loadAll, store } from './store.js'
 import { uploadPhoto } from './google/drive.js'
 import { lookupDoi } from './crossref.js'
+import { missingEnglish, recordCells } from './lib/english.js'
 
 export const MAX_ENTRIES = 30
 const draftKey = (tab) => `batch:${tab}`
 
-// drafts：lib/drafts.js；notify：{ toast(訊息), unsaved() }；deps：測試時換成假的試算表
+// drafts：lib/drafts.js；notify：{ toast(訊息), unsaved(), askEnglish(格子名稱) → Promise<是否繼續> }；deps：測試時換成假的試算表
 export function useBatch({ drafts, notify, deps = {} }) {
   const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, reload: () => loadAll({ quiet: true }), ...deps }
   const state = reactive({
@@ -284,6 +285,12 @@ export function useBatch({ drafts, notify, deps = {} }) {
       state.errors = errors
       return false
     }
+    // 只填了中文、英文空白：列出第幾筆的哪幾格，問一次要不要繼續（不擋，選「回去填寫」才不存）
+    const english = entries.flatMap((entry) => {
+      const labels = missingEnglish(recordCells(state.tab, entry.values, null))
+      return labels.length ? [`第 ${numberOf(entry.key)} 筆的${labels.join('、')}`] : []
+    })
+    if (english.length && notify.askEnglish && !(await notify.askEnglish(english))) return false
     state.saving = true
     const keep = (list) => {
       // saveNew 回傳的進度寫回卡片（產生的 id、送出紀錄、已上傳的照片、換好 id 的論文得獎與領域）
