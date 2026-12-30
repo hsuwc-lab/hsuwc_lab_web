@@ -3,7 +3,7 @@
 // 草稿的 key 是「batch:分頁」，整批一起存（含送出紀錄）；照片不存，找回時提醒要重新選
 import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf } from './records.js'
-import { clearHidden, checkRecord } from './lib/convert.js'
+import { clearHidden, checkRecord, upgradeValues } from './lib/convert.js'
 import { blankEntry, copyEntry, touch, confirmSame, copiedFields, isEmptyEntry } from './lib/batch.js'
 import { parseDois, applyDoi, duplicateOf, ownPublications, DOI_MESSAGES } from './lib/doi.js'
 import { saveNew, reportUnsure } from './saveNew.js'
@@ -68,7 +68,7 @@ export function useBatch({ drafts, notify, deps = {} }) {
     const restore = (entry) => {
       const blob = String(entry.values.photo ?? '').startsWith('blob:')
       const photo = blob ? entry.uploaded || '' : entry.values.photo
-      return { ...entry, values: { ...entry.values, photo }, photo: null, uploadedFor: '', doi: { loading: false, message: '' } }
+      return { ...entry, values: { ...upgradeValues(tab, entry.values), photo }, photo: null, uploadedFor: '', doi: { loading: false, message: '' } }
     }
     state.tab = tab
     state.entries = draft?.entries?.length ? draft.entries.map(restore) : [withDoi(blankEntry(tab, records()))]

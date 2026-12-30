@@ -38,6 +38,18 @@ export function recordToForm(tab, record) {
   return form
 }
 
+// 草稿是舊版表單存的：欄位換了輸入方式（例如消息的相關連結從一個網址改成一行一個）時，值的格式不同，
+// 打開前先換成現在的格式，不然表單與存檔會壞掉
+export function upgradeValues(tab, values) {
+  const result = { ...values }
+  for (const field of fieldsOf(tab)) {
+    const value = result[field.key]
+    if (field.input === 'urls' && !Array.isArray(value)) result[field.key] = splitUrls(value)
+    if (field.input === 'names' && (value == null || typeof value !== 'object')) result[field.key] = { list: splitNames(value), pending: '' }
+  }
+  return result
+}
+
 // 隱藏的格子（clearWhenHidden）清空；打字時就清，表單上的值和存進去的才會一致
 export function clearHidden(tab, values) {
   const result = { ...values }

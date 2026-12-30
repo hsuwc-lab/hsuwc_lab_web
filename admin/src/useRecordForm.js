@@ -5,7 +5,7 @@
 // 就當成是自己存的、改成修改；這張表單用過的舊 id 如果是自己的列，就在同一次寫入刪掉
 import { computed, reactive } from 'vue'
 import { RECORDS, fieldsOf, columnsOf, recordKey } from './records.js'
-import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden } from './lib/convert.js'
+import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden, upgradeValues } from './lib/convert.js'
 import { saveOps, findSent, loadAll, store } from './store.js'
 import { saveNew, sentList, reportUnsure } from './saveNew.js'
 import { uploadPhoto } from './google/drive.js'
@@ -79,7 +79,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.id = id
     state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(io.store.records, new Date()), ...(draft ? {} : preset) })
     state.opened = draft?.opened ?? (record && { ...record })
-    state.values = draft?.values ?? recordToForm(tab, record ?? state.initial)
+    state.values = draft?.values ? upgradeValues(tab, draft.values) : recordToForm(tab, record ?? state.initial)
     // 草稿裡的 blob: 網址在重新整理後就失效了（照片不存草稿），換回原本的照片
     if (String(state.values.photo ?? '').startsWith('blob:')) state.values = { ...state.values, photo: record?.photo ?? '' }
     state.photo = null
