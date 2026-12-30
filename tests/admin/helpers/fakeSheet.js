@@ -73,9 +73,10 @@ export function memoryStorage() {
 export function setup(deps = {}, { sheet = fakeSheet(), drafts = createDrafts(memoryStorage(), 'test'), ask, addAward } = {}) {
   let unsaved = []
   const toasts = []
-  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askBeforeSave: ask, addAward }
+  const docsLeft = []   // 刪除或放棄專欄時，要提醒去刪的 Google 文件
+  const notify = { toast: (t) => toasts.push(t.text), unsaved: () => { unsaved = drafts.keys() }, focus() {}, lang() {}, askBeforeSave: ask, addAward, docsLeft: (list) => docsLeft.push(list) }
   const form = useRecordForm({ drafts, notify, deps: { store: sheet.store, saveOps: sheet.saveOps, findSent: sheet.findSent, reload: sheet.reload, uploadPhoto: sheet.uploadPhoto, ...deps } })
-  return { sheet, drafts, form, toasts, unsaved: () => unsaved }
+  return { sheet, drafts, form, toasts, docsLeft, unsaved: () => unsaved }
 }
 
 // 新增多筆（useBatch.js）

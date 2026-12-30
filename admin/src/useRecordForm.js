@@ -63,7 +63,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     notes: {},
     // 專欄的 Google 文件：docKeys 是建立時寫進文件的 key（存進草稿，中英文各一個：建好但回應遺失時再按不會多一份）；
     // docBusy 建立中（鎖住這個按鈕與儲存）；docMessage 建立失敗、標題空白的說明
-    docKeys: {}, docBusy: {}, docMessage: {},
+    // createdDocs：這張表單建立過的文件 { 語言: 網址 }（存進草稿）；放棄時提醒去刪（貼上的舊文件不算）
+    docKeys: {}, docBusy: {}, docMessage: {}, createdDocs: {},
   })
   const docJobs = {}   // 建立中的文件（Promise），連按兩次拿到同一個結果
   let opening = 0      // 每次打開表單加一：建立途中換了表單，晚到的結果不填進別篇
@@ -112,6 +113,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.notes = {}
     opening++
     state.docKeys = draft?.docKeys ?? {}
+    state.createdDocs = draft?.createdDocs ?? {}
     state.docBusy = {}
     state.docMessage = {}
     // 專題成員只能從名單選：舊資料直接打的名字，名單上剛好一位同名就換成他（算有變更，存檔後生效）
@@ -134,7 +136,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   function remember() {
-    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked, examples: state.examples, docKeys: state.docKeys })
+    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked, examples: state.examples, docKeys: state.docKeys, createdDocs: state.createdDocs })
     else drafts.remove(key.value)
     notify.unsaved()
   }
@@ -249,13 +251,15 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.basis = ''
     state.locked = []
     stopQuery()
-    // 專欄：這次建立或貼上的 Google 文件不會跟著刪，說一聲
-    const docLeft = state.tab === 'columns' && ['doc_zh', 'doc_en'].some((k) => String(state.values[k] ?? '').trim() && state.values[k] !== (state.opened?.[k] ?? ''))
+    // 專欄：這張表單建立的 Google 文件不會跟著刪（後台不刪文件），列出來提醒使用者去刪
+    const left = docsLeftOf(state.createdDocs, state.values)
+    state.createdDocs = {}
+    state.docKeys = {}
     state.values = recordToForm(state.tab, state.opened ?? state.initial)
     state.restored = false
     state.notes = {}
     remember()
-    if (docLeft) notify.toast({ text: '已放棄變更。建立的 Google 文件會留在雲端的「專欄」資料夾' })
+    if (left.length) notify.docsLeft?.(left)
     if (unsure.length) await checkUnsure(unsure)
   }
   const checkUnsure = (entries) => reportUnsure({ entries, io, notify })
@@ -272,6 +276,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   function afterSave(id) {
     if (!state.id) drafts.remove(recordKey(state.tab, null))
     state.notes = {}
+    state.createdDocs = {}
     state.id = id
     state.newId = ''
     state.sent = null
@@ -414,6 +419,9 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       return false
     }
     if (result.status === 'saved') {
+      // 專欄：這篇的 Google 文件不會跟著刪（後台不刪文件），列出來提醒使用者去刪
+      const left = state.tab === 'columns' ? docsLeftOf({ zh: state.opened?.doc_zh, en: state.opened?.doc_en }, state.opened ?? {}) : []
+      if (left.length) notify.docsLeft?.(left)
       // 一併刪除的消息，草稿也一起清掉
       for (const op of extra.filter((o) => o.type === 'delete')) drafts.remove(recordKey(op.tab, op.id))
       drafts.remove(key.value)
@@ -478,6 +486,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
         const doc = await io.createDoc({ name: docName({ title, lang }), folderId: foldersFor(location.hostname).columnDocs, key: state.docKeys[lang] })
         if (mine !== opening) return null
         state.docBusy = { ...state.docBusy, [lang]: false }
+        state.createdDocs = { ...state.createdDocs, [lang]: doc.url }
         input(`doc_${lang}`, doc.url)
         notify.toast({ text: '文件建好了，寫完回來按儲存' })
         return doc
@@ -490,6 +499,12 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       }
     })()
     return docJobs[lang]
+  }
+
+  // 要提醒去刪的 Google 文件：[{ label: '中文文件：標題', url }]
+  function docsLeftOf(docs, values) {
+    const title = values.title_zh || values.title_en || '（沒有標題）'
+    return ['zh', 'en'].filter((lang) => String(docs[lang] ?? '').trim()).map((lang) => ({ label: `${lang === 'zh' ? '中文' : '英文'}文件：${title}`, url: docs[lang] }))
   }
 
   // 捨棄一份草稿（那一筆已經不在試算表時，由使用者選擇捨棄，不默默刪掉打的字）

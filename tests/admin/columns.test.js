@@ -138,3 +138,29 @@ test('系列搜尋：中文或英文包含打的字就列出；完全相同（�
   assert.deepEqual(searchSeries(options, ''), { matches: options, exact: null })
   assert.deepEqual(searchSeries(options, '新系列'), { matches: [], exact: null })
 })
+
+test('放棄專欄：這張表單建立過的文件列出來提醒去刪（貼上的舊文件不列）；找回草稿後也記得', async () => {
+  const drive = fakeDrive()
+  drive.release()
+  const { form, drafts, sheet, docsLeft } = setup({ createDoc: drive.createDoc })
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  await form.createDoc('zh')
+  form.input('doc_en', 'https://docs.google.com/document/d/oldEn/edit')   // 貼上的舊文件
+  const again = setup({ createDoc: drive.createDoc }, { sheet, drafts })
+  again.form.open(TAB, null)
+  await again.form.discard()
+  assert.deepEqual(again.docsLeft, [[{ label: '中文文件：新文章', url: 'https://docs.google.com/document/d/doc1/edit' }]])
+  assert.deepEqual(docsLeft, [])
+})
+
+test('刪除專欄：這篇的中英文文件都列出來提醒去刪', async () => {
+  const { sheet, form, docsLeft } = setup()
+  sheet.seed(TAB, [{ ...old, doc_en: 'https://docs.google.com/document/d/en1/edit' }])
+  form.open(TAB, old.id)
+  assert.equal(await form.remove(), true)
+  assert.deepEqual(docsLeft, [[
+    { label: '中文文件：舊文章', url: DOC },
+    { label: '英文文件：舊文章', url: 'https://docs.google.com/document/d/en1/edit' },
+  ]])
+})

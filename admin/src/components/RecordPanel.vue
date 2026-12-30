@@ -211,7 +211,7 @@ watch(() => props.focus, async (focus) => {
     <ConfirmDialog
       v-if="confirming"
       :title="`刪除「${record.titleOf(state.opened)}」？`"
-:text="state.tab === 'columns' ? '明天凌晨 3 點更新後會從網站消失。Google 文件會留在雲端的「專欄」資料夾，不會一起刪除' : '明天凌晨 3 點更新後會從網站消失'"
+:text="state.tab === 'columns' ? '明天凌晨 3 點更新後會從網站消失。Google 文件不會一起刪除，刪除後會列出是哪幾份，讓你前往刪除' : '明天凌晨 3 點更新後會從網站消失'"
       confirm="刪除"
       :busy="store.saving"
       @confirm="remove"

@@ -33,6 +33,7 @@ import RecordPanel from './components/RecordPanel.vue'
 import RecordList from './components/RecordList.vue'
 import CenterAlert from './components/CenterAlert.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import DocsLeftDialog from './components/DocsLeftDialog.vue'
 import { RECORDS, recordKey, splitRecordKey, fieldsOf, columnsOf } from './records.js'
 import { useRecordForm } from './useRecordForm.js'
 import { useBatch } from './useBatch.js'
@@ -184,6 +185,8 @@ const askBeforeSave = ({ english = [], samples = [] }) => new Promise((resolve) 
   englishAsk.value = { english, samples, answer: (yes) => { englishAsk.value = null; resolve(yes) } }
 })
 const askEnglish = (english) => askBeforeSave({ english })
+// 刪除或放棄專欄後，留在雲端的 Google 文件（DocsLeftDialog.vue）
+const docsLeft = ref(null)
 const askTitle = (ask) => (ask.english.length && ask.samples.length ? '存檔前請確認' : ask.samples.length ? '內容還是範例' : '尚未填寫英文內容')
 const askText = (ask) => [
   ask.samples.length && `內容還是範例：${ask.samples.join('、')}，請把範例改成這次的內容，或填上「」裡的字。`,
@@ -194,7 +197,7 @@ const askText = (ask) => [
 // ===== 一筆一筆的資料（消息…）：流程在 useRecordForm.js，這裡只接線 =====
 const rec = useRecordForm({
   drafts,
-  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askBeforeSave, addAward: (id) => openAward(id) },
+  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askBeforeSave, docsLeft: (list) => { docsLeft.value = list }, addAward: (id) => openAward(id) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
 
@@ -879,6 +882,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       @confirm="englishAsk.answer(true)"
       @cancel="englishAsk.answer(false)"
     />
+    <DocsLeftDialog v-if="docsLeft" :docs="docsLeft" @close="docsLeft = null" />
     <ToastMessage :toast="toast" @close="toast = null" />
     <CenterAlert :alert="alert" @close="alert = null" />
   </div>
