@@ -229,15 +229,26 @@ const leaveLabel = computed(() => {
 })
 
 // stay：從中間畫面點進來的停在原頁（例如專題研究頁的專題獲獎）；從選單、清單打開的換到那一頁
-function openRecord({ tab, id }, stay) {
+// preset：新增時先填好的值（useRecordForm 的 open）
+function openRecord({ tab, id }, stay, preset = null) {
   editing.value = ''
-  if (!rec.open(tab, id)) {
+  if (!rec.open(tab, id, preset)) {
     toast.value = { text: '找不到這一筆，可能已經被刪除' }
     return
   }
   if (stay) return
   if (route.value !== RECORDS[tab].page) goPage(RECORDS[tab].page)
   sitePath.value = `/${lang.value}${RECORDS[tab].path(rec.state.values)}`
+}
+
+// 從專題新增獲獎消息：專題有沒存的變更照樣先問；已經有一則沒存的新消息時打開那份草稿、不蓋掉，並提示
+function addProjectAward() {
+  const projectId = rec.state.id
+  guard(() => {
+    // 停在專題研究頁：存好之後，中間畫面的題目旁立刻出現「獲獎」
+    openRecord({ tab: 'news', id: null }, true, { category: 'Award', award_to: 'undergrad', related_project: projectId })
+    if (rec.state.restored) toast.value = { text: '你有一則還沒存的消息，先處理完再新增這個專題的獲獎消息' }
+  })
 }
 
 // 表單有還沒儲存的變更時，關閉、改開別的表單、登出前先問一次（LeaveDialog）
@@ -819,7 +830,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           @save="save"
           @close="closeForm"
         />
-        <RecordPanel v-else-if="rec.state.tab && !batchTab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
+        <RecordPanel v-else-if="rec.state.tab && !batchTab" :form="rec" :lang="lang" :focus="focusAt" @lang="setLang" @close="closeForm" @add-award="addProjectAward" @open="openEdit" @path="sitePath = `/${lang}${$event}`" />
         <RecordList v-else-if="listing && !batchTab" :tab="listing" :unsaved="unsaved" @open="openEdit" @close="listing = ''" />
       </div>
 

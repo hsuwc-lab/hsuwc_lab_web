@@ -16,6 +16,7 @@ import CollabField from './fields/CollabField.vue'
 import UrlsField from './fields/UrlsField.vue'
 import AwardsField from './fields/AwardsField.vue'
 import NamesField from './fields/NamesField.vue'
+import ProjectAwardsField from './fields/ProjectAwardsField.vue'
 import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
@@ -27,13 +28,13 @@ const props = defineProps({
   lang: { type: String, required: true },
   focus: { type: Object, default: null },   // { at: 'rec.欄位', n }
 })
-const emit = defineEmits(['lang', 'close', 'open', 'path'])
+const emit = defineEmits(['lang', 'close', 'open', 'path', 'add-award'])
 
 const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
 const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField,
-  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField,
+  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField, projectAwards: ProjectAwardsField,
 }
 const blank = (value) => !String(value ?? '').trim()
 
@@ -144,6 +145,7 @@ watch(() => props.focus, async (focus) => {
           :class="{ 'is-imported': state.locked.includes(field.key) }"
           @input="form.input(columnOf(field), $event)"
           @open="emit('open', $event)"
+          @add-award="emit('add-award')"
         />
         <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
         <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">看詳情頁</button>

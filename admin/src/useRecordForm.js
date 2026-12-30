@@ -63,14 +63,15 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   const current = (tab, id) => io.store.records[tab]?.find((row) => row.id === id) ?? null
 
   // 打開一筆（id 是 null 代表新增）；找不到（別人剛刪掉）回傳 false
-  function open(tab, id) {
+  // preset：新增時先填好的值（例如從專題新增獲獎消息），算進預設內容、不算使用者改過；有草稿時用草稿、不蓋掉
+  function open(tab, id, preset = null) {
     if (state.saving) return false
     const record = id ? current(tab, id) : null
     if (id && !record) return false
     const draft = drafts.get(recordKey(tab, id))
     state.tab = tab
     state.id = id
-    state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(io.store.records, new Date()) })
+    state.initial = id ? null : formToRecord(tab, { ...recordToForm(tab, {}), ...RECORDS[tab].defaults(io.store.records, new Date()), ...(draft ? {} : preset) })
     state.opened = draft?.opened ?? (record && { ...record })
     state.values = draft?.values ?? recordToForm(tab, record ?? state.initial)
     // 草稿裡的 blob: 網址在重新整理後就失效了（照片不存草稿），換回原本的照片

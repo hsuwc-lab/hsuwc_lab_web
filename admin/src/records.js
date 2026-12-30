@@ -3,7 +3,7 @@
 //   input：text 一行、long 多行、url、choice 按鈕單選、select 下拉選單、date 日期、month 年月、check 勾選、
 //          pills 按鈕複選、people 成員複選、collab 跨領域合作（後三種在表單裡是陣列，存成半形逗號分隔）、
 //          year 民國年（offset 1911：試算表存西元）、urls 多個網址（陣列，存成換行分隔）、photo 照片、
-//          doi DOI＋「帶入」按鈕（著作）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
+//          doi DOI＋「帶入」按鈕（著作）、projectAwards 專題的獲獎消息（不是試算表的欄）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
 //   languages：2 = 中英文各一格（key_zh、key_en）；1 = 只有一格，寫在 column（沒寫就是 key）
 //   required：true 或 (values) => boolean；showIf 為假時不顯示、不檢查；clearWhenHidden：隱藏時存成空白
 //   hint：文字或 (values, records) => 文字；options：(records, values) => [{ value, label }]
@@ -222,6 +222,8 @@ export const RECORDS = {
         key: 'video_url', label: 'YouTube 影片連結', input: 'text', languages: 1, hint: '例如 https://youtu.be/…；空白時不顯示',
         check: (values) => (!String(values.video_url ?? '').trim() || isYoutubeUrl(values.video_url) ? '' : '請貼上 YouTube 網址，開頭是 https://'),
       },
+      // 不是試算表的欄：列出連到這個專題的獲獎消息，並可以從這裡新增（fields/ProjectAwardsField.vue）
+      { key: 'award_news', label: '獲獎消息', input: 'projectAwards', languages: 1, virtual: true },
       { key: 'show', label: '顯示在網站上', input: 'check', languages: 1 },
     ],
     defaults: (records, now) => ({ year: String(now.getFullYear()), show: true }),

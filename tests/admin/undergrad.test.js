@@ -106,3 +106,35 @@ test('新增多筆：複製上一筆只複製年份與「顯示在網站上」',
   assert.deepEqual(copy.values.members, { list: [], pending: '' })
   assert.equal(copy.values.video_url, '')
 })
+
+test('從專題新增獲獎消息：先填好分類、獲獎的人、得獎的專題；標題空白；先填好的不算改過', async () => {
+  const { sheet, form } = setup()
+  sheet.seed(TAB, [old])
+  form.open('news', null, { category: 'Award', award_to: 'undergrad', related_project: 'u-2025-1' })
+  const { values } = form.state
+  assert.deepEqual([values.category, values.award_to, values.related_project, values.title_zh], ['Award', 'undergrad', 'u-2025-1', ''])
+  assert.equal(form.dirty.value, false)
+  form.input('title_zh', '專題競賽佳作')
+  assert.equal(await form.save(), true)
+  assert.equal(sheet.records('news')[0].related_id, 'u-2025-1')
+})
+
+test('已經有一則沒存的新消息草稿：不蓋掉，打開那份草稿（restored）', () => {
+  const { form } = setup()
+  form.open('news', null)
+  form.input('title_zh', '寫到一半的消息')
+  form.open('news', null, { category: 'Award', award_to: 'undergrad', related_project: 'u-2025-1' })
+  assert.equal(form.state.values.title_zh, '寫到一半的消息')
+  assert.equal(form.state.values.related_project, '')
+  assert.equal(form.state.restored, true)
+})
+
+test('刪除專題：還連著獲獎消息就擋下並列出；刪除成員被專題擋下時列出專題', async () => {
+  const { references } = await import('../../admin/src/lib/refs.js')
+  const records = {
+    news: [{ id: 'n-1', title_zh: '專題獲獎', category: 'Award', related_id: 'u-2025-1' }],
+    undergrad_projects: [old],
+  }
+  assert.deepEqual(references(TAB, 'u-2025-1', records).map((r) => [r.tab, r.id]), [['news', 'n-1']])
+  assert.deepEqual(references('members', 'm-2025-chen-pohan-ms', records).map((r) => [r.tab, r.id]), [[TAB, 'u-2025-1']])
+})

@@ -48,7 +48,8 @@ const blank = (v) => (Array.isArray(v) ? !v.length : v === false || !String(v ??
 
 // 每一格：雙語的拆成中文、English 兩格並排
 const cells = computed(() => fieldsOf(props.tab)
-  .filter((field) => !field.showIf || field.showIf(values.value))
+  // 專題的獲獎消息要先存好專題才能新增，新增多筆不顯示
+  .filter((field) => (!field.showIf || field.showIf(values.value)) && field.input !== 'projectAwards')
   .flatMap((field) => {
     const columns = field.languages === 2 ? [`${field.key}_zh`, `${field.key}_en`] : [field.key]
     return columns.map((column) => ({
