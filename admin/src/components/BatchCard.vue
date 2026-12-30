@@ -18,6 +18,7 @@ import PeopleField from './fields/PeopleField.vue'
 import CollabField from './fields/CollabField.vue'
 import UrlsField from './fields/UrlsField.vue'
 import AwardsField from './fields/AwardsField.vue'
+import NamesField from './fields/NamesField.vue'
 import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 
@@ -37,7 +38,7 @@ const emit = defineEmits(['input', 'copy', 'remove', 'confirm', 'photo', 'import
 
 const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField, month: MonthField,
-  pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField,
+  pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField,
 }
 const MORE = ['long', 'photo', 'collab', 'people', 'names', 'awards']
 const WIDE = ['title', 'title_zh', 'title_en', 'authors', 'venue', 'name_zh', 'name_en', 'thesis_title_zh', 'thesis_title_en']

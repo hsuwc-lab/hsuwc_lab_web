@@ -15,6 +15,7 @@ import PeopleField from './fields/PeopleField.vue'
 import CollabField from './fields/CollabField.vue'
 import UrlsField from './fields/UrlsField.vue'
 import AwardsField from './fields/AwardsField.vue'
+import NamesField from './fields/NamesField.vue'
 import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
@@ -32,7 +33,7 @@ const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
 const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField,
-  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField,
+  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField,
 }
 const blank = (value) => !String(value ?? '').trim()
 
