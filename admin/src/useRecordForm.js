@@ -51,6 +51,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     saving: false,
     // 獲獎消息勾「放到首頁」時別則已經勾滿 5 則：彈出清單（HonorDialog.vue）讓使用者原地取消別則
     honorAsk: false,
+    // 刪除專題被獲獎消息擋下時，那幾則消息 [{ tab, id, title }]：彈出清單讓使用者勾要不要一併刪除（CascadeDialog.vue）
+    cascade: null,
   })
   let saving = null  // 進行中的存檔（Promise）：重複按「儲存」拿到同一個結果，只寫一次
   let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
@@ -91,6 +93,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.restored = Boolean(draft)
     state.conflict = null
     state.honorAsk = false
+    state.cascade = null
     clearMessages()
     return true
   }
@@ -347,11 +350,13 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   // 刪除（確認視窗在 RecordPanel）；被引用時擋下並列出是哪幾筆
-  async function remove() {
+  // extra：同一次寫入要一起做的操作（一併刪除或解除連結的獲獎消息，見 removeWith）
+  async function remove(extra = []) {
     if (state.saving) return false
     clearMessages()
     const label = RECORDS[state.tab].titleOf(state.opened)
-    const result = await io.saveOps({ ops: [{ type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })
+    const result = await io.saveOps({ ops: [...extra, { type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })
+    state.cascade = null
     if (result.status === 'saved') {
       drafts.remove(key.value)
       notify.unsaved()
@@ -365,6 +370,9 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       state.values = recordToForm(state.tab, state.opened)
       remember()
       state.message = '這一筆在你打開之後被別人改過，已換成最新的內容。確定要刪除，請再按一次「刪除」'
+    } else if (result.status === 'invalid' && state.tab === 'undergrad_projects' && result.refs?.length && result.refs.every((ref) => ref.tab === 'news')) {
+      // 專題只會被獲獎消息擋下：不顯示錯誤，改彈出清單讓使用者勾要不要一併刪除
+      state.cascade = result.refs
     } else if (result.status === 'invalid') {
       // 先放 refs 再放錯誤：畫面中間的提示看 refs 決定標題（「不能刪除」）
       state.refs = result.refs
@@ -375,11 +383,23 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return false
   }
 
+  // 刪除專題時一併處理連著的獲獎消息：勾的（ids）刪掉，沒勾的保留、但不再連到這個專題（得獎的專題清空），
+  // 和專題的刪除在同一次寫入，要嘛全部做、要嘛都不做
+  function removeWith(ids) {
+    const extra = (state.cascade ?? []).map((ref) => {
+      const row = current('news', ref.id)
+      return ids.includes(ref.id)
+        ? { type: 'delete', tab: 'news', id: ref.id, opened: { ...row }, label: ref.title }
+        : { type: 'update', tab: 'news', id: ref.id, opened: { ...row }, values: { related_id: '' }, label: ref.title }
+    })
+    return remove(extra)
+  }
+
   // 中間畫面：新增的一打開就出現；修改的有變更才換
   const previewDrafts = computed(() => {
     if (!state.tab || (!isNew.value && !dirty.value)) return []
     return [{ tab: state.tab, id: state.id ?? 'new', values: formToRecord(state.tab, state.values), isNew: isNew.value }]
   })
 
-  return { state, isNew, key, dirty, open, close, input, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
+  return { state, isNew, key, dirty, open, close, input, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, removeWith, cancelCascade: () => { state.cascade = null }, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
 }

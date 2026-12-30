@@ -6,6 +6,7 @@ import { planOps, applyOps, matchesSent } from '../../../admin/src/lib/ops.js'
 import { createDrafts } from '../../../admin/src/lib/drafts.js'
 import { validate } from '../../../shared/validate.js'
 import { newErrors } from '../../../admin/src/lib/save.js'
+import { references } from '../../../admin/src/lib/refs.js'
 
 globalThis.location = { hostname: 'localhost' }   // store.js 載入時要用（測試不會真的連 Google）
 const { useRecordForm } = await import('../../../admin/src/useRecordForm.js')
@@ -37,6 +38,9 @@ export function fakeSheet() {
       if (plan.status === 'conflict') return { status: 'conflict', conflicts: plan.conflicts, idTaken: plan.idTaken, current: plan.current }
       // 和 store.js 一樣：用同步的規則檢查，只擋這次新造成的錯誤（全部不寫）
       const changed = applyOps(rows, plan.writes)
+      // 和 store.js 一樣：刪除的那一筆還有人引用就擋下（用寫完之後的資料算，同一次一起移除引用的不算）
+      const refs = plan.writes.filter((w) => w.type === 'delete').flatMap((w) => references(w.tab, w.id, recordsOf(changed)))
+      if (refs.length) return { status: 'invalid', errors: ['還有引用，不能刪除'], refs }
       const errors = newErrors(validate(recordsOf(rows)).errors, validate(recordsOf(changed)).errors)
       if (errors.length) return { status: 'invalid', errors, refs: [] }
       rows = changed

@@ -168,3 +168,21 @@ test('消息：獲獎時標題與摘要有寫法提示；欄位順序是獲獎�
   assert.match(hint('summary', { category: 'Award' }), /恭賀團隊成員王小明、李小華/)
   assert.match(hint('summary', { category: 'Event' }), /活動時間、地點/)
 })
+
+test('刪除專題被獲獎消息擋下：列出那幾則讓使用者勾；勾的一併刪除，沒勾的保留但不再連到這個專題', async () => {
+  const { sheet, form } = setup()
+  sheet.seed(TAB, [old])
+  sheet.seed('news', [
+    { id: 'n-20250101-1', date: '2025-01-01', category: 'Award', title_zh: '獎一', award_to: 'undergrad', related_id: 'u-2025-1', honor: false },
+    { id: 'n-20250201-1', date: '2025-02-01', category: 'Award', title_zh: '獎二', award_to: 'undergrad', related_id: 'u-2025-1', honor: false },
+  ])
+  form.open(TAB, 'u-2025-1')
+  assert.equal(await form.remove(), false)
+  assert.deepEqual(form.state.cascade.map((n) => n.id), ['n-20250101-1', 'n-20250201-1'])
+  assert.equal(sheet.records(TAB).length, 1)
+
+  assert.equal(await form.removeWith(['n-20250101-1']), true)
+  assert.equal(sheet.records(TAB).length, 0)
+  assert.deepEqual(sheet.records('news').map((n) => [n.id, n.related_id]), [['n-20250201-1', '']])
+  assert.equal(form.state.cascade, null)
+})

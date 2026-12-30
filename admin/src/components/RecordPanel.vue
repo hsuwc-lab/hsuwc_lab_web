@@ -22,6 +22,7 @@ import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import HonorDialog from './HonorDialog.vue'
+import CascadeDialog from './CascadeDialog.vue'
 import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
@@ -182,6 +183,7 @@ watch(() => props.focus, async (focus) => {
       @confirm="remove"
       @cancel="confirming = false"
     />
+    <CascadeDialog v-if="state.cascade" :items="state.cascade" :busy="store.saving" @confirm="form.removeWith" @cancel="form.cancelCascade" />
     <HonorDialog v-if="state.honorAsk" :current="{ id: state.id, ...state.values }" :busy="store.saving" @done="form.answerHonors" />
     <ConflictDialog v-if="state.conflict" :conflicts="state.conflict.conflicts" multi @mine="form.useMine" @theirs="form.useTheirs" />
   </aside>
