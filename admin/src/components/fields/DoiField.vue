@@ -31,6 +31,7 @@ function onPaste(event) {
         type="text"
         inputmode="url"
         lang="en"
+        placeholder="例如 10.4018/JGIM.318661"
         :value="value"
         :disabled="disabled"
         :aria-describedby="`f-${field.target}-${column}-hint`"
