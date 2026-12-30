@@ -140,7 +140,7 @@ const numbers = (keys) => keys.map((key) => `第 ${props.batch.numberOf(key)} �
 <style scoped>
 /* 儲存中整個表單鎖住：<fieldset disabled> 讓裡面的輸入框與按鈕一起停用；display: contents 不影響原本的版面 */
 .lock { display: contents; }
-.batch { flex: 1; min-width: 0; overflow-y: auto; padding: 24px clamp(16px, 4vw, 48px) 0; background: var(--soft); scroll-padding-bottom: 180px; }   /* 底部那一列不蓋住正在填的格子 */
+.batch { flex: 1; min-width: 0; overflow-y: auto; padding: 24px clamp(16px, 4vw, 48px) 0; background: var(--deep); scroll-padding-bottom: 180px; }   /* 底部那一列不蓋住正在填的格子 */
 .head { display: flex; align-items: center; gap: 8px; }
 .head h1 { flex: 1; font: 30px/1.25 var(--disp); }
 .x { background: none; border: 0; width: 44px; height: 44px; font-size: 20px; color: var(--ink); }

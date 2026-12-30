@@ -2,7 +2,8 @@
 // 新增多筆的一張卡片：欄位由 records.js 產生、沿用單筆表單的輸入元件；中文與英文並排（不用切換分頁）
 // 長欄位（摘要、詳細介紹、研究成果、照片、跨領域合作、參與成員、論文得獎）收在「更多欄位」，有內容或有錯誤時自動展開
 // 複製來還沒改的格子：灰字、虛線框；由 DOI 帶入的格子：鎖住並標「DOI 帶入」（同單筆）
-import { computed } from 'vue'
+// 每張卡片可以收合，收起後只剩「第 N 筆、收合鍵、標題（消息、計畫、著作）或成員的中文姓名」
+import { computed, ref } from 'vue'
 import { RECORDS, fieldsOf } from '../records.js'
 import { store } from '../store.js'
 import { duplicateOf } from '../lib/doi.js'
@@ -72,18 +73,34 @@ const title = computed(() => {
   const name = record.value.titleOf(Object.fromEntries(Object.entries(values.value).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])))
   return name.startsWith('（') ? '' : name
 })
+// 收合：只是畫面上的狀態（不存草稿）。有紅框或會讓同步失敗時一律展開，錯誤才看得到、捲得過去
+const folded = ref(false)
+const open = computed(() => !folded.value || Object.keys(props.errors).length > 0 || props.failed)
+const bodyId = computed(() => `card-body-${props.entry.key}`)
 const isCopied = (cell) => props.copied.some((c) => c.key === cell.column)
 const isLocked = (cell) => props.entry.locked.includes(cell.key)
 const duplicate = computed(() => (props.tab === 'publications' ? duplicateOf(values.value.doi, store.records.publications, props.own) : null))
 </script>
 
 <template>
-  <section class="card" :class="{ 'has-error': Object.keys(errors).length || failed }" :data-card="entry.key" :aria-label="`第 ${number} 筆`">
+  <section class="card" :class="{ 'has-error': Object.keys(errors).length || failed, 'is-folded': !open }" :data-card="entry.key" :aria-label="`第 ${number} 筆`">
     <div class="card-head">
-      <h2><span class="no">第 {{ number }} 筆</span><span v-if="title" class="name">{{ title }}</span></h2>
-      <button type="button" class="link" :disabled="full" @click="emit('copy')">複製這筆</button>
-      <button v-if="!only" type="button" class="link" @click="emit('remove')">移除</button>
+      <h2>
+        <span class="no">第 {{ number }} 筆</span>
+        <button
+          type="button" class="fold" :aria-expanded="open" :aria-controls="bodyId"
+          :aria-label="open ? `收合第 ${number} 筆` : `展開第 ${number} 筆`" @click="folded = open"
+        ><span class="chevron" aria-hidden="true"></span></button>
+        <span v-if="title" class="name">{{ title }}</span>
+        <span v-else-if="!open" class="name empty">尚未填寫</span>
+      </h2>
+      <template v-if="open">
+        <button type="button" class="link" :disabled="full" @click="emit('copy')">複製這筆</button>
+        <button v-if="!only" type="button" class="link" @click="emit('remove')">移除</button>
+      </template>
     </div>
+
+    <div v-show="open" :id="bodyId">
 
     <p v-if="failed" class="err">這一筆會讓網站更新失敗，請看上方的原因</p>
     <p v-if="entry.hadPhoto && !entry.photo && !values.photo" class="warn">照片要重新選（照片不會存在草稿裡）</p>
@@ -153,6 +170,7 @@ const duplicate = computed(() => (props.tab === 'publications' ? duplicateOf(val
       <button type="button" class="btn small" @click="emit('confirm')">整張確認相同</button>
     </div>
     <p v-for="warning in warnings" :key="warning" class="warn">{{ warning }}</p>
+    </div>
   </section>
 </template>
 
@@ -160,9 +178,18 @@ const duplicate = computed(() => (props.tab === 'publications' ? duplicateOf(val
 .card { margin-bottom: 20px; padding: 16px 18px 6px; border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: 4px; background: var(--bg); scroll-margin: 16px; }
 .card.has-error { border-color: var(--bad); }
 .card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-.card-head h2 { flex: 1; min-width: 0; font: 19px var(--disp); display: flex; gap: 10px; align-items: baseline; }
+.card-head h2 { flex: 1; min-width: 0; font: 19px var(--disp); display: flex; gap: 10px; align-items: center; }
 .card-head .no { flex: none; }
 .card-head .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--mute); font-family: inherit; }
+.card-head .name.empty { font-style: italic; }
+/* 收合鍵：44px 的點擊範圍，裡面一個細線箭頭（展開朝下、收起朝右） */
+.fold { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -6px; border: 0; background: none; color: var(--blue); }
+.fold:hover { background: var(--bsoft); border-radius: 4px; }
+.chevron { width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.15s ease; }
+.is-folded .chevron { transform: rotate(-45deg); }
+.card.is-folded { padding-bottom: 16px; }
+.is-folded .card-head { margin-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
 .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }
 .cells > .wide { grid-column: span 2; }
 .doi { max-width: 640px; }
