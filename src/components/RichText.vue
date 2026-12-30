@@ -1,6 +1,6 @@
 <script setup>
 // 顯示試算表的多行說明文字（小標題、條列、段落），格式見 utils/richText.js
-// 用法：<RichText :text="settings 的文字" :heading-level="3" />
+// 用法：<RichText :text="settings 的文字" :heading-level="3" />；加 stacked 時小節不並排，全部往下排成一欄
 // 文字一律用 {{ }} 顯示，不用 v-html，內容裡的 HTML 標籤只會原樣顯示成文字。
 // 內容是空的時候不輸出任何東西；要不要顯示整個區塊（含區塊標題）由使用的頁面用 isRichTextEmpty 判斷
 import { computed } from 'vue'
@@ -10,6 +10,8 @@ const props = defineProps({
   text: { type: String, default: '' },
   // 小標題用哪一級 h：放在 h2 區塊標題下面就是 3
   headingLevel: { type: Number, default: 3 },
+  // 小節一律往下排成一欄（不並排）：放在窄欄或清單位置時用（研究成果頁「我的領域不在這裡」）
+  stacked: { type: Boolean, default: false },
 })
 
 const parsed = computed(() => parseRichText(props.text))
@@ -20,7 +22,7 @@ const sectionCount = computed(() => Math.min(parsed.value.sections.length, 3))
 </script>
 
 <template>
-  <div v-if="parsed.intro.length || parsed.sections.length" class="rich-text">
+  <div v-if="parsed.intro.length || parsed.sections.length" class="rich-text" :class="{ 'is-stacked': stacked }">
     <div v-if="parsed.intro.length" class="rt-flow">
       <template v-for="(block, i) in parsed.intro" :key="i">
         <p v-if="block.type === 'p'" class="rt-p">{{ block.text }}</p>
@@ -67,6 +69,8 @@ const sectionCount = computed(() => Math.min(parsed.value.sections.length, 3))
 }
 .rt-count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rt-count-1 { grid-template-columns: minmax(0, 40em); }
+/* stacked：不論幾個小節都排成一欄、最寬約 40em（選擇器比 .rt-count-* 具體，各寬度都蓋得過） */
+.is-stacked .rt-sections { grid-template-columns: minmax(0, 40em); gap: 24px; }
 
 /* 每個小節上緣一條細線，不用卡片、圖示、底色 */
 .rt-section { padding-top: 16px; border-top: 1px solid var(--color-rule); }
