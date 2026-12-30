@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import NewsRow from '../components/NewsRow.vue'
@@ -21,6 +21,10 @@ const hasJoin = computed(() => !isRichTextEmpty(parseRichText(joinText.value)))
 
 // 資料只在建置時決定，讀一次就好；文字語言在畫面上用 pick 切換
 const awards = computed(() => getUndergradAwards())
+// 專題獲獎先只列最新 5 則（日期新到舊），其他的按「顯示全部」在原地展開，舊的獎不會從網站上消失
+const AWARD_LIMIT = 5
+const showAllAwards = ref(false)
+const shownAwards = computed(() => (showAllAwards.value ? awards.value : awards.value.slice(0, AWARD_LIMIT)))
 const groups = computed(() => getUndergradProjectGroups())
 
 // 成員可以填成員 id 或姓名，半形逗號、全形逗號、頓號都可以當分隔符號
@@ -40,8 +44,11 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
     <section v-if="awards.length" class="undergrad-section">
       <h2 class="undergrad-heading">{{ t('undergrad.awards') }}</h2>
       <ul class="news-list">
-        <NewsRow v-for="item in awards" :key="item.id" :item="item" :heading-level="3" />
+        <NewsRow v-for="item in shownAwards" :key="item.id" :item="item" :heading-level="3" />
       </ul>
+      <button v-if="awards.length > AWARD_LIMIT" type="button" class="awards-toggle" :aria-expanded="showAllAwards" @click="showAllAwards = !showAllAwards">
+        {{ showAllAwards ? t('undergrad.showLatestAwards', { n: AWARD_LIMIT }) : t('undergrad.showAllAwards', { n: awards.length }) }}
+      </button>
     </section>
 
     <!-- 加入專題：放在獲獎之後、歷屆專題之前；包成淺底面板，和上下兩個白底清單區隔 -->
@@ -77,6 +84,11 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
 </template>
 
 <style scoped>
+/* 專題獲獎的「顯示全部」：文字連結的樣子（輔助藍＋底線），在清單下方靠右 */
+.awards-toggle {
+  display: block; margin: 12px 0 0 auto; padding: 8px 0; border: 0; background: none;
+  font: inherit; font-size: 0.9rem; color: var(--color-blue); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
 
 .undergrad-section + .undergrad-section { margin-top: 64px; }
 .undergrad-heading { margin-bottom: 16px; font-size: 1.6rem; font-weight: 400; }   /* 同研究團隊頁的區塊標題 */

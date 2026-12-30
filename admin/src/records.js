@@ -57,7 +57,10 @@ export const RECORDS = {
     fields: [
       { key: 'category', label: '分類', input: 'choice', languages: 1, required: true, options: () => options(zh.categories) },
       { key: 'date', label: '日期', input: 'date', languages: 1, required: true },
-      { key: 'award_to', label: '獲獎的人', input: 'choice', languages: 1, required: true, showIf: isAward, clearWhenHidden: true, options: () => AWARD_TO },
+      {
+        key: 'award_to', label: '獲獎的人', input: 'choice', languages: 1, required: true, showIf: isAward, clearWhenHidden: true, options: () => AWARD_TO,
+        hint: (values) => (values.award_to === 'undergrad' ? '專題研究頁的「專題獲獎」只先顯示最新 5 則，其他的在「顯示全部」裡' : ''),
+      },
       {
         key: 'title', label: '標題', input: 'text', languages: 2, required: true,
         hint: (values) => (isAward(values) ? '寫「誰＋獲＋比賽或頒獎單位＋獎項名稱」，例如：王小明、李小華獲全國大專校院智慧創新競賽佳作。不用寫年份和碩士生、專題生這類身分，網站會自動加上' : ''),
