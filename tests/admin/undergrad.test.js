@@ -204,3 +204,50 @@ test('刪除專題被獲獎消息擋下：列出那幾則讓使用者勾；全�
   assert.equal(sheet.records('news').length, 0)
   assert.equal(form.state.cascade, null)
 })
+
+test('一併刪除時，其中一則消息剛被別人改過：清單換成最新內容、說明是哪一則，專題表單不動；再確認一次就刪得掉', async () => {
+  const { sheet, form } = setup()
+  sheet.seed(TAB, [old])
+  sheet.seed('news', [{ id: 'n-20250101-1', date: '2025-01-01', category: 'Award', title_zh: '獎一', award_to: 'undergrad', related_id: 'u-2025-1', honor: false }])
+  form.open(TAB, 'u-2025-1')
+  await form.remove()
+  // 別人在試算表改了那則消息的標題（我這邊讀到的還是舊的：真的後台只有自己存檔時才重新讀）
+  const stale = sheet.store.records
+  const other = setup({}, { sheet }).form
+  other.open('news', 'n-20250101-1')
+  other.input('title_zh', '獎一（別人改過）')
+  assert.equal(await other.save(), true)
+  sheet.store.records = stale
+
+  assert.equal(await form.removeWith(['n-20250101-1']), false)
+  assert.deepEqual(form.state.cascade.map((n) => n.title), ['獎一（別人改過）'])
+  assert.match(form.state.message, /消息「獎一（別人改過）」在你打開之後被別人改過/)
+  assert.equal(form.state.values.title_zh, '舊題目')
+  assert.equal(form.state.opened.id, 'u-2025-1')
+
+  assert.equal(await form.removeWith(['n-20250101-1']), true)
+  assert.equal(sheet.records(TAB).length, 0)
+  assert.equal(sheet.records('news').length, 0)
+})
+
+test('一併刪除的消息：草稿一起清掉', async () => {
+  const { sheet, drafts, form } = setup()
+  sheet.seed(TAB, [old])
+  sheet.seed('news', [{ id: 'n-20250101-1', date: '2025-01-01', category: 'Award', title_zh: '獎一', award_to: 'undergrad', related_id: 'u-2025-1', honor: false }])
+  form.open('news', 'n-20250101-1')
+  form.input('summary_zh', '改到一半')
+  assert.ok(drafts.get('news:n-20250101-1'))
+  form.open(TAB, 'u-2025-1')
+  await form.remove()
+  assert.equal(await form.removeWith(['n-20250101-1']), true)
+  assert.equal(drafts.get('news:n-20250101-1'), null)
+})
+
+test('打開的那一筆已經不在試算表（被刪除）：回傳 false、草稿不刪，讓使用者自己決定（discardDraft 才刪）', () => {
+  const { drafts, form } = setup()
+  drafts.set('news:n-gone-1', { opened: { id: 'n-gone-1' }, values: { title_zh: '我打的字' } })
+  assert.equal(form.open('news', 'n-gone-1'), false)
+  assert.ok(drafts.get('news:n-gone-1'))
+  form.discardDraft('news:n-gone-1')
+  assert.equal(drafts.get('news:n-gone-1'), null)
+})

@@ -377,8 +377,23 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     clearMessages()
     const label = RECORDS[state.tab].titleOf(state.opened)
     const result = await io.saveOps({ ops: [...extra, { type: 'delete', tab: state.tab, id: state.id, opened: state.opened, label }] })
+    const asked = state.cascade
     state.cascade = null
+    // 一併刪除的消息剛被別人改過（專題本身沒被改）：清單換成最新內容、說明是哪幾則，讓使用者看過再確認一次
+    const changed = result.status === 'conflict' && !result.conflicts.some((c) => c.tab === state.tab && c.id === state.id)
+      ? result.conflicts.filter((c) => c.tab === 'news') : []
+    if (asked && changed.length) {
+      state.cascade = asked.map((ref) => {
+        const row = result.current[`news:${ref.id}`]
+        return row ? { ...ref, title: RECORDS.news.titleOf(row), row } : ref
+      })
+      const titles = [...new Set(changed.map((c) => state.cascade.find((ref) => ref.id === c.id)?.title ?? c.id))]
+      state.message = `消息「${titles.join('」「')}」在你打開之後被別人改過，已換成最新的內容。請看過清單再確認一次`
+      return false
+    }
     if (result.status === 'saved') {
+      // 一併刪除的消息，草稿也一起清掉
+      for (const op of extra.filter((o) => o.type === 'delete')) drafts.remove(recordKey(op.tab, op.id))
       drafts.remove(key.value)
       notify.unsaved()
       close()
@@ -409,7 +424,8 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   async function removeWith(ids) {
     const refs = state.cascade ?? []
     if (!refs.length || refs.some((ref) => !ids.includes(ref.id))) return false
-    return remove(refs.map((ref) => ({ type: 'delete', tab: 'news', id: ref.id, opened: { ...current('news', ref.id) }, label: ref.title })))
+    // opened：別人改過時用剛拿到的最新內容（ref.row），否則用讀到的那一列
+    return remove(refs.map((ref) => ({ type: 'delete', tab: 'news', id: ref.id, opened: { ...(ref.row ?? current('news', ref.id)) }, label: ref.title })))
   }
 
   // 中間畫面：新增的一打開就出現；修改的有變更才換
@@ -418,5 +434,11 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return [{ tab: state.tab, id: state.id ?? 'new', values: formToRecord(state.tab, state.values), isNew: isNew.value }]
   })
 
-  return { state, isNew, key, dirty, open, close, input, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, removeWith, cancelCascade: () => { state.cascade = null }, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
+  // 捨棄一份草稿（那一筆已經不在試算表時，由使用者選擇捨棄，不默默刪掉打的字）
+  function discardDraft(draftKey) {
+    drafts.remove(draftKey)
+    notify.unsaved()
+  }
+
+  return { state, isNew, key, dirty, open, close, input, discardDraft, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, removeWith, cancelCascade: () => { state.cascade = null }, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
 }
