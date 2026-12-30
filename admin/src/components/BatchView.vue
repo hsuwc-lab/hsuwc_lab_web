@@ -52,7 +52,7 @@ const numbers = (keys) => keys.map((key) => `第 ${props.batch.numberOf(key)} �
 
     <!-- 著作：一次貼多個 DOI，每個一張卡片 -->
     <section v-if="isPubs" class="dois">
-      <label for="batch-dois" class="field-label">貼上 DOI，可以一次貼多個</label>
+      <label for="batch-dois" class="field-label">貼上 DOI (可以一次貼多個)</label>
       <div class="doi-row">
         <textarea id="batch-dois" v-model="doiText" rows="2" placeholder="例如 10.4018/JGIM.318661，一行一個，或用逗號、空白分開" :disabled="state.queue.running"></textarea>
         <button type="button" class="btn" :disabled="state.queue.running || !doiText.trim()" @click="pasteDois">帶入</button>
