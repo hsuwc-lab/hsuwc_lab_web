@@ -104,7 +104,7 @@ defineExpose({ cancelEdit, save, dirty })
             <!-- 原地編輯 -->
             <form v-if="editing?.key === item.key" class="edit" @submit.prevent="save" @keydown.esc.stop="cancelEdit">
               <div class="edit-fields">
-                <label>中文名稱 <span class="req">必填</span><input :id="`tidy-zh-${section.id}`" v-model="editing.values.zh" type="text" autocomplete="off" /></label>
+                <label><span>中文名稱 <span class="req">必填</span></span><input :id="`tidy-zh-${section.id}`" v-model="editing.values.zh" type="text" autocomplete="off" /></label>
                 <label>英文名稱<input v-model="editing.values.en" type="text" lang="en" autocomplete="off" /></label>
                 <label v-if="section.groupOptions">學群
                   <select v-model="editing.values.group">
@@ -151,7 +151,7 @@ h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08e
 .count.none { color: var(--mute); }
 .count-wrap { position: relative; }
 .tip {
-  position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 3; padding: 4px 8px; border-radius: 4px;
+  position: absolute; right: 0; bottom: calc(100% + 6px);   /* 篇數在右邊：往左展開，才不會超出畫面 */ z-index: 3; padding: 4px 8px; border-radius: 4px;
   background: var(--navy); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; visibility: hidden; opacity: 0;
 }
 .count-wrap:hover .tip, .count:focus-visible + .tip { visibility: visible; opacity: 1; }

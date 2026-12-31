@@ -171,7 +171,7 @@ defineExpose({
       <form v-else class="add" @submit.prevent="submitAdd" @keydown.esc.stop="cancelAdd">
         <h2>新增領域</h2>
         <div class="add-fields">
-          <label>中文名稱 <span class="req">必填</span><input id="tidy-add-zh" v-model="adding.name_zh" type="text" autocomplete="off" /></label>
+          <label><span>中文名稱 <span class="req">必填</span></span><input id="tidy-add-zh" v-model="adding.name_zh" type="text" autocomplete="off" /></label>
           <label>英文名稱<input v-model="adding.name_en" type="text" lang="en" autocomplete="off" /></label>
           <label>學群
             <select v-model="adding.group">
