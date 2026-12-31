@@ -111,3 +111,19 @@ test('刪除沒有人用的領域；還有人用時被擋下並列出是哪幾�
   assert.equal(blocked.status, 'failed')
   assert.match(tidy.state.message, /計畫「計畫一」/)
 })
+
+test('新增領域：中文必填；id 由英文名稱產生；和已有的同名擋下；回應遺失再按一次不會變成兩筆', async () => {
+  const { sheet, tidy, calls } = setup()
+  assert.equal((await tidy.add({ name_zh: '', name_en: 'X', group: '' })).status, 'failed')
+  assert.equal(tidy.state.message, '請填中文名稱')
+  const taken = await tidy.add({ name_zh: '醫療照護', name_en: '', group: '' })
+  assert.deepEqual([taken.status, taken.field.id], ['taken', 'medical'])
+  assert.deepEqual(calls, [])
+
+  sheet.fail = ['after']
+  assert.equal((await tidy.add({ name_zh: '公共衛生', name_en: 'Public Health', group: '醫藥衛生' })).status, 'failed')
+  const again = await tidy.add({ name_zh: '公共衛生', name_en: 'Public Health', group: '醫藥衛生' })
+  assert.equal(again.status, 'saved')
+  const added = sheet.records('collab_fields').filter((f) => f.name_zh === '公共衛生')
+  assert.deepEqual(added.map((f) => [f.id, f.name_en, f.group]), [['public-health', 'Public Health', '醫藥衛生']])
+})

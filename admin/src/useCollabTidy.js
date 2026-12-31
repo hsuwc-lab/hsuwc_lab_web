@@ -4,6 +4,7 @@
 import { reactive } from 'vue'
 import { saveOps, loadAll, store } from './store.js'
 import { mergeSteps, nameTaken } from './lib/collabTidy.js'
+import { makeId } from './lib/ids.js'
 
 const TAB_NAMES = { projects: '計畫', publications: '著作' }
 const RETRIES = 3   // 合併途中別人又把舊領域加到著作，刪除被擋下時，回到第一步重做的次數
@@ -76,6 +77,25 @@ export function useCollabTidy({ notify, deps = {} }) {
     })
   }
 
+  // 新增領域：中文必填；id 由英文名稱產生（lib/ids.js，沒有英文時 field-流水號）；和已有的同名（中英文、不分大小寫）時回報那一個
+  // 先重新讀，用最新的 id 與名稱判斷；上次寫進去但回應遺失時，試算表已經有一模一樣的那一列，當成已經存好，不會變成兩筆
+  function add(values) {
+    return once(async () => {
+      const next = { name_zh: String(values.name_zh ?? '').trim(), name_en: String(values.name_en ?? '').trim(), group: String(values.group ?? '').trim() }
+      if (!next.name_zh) return fail('請填中文名稱')
+      await io.reload()
+      const fields = io.store.records.collab_fields ?? []
+      if (fields.some((f) => ['name_zh', 'name_en', 'group'].every((key) => String(f[key] ?? '').trim() === next[key]))) return { status: 'saved' }
+      const taken = nameTaken(next.name_zh, null, io.store.records) ?? nameTaken(next.name_en, null, io.store.records)
+      if (taken) return { status: 'taken', field: taken }
+      const id = makeId('collab_fields', next, fields.map((f) => f.id))
+      const result = await io.saveOps({ ops: [{ type: 'insert', tab: 'collab_fields', id, values: { id, ...next }, label: next.name_zh }] })
+      if (result.status !== 'saved') return fail(result.message ?? result.errors?.join('、') ?? '沒有存好，請再按一次')
+      notify.toast?.({ text: '已新增' })
+      return { status: 'saved', id }
+    })
+  }
+
   // 刪除沒有人用的領域；還有計畫或著作用到時（含別人剛加的），store 重新讀兩份試算表後擋下，列出是哪幾篇
   function remove(id) {
     return once(async () => {
@@ -97,5 +117,5 @@ export function useCollabTidy({ notify, deps = {} }) {
     return { status: 'failed', message }
   }
 
-  return { state, rename, merge, remove }
+  return { state, rename, merge, remove, add }
 }

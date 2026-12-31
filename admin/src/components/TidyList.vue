@@ -2,7 +2,7 @@
 // 整理名稱的清單（整理跨領域合作、整理專欄的系列與標籤共用）：搜尋、篇數、點篇數展開、原地編輯名稱、勾選合併
 // 這裡只管畫面；名稱是否重複、影響幾篇、存檔都由頁面傳進來的函式決定（CollabTidyView.vue、ColumnTidyView.vue）
 // section：{ id, title, what（「領域」「系列」「標籤」）, empty, items, mergeError?(keys)（不能合併的原因）, grouped, groups（分組的順序）, groupOptions（編輯時可選的學群，沒有就不能改）, editNote(item, values), nameError(item, values), save(item, values), remove?(item) }
-// item：{ key, zh, en, group（分在哪一組）, editGroup（編輯時的學群）, total, count, rows: [{ target, title, extra }], variants, deletable }
+// item：{ key, zh, en, group（分在哪一組）, editGroup（編輯時的學群）, total, count（篇數，例如「3 篇」）, detail（游標停在篇數上才顯示的細項）, rows: [{ target, title, extra }], variants, deletable }
 import { computed, nextTick, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -85,8 +85,12 @@ defineExpose({ cancelEdit, save, dirty })
             <div class="row-head">
               <input v-model="checked" type="checkbox" :value="item.key" :aria-label="`勾選 ${item.zh || item.en}`" :disabled="busy" />
               <span class="name"><span>{{ item.zh || item.en }}</span><span v-if="item.en && item.zh" class="en" lang="en">{{ item.en }}</span></span>
-              <button v-if="item.total" type="button" class="link count" :aria-expanded="expanded.has(item.key)" @click="toggle(item.key)">{{ item.count }}</button>
-              <span v-else class="count none">沒有使用</span>
+              <!-- 每一個都顯示篇數（0 篇也是）；細項（例如「計畫 1、著作 2」）游標停在上面或鍵盤移到上面才顯示 -->
+              <span class="count-wrap">
+                <button v-if="item.total" type="button" class="link count" :aria-expanded="expanded.has(item.key)" :aria-describedby="item.detail ? `tip-${section.id}-${item.key}` : undefined" @click="toggle(item.key)">{{ item.count }}</button>
+                <span v-else class="count none" :tabindex="item.detail ? 0 : undefined" :aria-describedby="item.detail ? `tip-${section.id}-${item.key}` : undefined">{{ item.count }}</span>
+                <span v-if="item.detail" :id="`tip-${section.id}-${item.key}`" class="tip" role="tooltip">{{ item.detail }}</span>
+              </span>
               <button type="button" class="link" :data-tidy-edit="`${section.id}:${item.key}`" :disabled="busy" @click="startEdit(item)">編輯</button>
               <button v-if="item.deletable && section.remove" type="button" class="link bad" :disabled="busy" @click="section.remove(item)">刪除</button>
             </div>
@@ -145,6 +149,12 @@ h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08e
 .en { color: var(--mute); }
 .count { font-size: 14px; }
 .count.none { color: var(--mute); }
+.count-wrap { position: relative; }
+.tip {
+  position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 3; padding: 4px 8px; border-radius: 4px;
+  background: var(--navy); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; visibility: hidden; opacity: 0;
+}
+.count-wrap:hover .tip, .count:focus-visible + .tip { visibility: visible; opacity: 1; }
 .link.bad { color: var(--bad); }
 .variants { margin: 6px 0 0 34px; font-size: 14px; color: var(--warnt); }
 .uses { margin: 6px 0 0 34px; font-size: 14px; }
