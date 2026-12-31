@@ -254,6 +254,7 @@ const activeKey = computed(() => (batchTab.value ? `batch:${batchTab.value}` : t
 // 離開前詢問時的名稱
 const leaveLabel = computed(() => {
   if (batchTab.value) return `這批新增的${RECORDS[batchTab.value].label}`
+  if (tidyId.value) return TIDY.find((t) => t.id === tidyId.value).label   // 「整理跨領域合作」「整理系列與標籤」
   return rec.state.tab ? `這筆${RECORDS[rec.state.tab].label}` : editingForm.value?.label ?? ''
 })
 

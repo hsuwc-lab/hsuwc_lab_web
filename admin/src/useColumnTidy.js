@@ -3,7 +3,7 @@
 // deps：測試時換成假的試算表；平常不用傳
 import { reactive } from 'vue'
 import { saveOps, loadAll, store } from './store.js'
-import { RECORDS } from './records.js'
+import { RECORDS, recordKey } from './records.js'
 import { renameSeriesOps, renameTagOps, seriesUsage, tagUsage, swapTags, tagCells, addSeriesOps, addTagOps, tidyNameError, removeSeriesOps, removeTagOps } from './lib/columnTidy.js'
 import { tagPairs } from '../../shared/related.js'
 
@@ -56,7 +56,7 @@ export function useColumnTidy({ drafts, notify, deps = {} }) {
     return drafts.keys().filter((k) => k.startsWith('columns:')).flatMap((key) => {
       const draft = drafts.get(key)
       if (!draft || !usesIn(kind, draft.values, from)) return []
-      return [key.endsWith(':') ? `新增${label}` : `${label}「${RECORDS.columns.titleOf({ ...draft.opened, ...draft.values })}」`]
+      return [key === recordKey('columns', null) ? `新增${label}` : `${label}「${RECORDS.columns.titleOf({ ...draft.opened, ...draft.values })}」`]
     })
   }
 

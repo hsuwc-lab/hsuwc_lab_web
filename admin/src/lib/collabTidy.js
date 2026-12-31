@@ -1,7 +1,7 @@
 // 整理跨領域合作：每個領域用在哪些計畫與著作、改名稱前的影響篇數、把重複的領域合併成一個
 // 純函式（tests/admin/collabTidy.test.js）；存檔流程在 useCollabTidy.js
 // 領域的 id 永遠不變：改名稱只改 collab_fields 那一列；合併是把計畫與著作裡的舊 id 換成保留的 id，再刪掉舊領域
-import { RECORDS } from '../records.js'
+import { RECORDS, recordKey } from '../records.js'
 import { COLLAB_CLUSTERS } from '../../../shared/clusters.js'
 
 const splitIds = (text) => String(text ?? '').split(',').map((part) => part.trim()).filter(Boolean)
@@ -88,8 +88,8 @@ export function draftsUsing(drafts, fromIds) {
     const label = RECORDS[tab].label
     if (batch) return (draft?.values?.entries ?? []).some((entry) => draftIds(entry.values?.collab_fields).some((id) => fromIds.includes(id))) ? [`新增多筆${label}`] : []
     if (!draftIds(draft?.values?.collab_fields).some((id) => fromIds.includes(id))) return []
-    // 新增的草稿（key 是「分頁:」）還沒有自己的標題也看得懂
-    return [key.endsWith(':') ? `新增${label}` : `${label}「${RECORDS[tab].titleOf({ ...draft.opened, ...draft.values })}」`]
+    // 新增的草稿（key 是「分頁:new」）寫成「新增…」
+    return [key === recordKey(tab, null) ? `新增${label}` : `${label}「${RECORDS[tab].titleOf({ ...draft.opened, ...draft.values })}」`]
   })
 }
 // 只換跨領域合作那一格（表單的值是陣列；打開時的內容 opened 是試算表的字串，也要換，不然再存時會被當成別人改過）

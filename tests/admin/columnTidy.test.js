@@ -181,3 +181,9 @@ test('改名稱：標籤只改大小寫可以存', async () => {
   assert.equal((await tidy.renameTag({ fromTags: ['ai'], to: { zh: 'Ai', en: 'Ai' }, expected: 1 })).status, 'saved')
   assert.equal(sheet.records('columns').find((c) => c.id === 'c-1').tags, 'AI,健康,Ai')
 })
+
+test('草稿：新增的那一篇（key 是「columns:new」）寫成「新增專欄」', async () => {
+  const { tidy, drafts } = setup()
+  drafts.set('columns:new', { opened: {}, values: { title_zh: '還沒存', series_zh: '', tags: { list: [{ zh: 'ai', en: '' }], pending: '' } } })
+  assert.deepEqual(tidy.draftsUsing('tag', ['ai']), ['新增專欄'])
+})

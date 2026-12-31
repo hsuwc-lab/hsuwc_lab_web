@@ -148,6 +148,8 @@ function openNew() {
       </div>
       <p v-if="added" class="added" role="status">{{ added }}</p>
     </div>
+    <!-- 存檔時的錯誤（例如「有一個跨領域合作已經被合併或刪除，請重新選」），樣式同其他欄位；單筆與新增多筆共用這個元件 -->
+    <p v-if="error" class="field-err">{{ error }}</p>
     <p v-if="note" class="hint">{{ note }}</p>
   </div>
 </template>

@@ -103,3 +103,12 @@ test('合併：保留的領域沒有英文名稱就擋下', () => {
   const noEn = { ...records, collab_fields: records.collab_fields.map((f) => (f.id === 'medical' ? { ...f, name_en: '' } : f)) }
   assert.equal(mergeSteps({ fromIds: ['health'], toId: 'medical', records: noEn }).error, '保留的「醫療照護」還沒有英文名稱，請先按「編輯」補上英文再合併')
 })
+
+test('草稿：新增的那一筆（key 是「分頁:new」）寫成「新增研究計畫」', async () => {
+  const { createDrafts } = await import('../../admin/src/lib/drafts.js')
+  const { memoryStorage } = await import('./helpers/fakeSheet.js')
+  const { draftsUsing } = await import('../../admin/src/lib/collabTidy.js')
+  const drafts = createDrafts(memoryStorage(), 'test')
+  drafts.set('projects:new', { opened: {}, values: { title_zh: '還沒存的計畫', collab_fields: ['health'] } })
+  assert.deepEqual(draftsUsing(drafts, ['health']), ['新增研究計畫'])
+})
