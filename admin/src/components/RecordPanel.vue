@@ -21,6 +21,7 @@ import DocField from './fields/DocField.vue'
 import SeriesField from './fields/SeriesField.vue'
 import TagsField from './fields/TagsField.vue'
 import AuthorsField from './fields/AuthorsField.vue'
+import LangJump from './LangJump.vue'
 import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
@@ -82,6 +83,18 @@ function noteOf(field) {
   if (warning) return warning
   if (field.languages !== 2 || props.lang !== 'en') return ''
   return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
+}
+
+// 中英文欄位的切換捷徑（LangJump）：切分頁，等畫面換好再把游標放進同一格的另一個語言
+const jumpable = (field) => field.languages === 2 && field.input !== 'series'
+const otherFilled = (field) => Boolean(String(state.value.values[`${field.key}_${props.lang === 'zh' ? 'en' : 'zh'}`] ?? '').trim())
+async function jumpLang(field) {
+  const to = props.lang === 'zh' ? 'en' : 'zh'
+  emit('lang', to)
+  await nextTick()
+  const box = document.querySelector(`.panel [data-field="${CSS.escape(`rec.${field.key}_${to}`)}"]`)
+  box?.querySelector('input, textarea, button')?.focus()
+  box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
 // 專欄的欄位要多傳的東西：Google 文件（建立中、說明、標題有沒有填、建立的動作）、系列（全部的值，中英文一起改）
@@ -169,8 +182,9 @@ watch(() => props.focus, async (focus) => {
           <PhotoField :form="field" :chosen="Boolean(state.photo)" @photo="form.setPhoto" />
           <button v-if="hasPhoto" type="button" class="link" @click="form.input('photo', '')">移除照片</button>
         </div>
+        <div v-else class="bi-field">
+        <LangJump v-if="jumpable(field)" :lang="lang" :label="field.label" :filled="otherFilled(field)" @jump="jumpLang(field)" />
         <component
-          v-else
           :is="COMPONENTS[field.input] ?? TextField"
           :field="field"
           :column="columnOf(field)"
@@ -186,6 +200,7 @@ watch(() => props.focus, async (focus) => {
           @add-award="emit('add-award')"
           @add-member="emit('add-member', $event)"
         />
+        </div>
         <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
         <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">{{ record.detailLabel ?? '看詳情頁' }}</button>
       </template>
@@ -229,6 +244,7 @@ watch(() => props.focus, async (focus) => {
 <style scoped>
 /* 儲存中整個表單鎖住：<fieldset disabled> 讓裡面的輸入框與按鈕一起停用；display: contents 不影響原本的版面 */
 .lock { display: contents; }
+.bi-field { position: relative; }
 .panel { flex: 0 0 420px; display: flex; flex-direction: column; border-left: 1px solid var(--rule); background: var(--bg); min-height: 0; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--rule); }
 .panel-head h2 { flex: 1; font: 21px var(--disp); }

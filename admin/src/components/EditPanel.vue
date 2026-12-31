@@ -3,6 +3,7 @@
 // 內容由 App.vue 管：打字時立刻更新中間畫面並存草稿；這個元件只負責畫面
 import { computed, nextTick, ref, watch } from 'vue'
 import { useFocusBack } from './useFocusBack.js'
+import LangJump from './LangJump.vue'
 import { fieldColumns } from '../forms.js'
 import TextField from './fields/TextField.vue'
 import RichTextField from './fields/RichTextField.vue'
@@ -60,6 +61,17 @@ watch(() => props.focus, async (focus) => {
 const saveBtn = ref(null)
 const closeBtn = ref(null)
 useFocusBack(() => props.saving, () => (saveBtn.value?.disabled ? closeBtn.value : saveBtn.value))
+
+// 中英文欄位的切換捷徑（LangJump）：切分頁，等畫面換好再把游標放進同一格的另一個語言
+const otherFilled = (field) => Boolean(String(props.values[field.target]?.[fieldColumns(field)[props.lang === 'zh' ? 1 : 0]] ?? '').trim())
+async function jumpLang(field) {
+  const to = props.lang === 'zh' ? 'en' : 'zh'
+  emit('lang', to)
+  await nextTick()
+  const box = document.querySelector(`.panel [data-field="${CSS.escape(`${field.target}.${fieldColumns(field)[to === 'zh' ? 0 : 1]}`)}"]`)
+  box?.querySelector('input, textarea, button')?.focus()
+  box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
 </script>
 
 <template>
@@ -95,6 +107,8 @@ useFocusBack(() => props.saving, () => (saveBtn.value?.disabled ? closeBtn.value
         @focus-item="emit('focus-item', $event)"
       />
       <template v-for="field in form.kind === 'fields' ? form.fields : []" :key="field.target">
+        <div class="bi-field">
+        <LangJump v-if="field.languages === 2" :lang="lang" :label="field.label" :filled="otherFilled(field)" @jump="jumpLang(field)" />
         <component
           :is="{ rich: RichTextField, stats: StatsField }[field.input] ?? TextField"
           :field="field"
@@ -105,6 +119,7 @@ useFocusBack(() => props.saving, () => (saveBtn.value?.disabled ? closeBtn.value
           :disabled="field.target in missing"
           @input="emit('input', field.target, columnOf(field), $event)"
         />
+        </div>
       </template>
 
       <div v-if="errors.length" class="err" role="alert">
@@ -124,6 +139,7 @@ useFocusBack(() => props.saving, () => (saveBtn.value?.disabled ? closeBtn.value
 </template>
 
 <style scoped>
+.bi-field { position: relative; }
 /* 儲存中整個表單鎖住：<fieldset disabled> 讓裡面的輸入框與按鈕一起停用；display: contents 不影響原本的版面 */
 .lock { display: contents; }
 .panel { flex: 0 0 420px; display: flex; flex-direction: column; border-left: 1px solid var(--rule); background: var(--bg); min-height: 0; }
