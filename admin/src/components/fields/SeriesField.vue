@@ -59,7 +59,7 @@ function confirmAdd() {
     <label class="field-label" :for="id">{{ field.label }}</label>
     <input
       :id="id" type="text" autocomplete="off" :disabled="disabled"
-      :value="open ? query : current" :placeholder="open ? '打字搜尋系列' : '不屬於任何系列'"
+      :value="open ? query : current" :placeholder="open ? '輸入關鍵字搜尋系列' : '不屬於任何系列'"
       :aria-expanded="open" :aria-controls="`${id}-pop`"
       @focus="start" @input="query = $event.target.value; adding = false"
     />

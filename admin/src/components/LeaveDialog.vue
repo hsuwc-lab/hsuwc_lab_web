@@ -16,7 +16,7 @@ onMounted(() => dialog.value?.showModal())
   <!-- 按 Esc＝繼續編輯，不會不小心丟掉內容 -->
   <dialog ref="dialog" class="leave" aria-labelledby="leave-title" @cancel.prevent="emit('keep')">
     <h2 id="leave-title">這一段還沒儲存</h2>
-    <p class="sub">「{{ label }}」有還沒儲存的變更。不儲存的話，剛才打的字會不見。</p>
+    <p class="sub">「{{ label }}」有還沒儲存的變更。不儲存的話，剛才輸入的內容會不見。</p>
     <div class="actions">
       <button type="button" class="btn" :disabled="saving" @click="emit('keep')">繼續編輯</button>
       <button type="button" class="btn" :disabled="saving" @click="emit('discard')">放棄變更</button>

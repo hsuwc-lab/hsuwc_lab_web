@@ -248,7 +248,7 @@ function openRecord({ tab, id }, stay, preset = null) {
     // 試算表裡已經沒有這一筆：有草稿時說明並讓使用者選擇捨棄，不默默刪掉打的字
     const draftKey = recordKey(tab, id)
     toast.value = drafts.get(draftKey)
-      ? { text: `這筆${RECORDS[tab].label}已經被刪除（試算表裡找不到），你打的內容還留在草稿裡`, action: { label: '捨棄草稿', run: () => rec.discardDraft(draftKey) } }
+      ? { text: `這筆${RECORDS[tab].label}已經被刪除（試算表裡找不到），你輸入的內容還留在草稿裡`, action: { label: '捨棄草稿', run: () => rec.discardDraft(draftKey) } }
       : { text: '找不到這一筆，可能已經被刪除' }
     return
   }

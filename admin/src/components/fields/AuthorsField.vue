@@ -49,7 +49,7 @@ async function remove(index) {
     </ul>
     <div class="row">
       <input
-        :id="id" ref="input" type="text" autocomplete="off" :value="value.pending" placeholder="打姓名按 Enter 加入，不必是研究室成員" :disabled="disabled"
+        :id="id" ref="input" type="text" autocomplete="off" :value="value.pending" placeholder="輸入姓名後按 Enter 加入，不必是研究室成員" :disabled="disabled"
         @input="emit('input', { ...value, pending: $event.target.value })" @keydown.enter="onEnter"
       />
       <button type="button" class="btn small" :disabled="disabled || !value.pending.trim()" @click="add">加入</button>

@@ -59,7 +59,7 @@ async function onCreate() {
     <p v-if="error" class="field-err">{{ error }}</p>
     <p v-if="note" class="hint">{{ note }}</p>
     <p v-if="isEn" class="hint">選填，沒有英文文件時，英文頁會顯示中文版</p>
-    <p class="hint">內文的修改明天凌晨 3 點更新後會出現在網站上。標題由網頁顯示，文件裡不用再打一次</p>
+    <p class="hint">內文的修改明天凌晨 3 點更新後會出現在網站上。標題由網頁顯示，文件裡不用再輸入一次</p>
   </div>
 </template>
 

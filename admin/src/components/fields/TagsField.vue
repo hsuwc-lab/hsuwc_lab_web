@@ -69,7 +69,7 @@ async function remove(index) {
       </li>
     </ul>
     <input
-      :id="id" ref="input" type="text" autocomplete="off" :value="value.pending" placeholder="打字搜尋標籤" :disabled="disabled"
+      :id="id" ref="input" type="text" autocomplete="off" :value="value.pending" placeholder="輸入關鍵字搜尋標籤" :disabled="disabled"
       :aria-expanded="open" :aria-controls="`${id}-pop`"
       @focus="open = true" @input="emit('input', { ...value, pending: $event.target.value }); adding = false" @keydown.enter="onEnter"
     />
