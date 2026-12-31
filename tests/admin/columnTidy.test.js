@@ -187,3 +187,9 @@ test('草稿：新增的那一篇（key 是「columns:new」）寫成「新增�
   drafts.set('columns:new', { opened: {}, values: { title_zh: '還沒存', series_zh: '', tags: { list: [{ zh: 'ai', en: '' }], pending: '' } } })
   assert.deepEqual(tidy.draftsUsing('tag', ['ai']), ['新增專欄'])
 })
+
+test('合併系列、標籤：保留的沒有英文、被合併的有英文時，訊息寫出可以用的英文', async () => {
+  const { mergeKeepError } = await import('../../admin/src/lib/columnTidy.js')
+  assert.equal(mergeKeepError({ zh: 'ai', en: '' }, [{ zh: 'AI', en: 'AI' }, { zh: 'AI 倫理', en: '' }]),
+    '保留的「ai」還沒有英文名稱，請先按「編輯」補上英文再合併（被合併的「AI」有英文「AI」，可以沿用）')
+})

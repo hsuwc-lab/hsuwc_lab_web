@@ -105,5 +105,10 @@ export function removeSeriesOps(columns, keys, ids) {
 }
 export const removeTagOps = (columns, tags, ids) => renameTagOps(columns, tags, null, ids)
 
-// 合併時保留的系列或標籤沒有英文名稱就擋下（英文必填），請先補上
-export const mergeKeepError = (item) => (trim(item?.en) ? '' : `保留的「${item?.zh}」還沒有英文名稱，請先按「編輯」補上英文再合併`)
+// 合併時保留的系列或標籤沒有英文名稱就擋下（英文必填），請先補上；others 是被合併的，有英文時寫出來可以沿用
+export function mergeKeepError(item, others = []) {
+  if (trim(item?.en)) return ''
+  const withEn = others.find((other) => trim(other.en))
+  const hint = withEn ? `（被合併的「${withEn.zh}」有英文「${trim(withEn.en)}」，可以沿用）` : ''
+  return `保留的「${item?.zh}」還沒有英文名稱，請先按「編輯」補上英文再合併${hint}`
+}

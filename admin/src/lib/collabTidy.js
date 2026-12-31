@@ -48,7 +48,12 @@ export function mergeSteps({ fromIds, toId, records }) {
   if (mergeBlock([...fromIds, toId], records)) return { error: mergeBlock([...fromIds, toId], records) }
   // 英文名稱必填：保留的沒有英文就先補（合併後網站上的標籤都用保留的名稱）
   const keep = fields.find((f) => f.id === toId)
-  if (!String(keep.name_en ?? '').trim()) return { error: `保留的「${keep.name_zh || toId}」還沒有英文名稱，請先按「編輯」補上英文再合併` }
+  if (!String(keep.name_en ?? '').trim()) {
+    // 被合併的有英文時寫出來，使用者可以直接沿用
+    const withEn = fromIds.map((id) => fields.find((f) => f.id === id)).find((f) => String(f?.name_en ?? '').trim())
+    const hint = withEn ? `（被合併的「${withEn.name_zh || withEn.id}」有英文「${withEn.name_en.trim()}」，可以沿用）` : ''
+    return { error: `保留的「${keep.name_zh || toId}」還沒有英文名稱，請先按「編輯」補上英文再合併${hint}` }
+  }
   const update = (tab, label) => (row) => ({
     type: 'update', tab, id: row.id, opened: { ...row }, values: { collab_fields: replaceFields(row.collab_fields, fromIds, toId) }, label: label(row),
   })
