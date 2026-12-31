@@ -1,6 +1,6 @@
 <script setup>
 // 小幫手的一則回答：依比對結果（shared/ask.js 的 ask）顯示
-//   answer：「你想問的是：〈問題〉」＋答案＋連結；下方「不是這個？」，點了改列其他可能
+//   answer：「你想問的是：〈問題〉」＋答案＋網站資料（AskData）＋連結；下方「不是這個？」，點了改列其他可能
 //   choose：「你想問的是哪一個？」＋最多 3 題＋「都不是」；另有相關資料時接著列出
 //   found：「網站上找到 N 筆相關內容」，依種類分組
 //   none：只打了「論文」「最新消息」這種詞時，給那一頁的連結；
@@ -14,11 +14,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CopyButton from '../CopyButton.vue'
 import MapButton from '../MapButton.vue'
-import { askReportLink, faqAnswer, faqQuestion, getFaq } from '../../utils/ask.js'
+import { askReportLink, faqAnswer, faqDataOf, faqQuestion, getFaq } from '../../utils/ask.js'
 import { getSetting } from '../../utils/content.js'
 import { ASK_LINKS, linkCodes } from '../../../shared/askLinks.js'
 import { kindPages } from '../../../shared/askDocs.js'
 import AskDocList from './AskDocList.vue'
+import AskData from './AskData.vue'
 import { VISITOR_GUIDE } from '../../utils/visitorGuide.js'
 import { chooseLeadKey } from '../../utils/askUi.js'
 
@@ -32,6 +33,8 @@ const { t, locale } = useI18n()
 // 比對結果裡只有 id；要顯示的文字從問答資料拿（依目前語言，沒填時用另一語言）
 const rowsOf = (faqs) => (faqs ?? []).map((faq) => getFaq(faq.id)).filter(Boolean)
 const answer = computed(() => (props.result.type === 'answer' ? getFaq(props.result.faq.id) : null))
+
+const hasData = computed(() => Boolean(answer.value && faqDataOf(answer.value, locale.value)))
 
 // 「不是這個？」：按了才列出其他可能；沒有其他可能就直接當成找不到
 const showOthers = ref(false)
@@ -75,7 +78,9 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
   <div class="ask-result">
     <template v-if="answer">
       <p class="ask-lead">{{ t('ask.youAsked') }}{{ faqQuestion(answer, locale) }}</p>
-      <p class="ask-text">{{ faqAnswer(answer, locale) }}</p>
+      <p v-if="faqAnswer(answer, locale)" class="ask-text">{{ faqAnswer(answer, locale) }}</p>
+      <!-- 答案下方附上的網站資料（問答的 data 欄）；沒有資料時不顯示，畫面上不會出現「共 0 項」 -->
+      <AskData v-if="hasData" :row="answer" />
       <ul v-if="pageLinks.length" class="ask-links">
         <li v-for="link in pageLinks" :key="link.code">
           <RouterLink :to="link.to">{{ t(`ask.links.${link.code}`) }} →</RouterLink>

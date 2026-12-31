@@ -123,6 +123,11 @@
     "publications": "研究著作", "projects": "研究計畫", "theses": "學位論文", "members": "成員",
     "news": "消息與獲獎", "undergrad": "歷屆專題", "columns": "教授專欄"
   },
+  "data": {
+    "total": { "items": "共 {n} 項", "papers": "共 {n} 篇" }, "recent": "近期的有：", "joiner": "，",
+    "memberCount": "{label} {n} 位", "graduates": "碩博士畢業生 {n} 位", "listJoiner": "、", "groupJoiner": "；",
+    "change": "換一篇", "updated": "網站內容最後更新於 {date}。"
+  },
   "tour": {
     "start": "帶我逛網站", "who": "你想看哪一方面？", "cancel": "取消",
     "whoOptions": { "collab": "我是想合作的學者", "grad": "我想讀研究所", "undergrad": "我想做專題", "browse": "隨便看看" },

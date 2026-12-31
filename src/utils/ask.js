@@ -5,15 +5,32 @@ import { getSetting, pick } from './content.js'
 import { ask, buildIndex } from '../../shared/ask.js'
 import { reportUrl } from '../../shared/askLinks.js'
 import { toDocs } from '../../shared/askDocs.js'
+import { faqData } from '../../shared/askData.js'
+import meta from '../data/meta.json'
 
 // 開頭的問題按鈕最多幾個（規格：最多 5 個，太多會把輸入框擠到很下面）
 const FEATURED_LIMIT = 5
 
 const byOrder = (a, b) => (Number(a.order) || Infinity) - (Number(b.order) || Infinity)
 
-// 問題與答案的中英文都空白的題目，畫面上沒東西可顯示，直接略過
+// 答案下方附上的網站資料（問答的 data 欄，見 shared/askData.js）要從哪些資料算：網站資料再加上 meta.json（最後更新日期）
+// 「用到時才讀」：後台的中間畫面會換掉 siteData
+export function askDataSource() {
+  return { ...siteData, meta }
+}
+
+// 這一題附上的網站資料；沒填 data 或目前沒有資料時是 null
+export function faqDataOf(row, lang, options = {}) {
+  return row.data ? faqData(row.data, askDataSource(), { lang, ...options }) : null
+}
+
+// 可以顯示的題目：要有問題，而且有答案或有資料
+// 沒寫答案、又沒有資料的題目（例如目前沒有任何獲獎消息時的「老師得過什麼獎？」）畫面上沒東西可顯示，
+// 在建立比對索引之前就排除，所以不會出現在回答、選項與開頭按鈕裡
 function isUsable(row) {
-  return Boolean((row.question_zh || row.question_en) && (row.answer_zh || row.answer_en))
+  const hasQuestion = Boolean(row.question_zh || row.question_en)
+  const hasAnswer = Boolean(row.answer_zh || row.answer_en)
+  return hasQuestion && (hasAnswer || faqDataOf(row, 'zh') !== null)
 }
 
 // 可以顯示的問答，依 order 排序
@@ -49,7 +66,8 @@ function phrasesOf(row) {
 
 // 建索引要把每一種問法、每一筆資料都拆成詞，不必每問一次就重算：記住上次用的是哪幾份資料，都一樣就沿用
 // 後台的中間畫面換掉 siteData 的某個分頁時，那個分頁是一份新的陣列，就會重新建立
-const SOURCES = ['faq', 'publications', 'projects', 'members', 'news', 'undergrad_projects', 'columns', 'research', 'collab_fields']
+// professor：開設課程、Office Hours 有沒有資料，會決定那一題能不能顯示
+const SOURCES = ['faq', 'publications', 'projects', 'members', 'news', 'undergrad_projects', 'columns', 'research', 'collab_fields', 'professor']
 let cached = { sources: [], index: null }
 function siteIndex() {
   const sources = SOURCES.map((key) => siteData[key])

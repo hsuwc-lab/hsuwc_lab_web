@@ -10,7 +10,8 @@
     "phrases_en": "What are your research areas?\nWhat does the lab do?\nWhat does your lab study?",
     "links": "research",
     "featured": true,
-    "show": true
+    "show": true,
+    "data": "research-areas"
   },
   {
     "id": "faq-contact",
@@ -23,7 +24,8 @@
     "phrases_en": "What is the professor's email?",
     "links": "email",
     "featured": true,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-place",
@@ -36,7 +38,8 @@
     "phrases_en": "What is the address?",
     "links": "map",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-master",
@@ -49,7 +52,8 @@
     "phrases_en": "Are you accepting master's students?\nHow to apply for the master's program",
     "links": "people-join,email",
     "featured": true,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-phd",
@@ -62,7 +66,8 @@
     "phrases_en": "How do I apply for a PhD?",
     "links": "people-join,email",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-parttime",
@@ -75,7 +80,8 @@
     "phrases_en": "How do I join as a working professional?\nDo you supervise EMBA students?",
     "links": "email",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-undergrad",
@@ -88,7 +94,8 @@
     "phrases_en": "How do I apply for a capstone project?\nCan undergraduates do research in the lab?",
     "links": "undergrad-join,email",
     "featured": true,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-undergrad-learn",
@@ -101,7 +108,8 @@
     "phrases_en": "",
     "links": "undergrad-join",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-undergrad-award",
@@ -114,7 +122,8 @@
     "phrases_en": "",
     "links": "undergrad",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": "awards-undergrad"
   },
   {
     "id": "faq-collab",
@@ -127,33 +136,36 @@
     "phrases_en": "Do you work with industry partners?\nCan we work together?",
     "links": "research,email",
     "featured": true,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-course",
     "order": 12,
     "question_zh": "老師開哪些課呢？",
     "question_en": "What courses does the professor teach?",
-    "answer_zh": "老師開設的課程列在首頁的教授介紹中，歡迎參考。",
-    "answer_en": "The professor's courses are listed in the profile on the home page.",
+    "answer_zh": "老師開設的課程有：",
+    "answer_en": "The professor teaches:",
     "phrases_zh": "老師教什麼課程",
     "phrases_en": "",
     "links": "profile",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": "courses"
   },
   {
     "id": "faq-hours",
     "order": 13,
     "question_zh": "老師什麼時候有空呢？",
     "question_en": "When are office hours?",
-    "answer_zh": "Office Hours 寫在首頁的教授介紹中，來之前請先寄 Email 預約喔。",
-    "answer_en": "Office hours are listed in the profile on the home page. Please book a time by email first.",
+    "answer_zh": "Office Hours 的時間如下，來之前請先寄 Email 預約喔。",
+    "answer_en": "Office hours are listed below. Please book a time by email first.",
     "phrases_zh": "Office Hours 是什麼時候\n想跟老師約時間",
     "phrases_en": "Can I make an appointment?",
     "links": "profile,email",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": "office-hours"
   },
   {
     "id": "faq-pdf",
@@ -166,7 +178,8 @@
     "phrases_en": "Where can I read the full text?",
     "links": "publications,email",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": ""
   },
   {
     "id": "faq-bot",
@@ -179,6 +192,119 @@
     "phrases_en": "Are you a real person?\nAre you a chatbot?\nAm I talking to a person?",
     "links": "email",
     "featured": false,
-    "show": true
+    "show": true,
+    "data": ""
+  },
+  {
+    "id": "faq-professor-award",
+    "order": 16,
+    "question_zh": "老師得過什麼獎？",
+    "question_en": "What awards has the professor received?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "教授的獲獎紀錄",
+    "phrases_en": "The professor's honors and awards",
+    "links": "news",
+    "featured": false,
+    "show": true,
+    "data": "awards-professor"
+  },
+  {
+    "id": "faq-lab-award",
+    "order": 17,
+    "question_zh": "研究室得過哪些獎？",
+    "question_en": "What awards has the lab won?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "你們得過什麼獎\n獲獎紀錄",
+    "phrases_en": "Lab awards",
+    "links": "news",
+    "featured": false,
+    "show": true,
+    "data": "awards-all"
+  },
+  {
+    "id": "faq-publications",
+    "order": 18,
+    "question_zh": "最近有什麼論文？",
+    "question_en": "What are your recent papers?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "最新的論文\n老師最近發表什麼論文",
+    "phrases_en": "Latest publications",
+    "links": "publications",
+    "featured": false,
+    "show": true,
+    "data": "publications"
+  },
+  {
+    "id": "faq-projects",
+    "order": 19,
+    "question_zh": "最近在做什麼計畫？",
+    "question_en": "What projects are you working on?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "目前有哪些研究計畫\n老師在做什麼計畫\n有哪些計畫在進行",
+    "phrases_en": "Current research projects",
+    "links": "research",
+    "featured": false,
+    "show": true,
+    "data": "projects"
+  },
+  {
+    "id": "faq-members",
+    "order": 20,
+    "question_zh": "研究室有哪些成員？",
+    "question_en": "Who is in the lab?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "研究室有幾個學生\n研究室有多少人\n歷屆畢業生",
+    "phrases_en": "How many students are in the lab?\nWho are the lab members?",
+    "links": "people",
+    "featured": false,
+    "show": true,
+    "data": "members"
+  },
+  {
+    "id": "faq-news",
+    "order": 21,
+    "question_zh": "最近有什麼消息？",
+    "question_en": "What is new?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "最新消息",
+    "phrases_en": "Latest news",
+    "links": "news",
+    "featured": false,
+    "show": true,
+    "data": "news"
+  },
+  {
+    "id": "faq-recommend",
+    "order": 22,
+    "question_zh": "推薦一篇論文給我",
+    "question_en": "Can you recommend a paper?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "有推薦的論文嗎\n可以先看哪一篇論文",
+    "phrases_en": "Which paper should I read first?",
+    "links": "publications",
+    "featured": false,
+    "show": true,
+    "data": "recommend"
+  },
+  {
+    "id": "faq-updated",
+    "order": 23,
+    "question_zh": "網站什麼時候更新的？",
+    "question_en": "When was this website last updated?",
+    "answer_zh": "",
+    "answer_en": "",
+    "phrases_zh": "網站最近一次更新是什麼時候\n多久更新一次",
+    "phrases_en": "When was the site updated?",
+    "links": "news",
+    "featured": false,
+    "show": true,
+    "data": "updated"
   }
 ]
