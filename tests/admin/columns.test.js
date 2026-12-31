@@ -302,3 +302,19 @@ test('文件連結還沒存：中英文各自提醒，另一個語言的也看�
   assert.equal(await again.save(), true)
   assert.deepEqual(unsavedDocNotes(again.state.values, again.state.opened, 'en'), [])
 })
+
+test('作者：新文章預設帶入教授；只有教授時試算表存空白（舊資料、表單送來的不變）；可以刪掉教授、直接打姓名', async () => {
+  const { formToRecord } = await import('../../admin/src/lib/convert.js')
+  const { form } = setup()
+  form.open(TAB, null)
+  assert.deepEqual(form.state.values.author_ids, { list: ['professor'], pending: '' })
+  assert.equal(formToRecord(TAB, form.state.values).author_ids, '')
+  const opened = recordToForm(TAB, old)
+  assert.deepEqual(opened.author_ids.list, ['professor'])
+  assert.deepEqual(changedFields(TAB, opened, old), [])
+  const mixed = { ...opened, author_ids: { list: ['professor', '王小明'], pending: '' } }
+  assert.equal(formToRecord(TAB, mixed).author_ids, 'professor,王小明')
+  assert.equal(formToRecord(TAB, { ...opened, author_ids: { list: ['王小明'], pending: '' } }).author_ids, '王小明')
+  assert.equal(checkRecord(TAB, { ...opened, author_ids: { list: [], pending: '' } }).author_ids, '至少要有一位作者')
+  assert.equal(checkRecord(TAB, { ...opened, author_ids: { list: ['professor'], pending: '王' } }).author_ids, '輸入框還有字，請按 Enter 加入，或把字清掉')
+})

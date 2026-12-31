@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
-import { getColumn, getColumns, getColumnTags, getColumnSeries, getMember, getProfessorRow, pick, splitList } from '../utils/content.js'
+import { getColumn, getColumns, getColumnTags, getColumnSeries, getColumnAuthors, pick } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -27,14 +27,8 @@ const content = computed(() =>
   (column.value?.[`content_${contentLang.value}`] || '').replaceAll('{{BASE}}', import.meta.env.BASE_URL),
 )
 
-// 作者：author_ids 空白代表教授；有填就依 id 找成員（人名中英文一起顯示）
-const authors = computed(() => {
-  const ids = splitList(column.value?.author_ids)
-  const rows = ids.length
-    ? ids.map((id) => getMember(id)).filter(Boolean)
-    : [getProfessorRow('name')].filter(Boolean)
-  return rows.map((row) => [row.name_zh || row.text_zh, row.name_en || row.text_en].filter(Boolean).join(' '))
-})
+// 作者：空白代表教授；professor、成員 id、直接打的姓名可以混用（content.js 的 getColumnAuthors，人名中英文一起顯示）
+const authors = computed(() => getColumnAuthors(column.value))
 
 // 同系列的其他文章（最多 3 篇）
 const related = computed(() => {

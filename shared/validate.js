@@ -76,10 +76,10 @@ export function validate(data) {
     }
   }
 
-  // 7. columns：author_ids 要找得到成員（空白代表教授）
+  // 7. columns：author_ids 裡的成員 id 要找得到成員（空白代表教授；professor 與直接打的姓名不檢查）
   for (const c of data.columns) {
-    splitList(c.author_ids)
-      .filter((id) => !memberIds.has(id))
+    splitNames(c.author_ids)
+      .filter((id) => isMemberId(id) && !memberIds.has(id))
       .forEach((id) => warnings.push(`columns：${c.id} 的作者 ${id} 不在 members 裡`))
   }
 

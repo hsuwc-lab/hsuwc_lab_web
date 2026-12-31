@@ -97,3 +97,14 @@ test('columnNames：同一個標籤、系列用最新一篇有填英文的名稱
   assert.equal(names.series('人機共生', 'en'), 'Symbiosis')
   assert.equal(names.series('其他', 'en'), '其他')
 })
+
+test('authorNames：空白代表教授；professor、成員 id、直接打的姓名可以混用；找不到的成員 id 略過、不顯示 id', async () => {
+  const { authorNames } = await import('../../shared/related.js')
+  const professor = { text_zh: '許文錦', text_en: 'Wen-Chin Hsu' }
+  const members = [{ id: 'm-2025-chen-pohan-ms', name_zh: '陳品豪', name_en: 'Po-Han Chen' }]
+  assert.deepEqual(authorNames('', { members, professor }), ['許文錦 Wen-Chin Hsu'])
+  assert.deepEqual(authorNames('professor,王小明、m-2025-chen-pohan-ms', { members, professor }), ['許文錦 Wen-Chin Hsu', '王小明', '陳品豪 Po-Han Chen'])
+  assert.deepEqual(authorNames('王小明', { members, professor }), ['王小明'])
+  assert.deepEqual(authorNames('m-2019-gone-ms', { members, professor }), [])
+  assert.deepEqual(authorNames('~m-2025-chen-pohan-ms', { members, professor }), [])   // 中間畫面用來藏未公開成員
+})

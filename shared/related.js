@@ -114,3 +114,22 @@ export function columnNames(columns = []) {
     series: (zh, lang) => (lang === 'en' && seriesEn.get(zh)) || zh,
   }
 }
+
+// 專欄作者（author_ids）：一格裡可以混著 professor（教授）、成員 id、直接打的姓名（不必是研究室成員），
+// 逗號或頓號分隔；空白代表教授（舊資料與 Google 表單）。回傳顯示用的姓名 [「中文 英文」]
+// members 傳公開的成員：找不到的成員 id 略過、不顯示 id；「~」開頭是後台中間畫面用來藏未公開成員的，也略過
+export function authorNames(text, { members = [], professor = null } = {}) {
+  const person = (zh, en) => [zh, en].filter(Boolean).join(' ')
+  const prof = professor ? person(professor.text_zh, professor.text_en) : ''
+  const tokens = splitNames(text)
+  if (!tokens.length) return prof ? [prof] : []
+  return tokens.flatMap((token) => {
+    if (token === 'professor') return prof ? [prof] : []
+    if (token.startsWith('~')) return []
+    if (isMemberId(token)) {
+      const member = members.find((m) => m.id === token)
+      return member ? [person(member.name_zh, member.name_en)] : []
+    }
+    return [token]
+  })
+}

@@ -21,6 +21,8 @@ const PENDING_LISTS = {
   names: { split: splitNames, message: '輸入框還有字，請從名單選一位，或把字清掉' },
   // 標籤清單的每一項是 { zh, en }（寫 tags 與 tags_en 兩欄，見 recordToForm／formToRecord）
   tags: { split: (text) => tagPairs(text), message: '輸入框還有字，請從清單選一個或按 Enter 加入，或把字清掉' },
+  // 專欄作者：空白代表教授，表單上顯示成 ['professor']；只有教授時存回空白（舊資料、Google 表單送來的都不變）
+  authors: { split: (text) => (splitNames(text).length ? splitNames(text) : ['professor']), message: '輸入框還有字，請按 Enter 加入，或把字清掉' },
 }
 const blank = (value) => !String(value ?? '').trim()
 
@@ -91,6 +93,7 @@ export function formToRecord(tab, values) {
       // 標籤：中文寫 tags；英文寫 tags_en（依位置，缺的留空；全部沒有英文時整格空白）
       else if (field.input === 'tags' && column.endsWith('_en')) record[column] = (value?.list ?? []).some((t) => t.en) ? value.list.map((t) => t.en).join(',') : ''
       else if (field.input === 'tags') record[column] = (value?.list ?? []).map((t) => t.zh).join(',')
+      else if (field.input === 'authors') record[column] = (value?.list ?? []).length === 1 && value.list[0] === 'professor' ? '' : (value?.list ?? []).join(',')
       else if (PENDING_LISTS[field.input]) record[column] = (value?.list ?? []).join(',')
       else if (types[column] === 'number') record[column] = blank(value) ? '' : Number(value) + (field.offset ?? 0)
       else if (column in record && blank(value)) continue
@@ -133,6 +136,10 @@ export function checkRecord(tab, values, context = {}) {
       const message = field.check(values, context.records ?? {}, context.own ?? [])
       if (message) errors[at] = message
     }
+  }
+  // 專欄作者：至少要有一位（全部刪掉時網站會當成教授，不如說清楚）
+  for (const field of fieldsOf(tab).filter((f) => f.input === 'authors')) {
+    if (!errors[field.key] && !(values[field.key]?.list ?? []).length) errors[field.key] = '至少要有一位作者'
   }
   // 專欄標籤：名稱不能有逗號（存檔前再檢查一次，tags 與 tags_en 才不會錯位）
   for (const field of fieldsOf(tab).filter((f) => f.input === 'tags')) {

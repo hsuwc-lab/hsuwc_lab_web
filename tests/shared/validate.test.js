@@ -83,3 +83,11 @@ test('消息的相關連結有不完整的一行是警告', () => {
   data.news = [{ id: 'n-20260101-1', date: '2026-01-01', category: 'News', link: 'https://a.tw/1\nabc' }]
   warnsOnce(data, 'n-20260101-1')
 })
+
+test('專欄作者：直接打的姓名、professor 不警告；成員 id 找不到才警告', () => {
+  const data = emptyData()
+  data.columns = [{ id: 'c-1', date: '2026-01-01', author_ids: 'professor,王小明', publish: true }]
+  assert.equal(validate(data).warnings.filter((w) => w.includes('c-1')).length, 0)
+  data.columns = [{ id: 'c-2', date: '2026-01-01', author_ids: 'm-2099-none-ms', publish: true }]
+  warnsOnce(data, 'c-2')
+})

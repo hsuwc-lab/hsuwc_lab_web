@@ -4,6 +4,7 @@
 //          pills 按鈕複選、people 成員複選、collab 跨領域合作（後三種在表單裡是陣列，存成半形逗號分隔）、
 //          year 民國年（offset 1911：試算表存西元）、urls 多個網址（陣列，存成換行分隔）、photo 照片、
 //          doi DOI＋「帶入」按鈕（著作）、doc 專欄內文的 Google 文件（中英文各一份，fields/DocField.vue）、
+//          authors 專欄作者（{ list: ['professor' | 成員 id | 姓名], pending }，fields/AuthorsField.vue）、
 //          series 專欄系列（中英文一起選，fields/SeriesField.vue）、tags 專欄標籤（{ list, pending }，fields/TagsField.vue）、projectAwards 專題的獲獎消息（不是試算表的欄）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
 //   languages：2 = 中英文各一格（key_zh、key_en）；1 = 只有一格，寫在 column（沒寫就是 key）
 //   required：true 或 (values) => boolean；showIf 為假時不顯示、不檢查；clearWhenHidden：隱藏時存成空白
@@ -272,7 +273,8 @@ export const RECORDS = {
       { key: 'series', label: '系列', input: 'series', languages: 2 },
       // 寫兩欄：tags（中文）與 tags_en（英文），依位置配對（shared/related.js 的 tagPairs）
       { key: 'tags', label: '標籤', input: 'tags', languages: 1, columns: ['tags', 'tags_en'] },
-      { key: 'author_ids', label: '作者', input: 'people', languages: 1, hint: '不選就是教授' },
+      // 預設是教授；可以增加或刪除，直接打姓名（不必是研究室成員）。只有教授時試算表存空白（lib/convert.js）
+      { key: 'author_ids', label: '作者', input: 'authors', languages: 1 },
       { key: 'original_url', label: '原文連結', input: 'url', languages: 1 },
       { key: 'publish', label: '公開這篇文章', input: 'check', languages: 1, hint: '未勾選時會存為草稿，不正式公開。' },
     ],

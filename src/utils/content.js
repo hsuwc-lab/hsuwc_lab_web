@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { siteData } from './siteData.js'
-import { memberNames, isAwarded, thesisLinks, tagPairs, columnNames } from '../../shared/related.js'
+import { memberNames, isAwarded, thesisLinks, tagPairs, columnNames, authorNames } from '../../shared/related.js'
 import { countStat, parseStats } from '../../shared/stats.js'
 import { COLLAB_CLUSTERS } from '../../shared/clusters.js'
 
@@ -158,6 +158,10 @@ export function getColumns() {
 // 專欄的標籤與系列：顯示用目前語言（同一個名稱用最新一篇有填的英文，shared/related.js 的 columnNames），
 // 篩選與網址用中文（key，不隨語言改變）。列表、篩選選單、文章頁都用這兩個函式，三個地方才一致
 const columnNameRules = computed(() => columnNames(getColumns()))
+// 專欄作者：空白代表教授；professor、成員 id、直接打的姓名可以混用（shared/related.js 的 authorNames）
+export function getColumnAuthors(column) {
+  return authorNames(column?.author_ids, { members: siteData.members.filter((m) => m.show !== false), professor: getProfessorRow('name') })
+}
 export function getColumnTags(column, lang) {
   return tagPairs(column?.tags, column?.tags_en).map((tag) => ({ key: tag.zh, label: columnNameRules.value.tag(tag.zh, lang) }))
 }
