@@ -12,6 +12,8 @@ import news from '../data/news.json'
 import undergradProjects from '../data/undergrad_projects.json'
 import publications from '../data/publications.json'
 import columns from '../data/columns.json'
+// 小幫手的問答；第三段接上試算表之前，內容是 docs/admin/ask/faq-draft.json 裡公開的題目
+import faq from '../data/faq.json'
 
 // key 和 shared/schema.js 的 TABS 相同（試算表分頁名稱）
 export const siteData = shallowReactive({
@@ -25,6 +27,7 @@ export const siteData = shallowReactive({
   undergrad_projects: undergradProjects,
   publications,
   columns,
+  faq,
 })
 
 // 只換傳進來的分頁，其他維持原樣。只有後台的預覽畫面會呼叫；後台外層不可呼叫（外層的 siteData 是比對用的基準）

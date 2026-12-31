@@ -109,5 +109,11 @@
   "funder": "補助單位", "projectNo": "計畫編號", "description": "計畫介紹", "outcomes": "研究成果",
   "members": "參與成員",
   "back": "回到研究計畫", "notFound": "找不到這個計畫", "otherArea": "其他領域"
+},
+"ask": {
+  "title": "FAQ 小幫手", "close": "關閉", "greeting": "你好！可以問我問題，也可以找論文、計畫和成員。",
+  "inputLabel": "輸入你的問題", "placeholder": "輸入問題…", "send": "送出",
+  "youAsked": "你想問的是：",
+  "loadFailed": "小幫手暫時打不開，請稍後再試，或直接寄 Email 給老師："
 }
 }

@@ -109,5 +109,11 @@
   "funder": "Funded by", "projectNo": "Project No.", "description": "About the Project", "outcomes": "Outcomes",
   "members": "Team Members",
   "back": "Back to Projects", "notFound": "Project not found", "otherArea": "Other Areas"
+},
+"ask": {
+  "title": "FAQ helper", "close": "Close", "greeting": "Hi! Ask me a question, or look for papers, projects, and people.",
+  "inputLabel": "Type your question", "placeholder": "Ask a question…", "send": "Send",
+  "youAsked": "You asked: ",
+  "loadFailed": "The helper can't open right now. Please try again later, or email the professor:"
 }
 }

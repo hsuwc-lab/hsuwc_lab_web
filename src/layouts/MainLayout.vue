@@ -1,6 +1,8 @@
 <script setup>
 import NavBar from '../components/NavBar.vue'
 import SiteFooter from '../components/SiteFooter.vue'
+// 右下角的 FAQ 水豚；放在這裡，換頁時不會重建，對話也就留著
+import AskButton from '../components/ask/AskButton.vue'
 </script>
 
 <template>
@@ -10,6 +12,7 @@ import SiteFooter from '../components/SiteFooter.vue'
       <RouterView />
     </main>
     <SiteFooter />
+    <AskButton />
   </div>
 </template>
 
