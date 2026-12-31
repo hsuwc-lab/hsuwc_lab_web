@@ -80,7 +80,12 @@ async function confirmMerge(keep) {
 }
 
 const busy = computed(() => props.tidy.state.saving)
-defineExpose({ cancel: () => Object.values(lists.value).forEach((list) => list?.cancelEdit()) })
+// 離開前詢問的「儲存」：兩區各自在編輯的都存，全部存好才離開
+async function save() {
+  for (const list of Object.values(lists.value)) if (list && !(await list.save())) return false
+  return true
+}
+defineExpose({ cancel: () => Object.values(lists.value).forEach((list) => list?.cancelEdit()), save })
 </script>
 
 <template>

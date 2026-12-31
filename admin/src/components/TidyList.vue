@@ -52,11 +52,14 @@ function cancelEdit() {
 }
 const nameError = computed(() => (editing.value && editingItem.value ? props.section.nameError(editingItem.value, editing.value.values) : null))
 const note = computed(() => (canSave.value ? props.section.editNote(editingItem.value, editing.value.values) : ''))
+// 回傳是否存好（離開前詢問的「儲存」存好才離開）；沒有在編輯、或沒有要存的，算存好
 async function save() {
-  if (nameError.value?.message || !canSave.value) return
+  if (!editing.value || !canSave.value) return true
+  if (nameError.value?.message) return false
   const result = await props.section.save(editingItem.value, { ...editing.value.values })
   if (result === true) editing.value = null
   else if (typeof result === 'string') error.value = result
+  return result === true
 }
 // 改成和另一個同名：直接打開合併，兩個都勾好
 function mergeWith(other) {
@@ -64,7 +67,7 @@ function mergeWith(other) {
   editing.value = null
   emit('merge', [key, other.key])
 }
-defineExpose({ cancelEdit, dirty })
+defineExpose({ cancelEdit, save, dirty })
 </script>
 
 <template>

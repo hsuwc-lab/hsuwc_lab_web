@@ -545,7 +545,7 @@ let formSave = null
 // options.leaving：離開前詢問的「儲存」（存好後照使用者要去的地方走）
 function save(options) {
   if (batchTab.value) return batch.save()
-  if (tidyId.value) return false   // 整理名稱的編輯在原地按「儲存」；離開前詢問只能繼續編輯或放棄
+  if (tidyId.value) return tidyView.value?.save() ?? true   // 整理名稱：存原地編輯中的那一個，存好才離開
   if (rec.state.tab) return rec.save(options)
   formSave ??= saveForm().catch(() => {
     // 不該發生（store.js 會把 Google 的錯誤換成 failed）；發生了也要解除鎖定，內容留著讓使用者再存一次

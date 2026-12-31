@@ -116,7 +116,7 @@ async function confirmMerge(keep) {
 }
 
 const busy = computed(() => props.tidy.state.saving)
-defineExpose({ cancel: () => list.value?.cancelEdit() })
+defineExpose({ cancel: () => list.value?.cancelEdit(), save: () => list.value?.save() ?? true })
 </script>
 
 <template>
