@@ -1,0 +1,246 @@
+# 階段 10：FAQ 水豚小幫手 Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 訪客從右下角的浮動水豚問問題、搜尋網站資料，或請水豚帶路逛網站；問答由管理者在後台維護。
+
+**Architecture:** 全部在瀏覽器裡比對，不連 AI 服務、不用後端。問答放學生試算表的新分頁 `faq`，每天同步成 JSON；搜尋的內容是現有的 `siteData`。比對規則是純函式，放在 `shared/`，前台與後台「試問看看」共用。
+
+**Tech Stack:** 沿用現有技術，不新增依賴。
+
+**Spec:** 本文件「規格」一節（維護者 2026-12-31 同意）
+
+**參考檔案（`docs/admin/ask/`）：** `capybara.svg` 按鈕的水豚、`capybara-panel.svg` 與 `capybara-panel.css` 面板的水豚與動畫、`capybara-animation.html` 完成樣子的預覽（用瀏覽器開啟）、`match.js` 已測過的比對規則、`questions.json` 320 題測試、`faq-draft.json` 問答內容（維護者改過語氣，不要改寫）、`docs.json` 測試用的搜尋資料、`check.mjs` 檢查程式
+
+## 進行方式
+
+**分三段，每段做完 push 後停下來，等維護者說繼續才做下一段。** 維護者會先請人檢查，並讀過這一段的程式。
+
+| 段 | Task | 完成後看得到什麼 |
+| --- | --- | --- |
+| 一 | 10.1～10.3 | 浮動水豚、面板，可以問問題 |
+| 二 | 10.4～10.5 | 可以搜尋資料、帶路逛網站 |
+| 三 | 10.6～10.8 | 接上試算表、後台維護、文件 |
+
+維護者要從程式碼學習，所以：
+
+- 一個檔案只做一件事，函式短、名稱看得懂；不用少見的寫法省幾行
+- 註解寫「為什麼」，寫給剛學 Vue 的人看
+- 每個 Task 一個以上的 commit，訊息寫清楚做了什麼
+
+## 規格
+
+### 入口
+
+- 右下角一個小按鈕：圓框裡的水豚頭像（48px）＋「FAQ」，中英文、電腦與手機都一樣。除了 Intro 與後台的中間畫面，每一頁都有。**導覽列不加任何東西**
+- 水豚用維護者設計的 `docs/admin/ask/capybara.svg`，放進 `AskCapybara.vue`（inline SVG，不要重畫）。圓框底色用 `--color-blue-soft`、水豚用 `--color-navy`、`--eye` 和圓框底色相同，深色模式也要清楚
+- 平常每 6～8 秒抖一下耳朵（旋轉角度與中心點見 SVG 註解，只動 `ear-left`、`ear-right`）；滑鼠移上去兩耳一起抖一下；減少動態效果時完全不動
+- 面板打開時耳朵停止，眼睛從 `eye-serious` 換成 `eye-smile`；關閉時換回來
+- 不自動彈出、不顯示紅點、不發光、不跳動
+
+### 面板
+
+- 電腦版固定在右下角（寬約 380px、最高 70vh）；720px 以下從下方滑上來，最高 85vh，鍵盤打開時仍看得到輸入框
+- 不是 modal，頁面照常可以捲動與點選。Esc 或「×」關閉，焦點回到水豚按鈕
+- 打開時由上而下：水豚動畫（128px，`aria-hidden`）與招呼語（說明可以問問題，也可以找論文、計畫和成員）、「帶我逛網站」、`featured` 的問題按鈕（最多 5 個）、輸入框。按鈕文字放不下時換行，不截斷
+- 水豚動畫用 `capybara-panel.svg` 與 `capybara-panel.css`，放進 `AskPanelCapybara.vue`，不要重畫、不要改 matrix 的數值。每次打開面板播一次（2.6 秒），停在喝咖啡，不重播；換頁不重播；減少動態效果時直接顯示喝咖啡的圖。`--paper` 用面板的底色，樣式要 scoped（class 名稱很短，不能影響其他頁面）。和面板一起動態載入
+- 換頁後對話還在；切換語言或重新整理後重新開始
+- 風格同全站：細框、小圓角、不用毛玻璃與漸層；深色模式也要清楚
+
+### 回答
+
+| 結果 | 顯示 |
+| --- | --- |
+| `answer` | 「你想問的是：〈問題〉」＋答案＋連結；下方「不是這個？」，點了改列其他可能。另有相關資料時加一行「另外找到 N 筆相關內容」，點了才展開 |
+| `choose` | 「你想問的是哪一個？」＋最多 3 題＋「都不是」；另有相關資料時接著列出 |
+| `found` | 「網站上找到 N 筆相關內容」，依種類分組，先列 5 筆，其餘按「再看 N 筆」 |
+| `none` | 「我找不到這個問題的答案」＋下面的找不到說明 |
+
+- 只打「論文」「最新消息」這類詞時，給那一頁的連結，不要回「找不到」
+- 回答立刻出現，不假裝在打字
+
+**找不到，或按了「都不是」**，依序顯示：
+
+1. 可以換個說法再問一次
+2. 「或許可以參考這些頁面」：和首頁「訪客導覽」（`HomeGuide.vue`）相同的三個，兩邊共用同一份設定
+3. 歡迎寄 Email 給老師，附 Email 與複製圖示
+4. 「把這個問題告訴我們 ↗」：以新分頁開啟 Google 表單的預填連結，把訪客的問題帶進去。連結來自 settings `ask_report_url`，空白或格式不對時不顯示
+
+### 網站導覽
+
+按「帶我逛網站」→ 選身分 → 一站一站換頁，每站一兩句說明，有「上一站」「結束」「下一站」與「第 N 站，共 M 站」。
+
+| 身分 | 路線 |
+| --- | --- |
+| 想合作的學者 | 研究成果 → 教授介紹 → 聯絡方式 |
+| 想讀研究所 | 教授介紹 → 研究成果 → 學位論文 → 想加入實驗室？ |
+| 想做專題 | 專題獲獎 → 加入專題 → 歷屆專題 → 聯絡方式 |
+| 隨便看看 | 首頁 → 研究成果 → 教授專欄 → 研究團隊 → 消息與獲獎 |
+
+- 不會自動開始。途中可以打字問問題，問完按「繼續導覽」回到原本那一站
+- 訪客自己點到別頁時，導覽停在原本那一站，不把人拉回去
+- 720px 以下換站時，面板縮成下方一小條，看得到頁面
+- 沒有內容的站跳過（例如目前沒有專題獲獎），總站數跟著減少
+- 「聯絡方式」不換頁，在面板裡顯示 Email 與地址
+- 最後一站之後回到開頭的按鈕
+
+### 語言
+
+- 顯示的語言跟著目前頁面。兩種語言的問法在任何一頁都聽得懂
+- 某一題沒填目前語言時顯示另一語言
+- 計畫、專題、專欄用目前語言的標題；論文標題保留原文；成員中英文姓名都顯示
+
+### 資料：`faq` 分頁（學生試算表）
+
+| 欄位 | 內容 |
+| --- | --- |
+| `id`、`order` | `faq-` 開頭；顯示順序 |
+| `question_zh`、`question_en` | 問題 |
+| `answer_zh`、`answer_en` | 答案，純文字，保留換行 |
+| `phrases_zh`、`phrases_en` | 其他問法，一行一個 |
+| `links` | 連結代碼，半形逗號分隔 |
+| `featured`、`show` | 核取方塊：放在開頭按鈕、公開 |
+
+連結代碼：`profile`（`/#profile`）、`research`、`publications`（`/research?tab=pubs`）、`column`、`undergrad`、`undergrad-join`（`/undergrad#join`）、`people`、`people-join`（`/people#join`）、`theses`、`news`、`email`、`map`。`email` 與 `map` 顯示 settings 的 Email 與地址，旁邊用現有的 `CopyButton`、`MapButton`。
+
+## Global Constraints
+
+- 回覆與註解用台灣正體中文；分支 `feat/ask`，從最新的 main 開；不要 push 到 main、不要合併
+- 公開頁面不呼叫任何外部服務。回報表單只是一個連結，網站本身不送資料
+- 問答內容不寫死在程式裡；招呼語、按鈕、導覽說明是介面文字，放 `src/locales/`，中英文都要有
+- 不新增依賴；面板與比對規則用動態 import，第一次載入只多按鈕本身
+- 只搜尋 `siteData` 裡已公開的資料
+- 訪客輸入與問答一律以純文字顯示，不用 `v-html`
+- 不影響首頁的捲動對齊與往下箭頭；Intro 不改
+- 只能用測試複本，不要動正式試算表
+
+## Review Focus
+
+1. 問 A 答 B：`questions.json` 任何一題都不能直接回答錯的那一題（Task 10.2）
+2. 用注音或拼音選字時按 Enter：不能把打到一半的字送出（Task 10.3）
+3. 導覽途中按瀏覽器的上一頁：頁面回去，導覽停在原本那一站，不會來回跳（Task 10.5）
+4. 只填中文的問答在英文頁：顯示中文，不是空白（Task 10.3）
+5. 面板裡捲動到底時，首頁不能跟著換到下一個區塊（Task 10.3）
+
+---
+
+## 第一段
+
+### Task 10.1: 浮動水豚與面板
+
+**Files:**
+- Create: `src/components/ask/AskButton.vue`、`AskCapybara.vue`、`AskPanelCapybara.vue`、`AskPanel.vue`、`src/utils/askState.js`、`src/data/faq.json`（內容是 `faq-draft.json` 裡 `show` 為 true 的題目，同步後會被試算表的內容取代）
+- Modify: `src/layouts/MainLayout.vue`、`src/utils/siteData.js`、`src/locales/zh.json`、`en.json`
+
+**Interfaces:**
+- Produces：`askState`（reactive）：`{ open, messages: [{ id, from: 'me' | 'faq', text?, result? }], tour: null | { who, index } }`；`openAsk()`、`closeAsk()`、`resetAsk()`
+
+- [ ] **Step 1:** 按鈕與水豚的兩段動畫，照「入口」與「面板」，和 `capybara-animation.html` 比對是否相同；Safari 也要看過
+- [ ] **Step 2:** 面板的開關、招呼語、問題按鈕；點按鈕先顯示對應的問題與答案。面板動態載入，載入失敗時顯示一句說明與 Email
+- [ ] **Step 3:** 鍵盤與螢幕閱讀器：`aria-expanded`、打開時焦點到輸入框、對話區 `aria-live="polite"`、Esc 關閉並把焦點還給按鈕
+- [ ] **Step 4:** 切換語言時 `resetAsk()`；列印時不顯示。`npm run build`；Commit：`feat: 浮動水豚與 FAQ 面板`
+
+### Task 10.2: 比對規則
+
+**Files:**
+- Create: `shared/ask.js`、`shared/askVocabulary.js`（同義詞、種類詞、雜訊詞）
+- Test: `tests/shared/ask.test.js`、`tests/shared/fixtures/`（複製 `questions.json`、`faq-draft.json`、`docs.json`）
+
+**Interfaces:**
+- Produces：`buildIndex({ faqs: [{ id, phrases: string[] }], docs: [{ id, kind, title, body }] })`、`ask(text, index) → { type: 'answer' | 'choose' | 'found' | 'none', faq?, faqs?, docs?, kinds }`、`analyze(text) → { terms, kinds }`
+
+- [ ] **Step 1:** 寫測試：320 題逐題比對，預期結果的寫法見 `check.mjs` 開頭的註解；另外測空白、只有標點、500 字、`<b>`、正規表示式符號都不報錯，四種結果都有 `kinds`
+- [ ] **Step 2:** 從 `match.js` 搬入，拆成規則與詞表兩個檔案，不改變結果。`node docs/admin/ask/check.mjs shared/ask.js` 要全部通過
+- [ ] **Step 3:** 之後調整詞表時，不可為了通過而改題目的預期結果
+- [ ] **Step 4:** `npm test`；Commit：`feat: 小幫手的比對規則`
+
+### Task 10.3: 打字問問題
+
+**Files:**
+- Create: `src/components/ask/AskResult.vue`、`src/utils/ask.js`、`shared/askLinks.js`（連結代碼 → 路由或 `email`、`map`）、`src/utils/visitorGuide.js`（訪客導覽的三個頁面，`HomeGuide.vue` 改成讀這裡，畫面不變）
+- Modify: `AskPanel.vue`、`src/components/home/HomeGuide.vue`、locales
+- Test: `tests/shared/askReport.test.js`
+
+**Interfaces:**
+- Consumes：Task 10.2 的 `buildIndex`、`ask`
+- Produces：`askSite(text)`；`AskResult.vue`（props：`result`、`question`；emits：`pick(id)`、`none`），後台「試問看看」也會用；`reportUrl(template, question) → string`，放 `shared/askLinks.js`
+
+- [ ] **Step 1:** 寫 `reportUrl` 的測試：設定的連結含有 `QUESTION`，換成編碼過的問題；不是 `https://docs.google.com/forms/` 開頭或沒有 `QUESTION` 時回傳空字串；問題含 `&`、`#`、換行、表情符號都正確
+- [ ] **Step 2:** `answer`、`choose`、`none` 三種結果，照「回答」；搜尋資料在第二段才接上
+- [ ] **Step 3:** 按 Enter 送出，`isComposing` 時不送；上限 100 字；空白不送；新的回答出現時捲到那一則的開頭
+- [ ] **Step 4:** 點站內連結後，電腦版面板保持打開，720px 以下收起。站外連結開新分頁、`rel="noopener"`
+- [ ] **Step 5:** 位置檢查：首頁往下箭頭、團隊頭像箭頭、頁尾的複製與地圖圖示、研究成果頁的篩選面板與 QR code 視窗都不能被蓋住；面板的滾輪與按鍵不傳到 `homeSnap.js`
+- [ ] **Step 6:** 390px、768px、1280px，中英文與深淺色都看過。`npm test`、`npm run build`；Commit：`feat: 小幫手可以打字問問題`
+- [ ] **Step 7:** push `feat/ask`，**停下來回報**
+
+## 第二段
+
+### Task 10.4: 搜尋網站資料
+
+**Files:**
+- Modify: `src/utils/ask.js`、`AskResult.vue`、locales
+- Test: `tests/shared/askDocs.test.js`（整理資料的純函式放 `shared/askDocs.js`）
+
+**Interfaces:**
+- Produces：`toDocs(data) → [{ id, kind, title, body }]`；`docView(doc, lang) → { title, meta, to? , href? }`
+
+- [ ] **Step 1:** 寫測試：著作（標題、作者、期刊、標籤、研究領域、合作主題、年份）、計畫、成員姓名、學位論文、消息、專題、專欄（標題、摘要、標籤、系列、內文去掉 HTML 標籤）；中英文放進同一筆；舊 JSON 缺欄位時不報錯；內容是範例的欄位照樣處理，不特別排除
+- [ ] **Step 2:** 每一筆的連結：計畫與專欄到詳情頁；著作用 `paperLink`，沒有時到研究著作分頁；成員到研究團隊；學位論文到 `/people/theses#class-<級別>`；消息有 `link` 用它，否則到消息頁；專題到專題研究頁
+- [ ] **Step 3:** `found` 與「另外找到 N 筆」的畫面；只提到種類時給那一頁的連結
+- [ ] **Step 4:** `npm test`、`npm run build`；Commit：`feat: 小幫手可以搜尋網站資料`
+
+### Task 10.5: 網站導覽
+
+**Files:**
+- Create: `src/utils/askTours.js`、`src/components/ask/AskTour.vue`
+- Modify: `AskPanel.vue`、`askState.js`、`src/views/UndergradView.vue`（專題獲獎加 `id="awards"`、歷屆專題加 `id="projects"`，畫面不變）、locales
+- Test: `tests/shared/askTours.test.js`（路線的純函式放 `shared/`，不 import Vue）
+
+**Interfaces:**
+- Produces：`tourStops(who, has) → [{ id, to?, textKey }]`；`has(stopId) → boolean` 決定那一站有沒有內容
+
+- [ ] **Step 1:** 寫測試：四條路線的順序同「網站導覽」；沒有內容的站跳過；全部都有內容時的站數；`to` 不含語言，由前台補上
+- [ ] **Step 2:** 實作選身分、換站、結束、最後一站
+- [ ] **Step 3:** 途中問問題後出現「繼續導覽」；自己換頁、按上一頁都不拉回；切換語言時導覽結束
+- [ ] **Step 4:** 720px 以下換站時縮成一小條，點它可以展開；焦點移到這一站的說明
+- [ ] **Step 5:** 首頁的站捲到正確位置，不和捲動對齊互相拉扯；從別頁直接換到 `#profile`、`#join` 也正確
+- [ ] **Step 6:** `npm test`、`npm run build`；Commit：`feat: 水豚帶路逛網站`；push，**停下來回報**
+
+## 第三段
+
+開始前，維護者會先在正式與測試的學生試算表建好 `faq` 分頁。分頁不存在時同步會失敗，所以沒有確認前不要開始。
+
+### Task 10.6: 接上試算表
+
+**Files:**
+- Modify: `shared/schema.js`、`shared/validate.js`
+- Create: `docs/templates/student/faq.csv`
+- Test: `tests/shared/validate.test.js`
+
+- [ ] **Step 1:** 寫測試：沒勾 `show` 的不輸出；`show` 勾了但問題或答案中英文都空白 → 警告，前台略過；`links` 有不認得的代碼 → 警告並略過；兩題公開的問答有相同問法 → 警告並寫出是哪兩題；`ask_report_url` 有填但格式不對 → 警告
+- [ ] **Step 2:** 實作。只用測試複本跑一次同步確認。Commit：`feat: 同步 faq 分頁`
+
+### Task 10.7: 後台維護問答
+
+**Files:**
+- Modify: `admin/src/records.js`、`forms.js`、`lib/ids.js`、`lib/previewData.js`、`lib/pending.js`、`lib/english.js`、`components/SideMenu.vue`、`components/PendingView.vue`、`preview/main.js`
+- Create: `admin/src/components/fields/AskTryField.vue`
+- Test: `tests/admin/records.test.js`、`ids.test.js`、`pending.test.js`、`previewData.test.js`
+
+- [ ] **Step 1:** 左邊選單在「消息與獲獎」後面加「FAQ」：問答的單筆與新增多筆，以及「回報表單連結」。欄位：問題、答案、其他問法、連結（複選，中文名稱）、「放在開頭按鈕」、「顯示在網站上」。公開時問題與答案必填，沒公開時答案可以空白
+- [ ] **Step 2:** id 用 `slugId(question_en, used, 'faq')` 並確保 `faq-` 開頭；新的一題排最後，清單可以用按鈕調整順序
+- [ ] **Step 3:** 「試問看看」：用目前表單的內容加上其他問答立刻顯示結果。沒公開的也算進去並標「未公開」
+- [ ] **Step 4:** 存檔前提醒（不擋）：問法和另一題重複、開頭按鈕超過 5 個、只填中文
+- [ ] **Step 5:** 中間畫面不顯示浮動水豚。等待上線、草稿、兩人同時改、離開前詢問照現有規則
+- [ ] **Step 6:** `npm test`、`npm run build`；Commit：`feat: 後台維護 FAQ`
+
+### Task 10.8: 文件
+
+- [ ] **Step 1:** `CLAUDE.md`：加小幫手規格、`faq` 欄位、連結代碼、`ask_report_url`。「搜尋」一節與導覽列「搜尋圖示」的說明改掉，實際上沒有這個圖示
+- [ ] **Step 2:** `README.md`：怎麼新增問答、其他問法怎麼寫、怎麼試問、怎麼看回報。`docs/DEVELOPER.md`：怎麼加同義詞、跑測試題、加導覽的一站
+- [ ] **Step 3:** Commit：`docs: 小幫手說明`；push，**停下來回報**，不要合併
+
+## 已知限制（寫進 README）
+
+- 少見的說法會找不到。例如中文「手機銷售」找不到標題是英文 smartphone sales 的論文，要替該著作加中文標籤或補同義詞
+- 訪客要按「送出」表單才會回報，收到的只是一部分
