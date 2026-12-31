@@ -12,10 +12,12 @@ import { reactive } from 'vue'
 // tour：網站導覽進行到哪裡，null 代表沒有在導覽
 //   { who: 身分（shared/askTours.js 的 TOUR_WHO）, index: 第幾站（從 0 開始）, paused: 途中問了問題、還沒按「繼續導覽」 }
 //   放在這裡而不是 AskTour 裡：關掉面板再打開、換頁，都要停在同一站
+// wiggle：每加一，右下角按鈕的水豚就兩耳一起抖一下（打招呼、說牠可愛、想摸摸牠時）
 export const askState = reactive({
   open: false,
   messages: [],
   tour: null,
+  wiggle: 0,
 })
 
 // 每則訊息一個不重複的 id，給 v-for 的 :key 用

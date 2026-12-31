@@ -6,7 +6,8 @@
 // 不是 modal（對話框）：面板開著時頁面照常可以捲動與點選，焦點也不會被鎖在面板裡
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import AskChat from './AskChat.vue'
 import AskPanelCapybara from './AskPanelCapybara.vue'
 import AskResult from './AskResult.vue'
 import AskTour from './AskTour.vue'
@@ -14,7 +15,9 @@ import AskWalker from './AskWalker.vue'
 import { goToStop, siteTourStops } from '../../utils/askTours.js'
 import { openFocusTarget } from '../../utils/askUi.js'
 import { addMessage, askState } from '../../utils/askState.js'
-import { askSite, faqQuestion, getFaq, getFeaturedFaqs } from '../../utils/ask.js'
+import { askSite, faqQuestion, getFaq, getFeaturedFaqs, randomDoc } from '../../utils/ask.js'
+import { theme, toggleTheme } from '../../utils/theme.js'
+import { chatIntent } from '../../../shared/askChat.js'
 
 const emit = defineEmits(['close'])
 const { t, locale } = useI18n()
@@ -59,8 +62,47 @@ function send() {
   picking.value = false
   if (askState.tour) askState.tour.paused = true
   addMessage({ from: 'me', text: question })
-  reply(askSite(question), question)
+  // 打招呼、閒聊與指令先判斷（整句都是那些話才算），其他照一般問題比對
+  const intent = chatIntent(question)
+  if (intent) replyChat(intent, question)
+  else reply(askSite(question), question)
   text.value = ''
+}
+
+// ── 打招呼、閒聊與指令（判斷在 shared/askChat.js，回答的畫面在 AskChat.vue）──────
+// 打招呼、說牠可愛、想摸摸牠時，右下角按鈕的水豚兩耳一起抖一下
+const WIGGLE = ['hello', 'cute', 'pet']
+const route = useRoute()
+
+function replyChat(intent, question) {
+  if (intent.type === 'chat') {
+    if (WIGGLE.includes(intent.id)) askState.wiggle++
+    reply({ type: 'chat', id: intent.id }, question)
+  } else {
+    runCommand(intent.id, question)
+  }
+}
+
+function runCommand(id, question) {
+  if (id === 'dark' || id === 'light') {
+    const already = theme.value === id
+    if (!already) toggleTheme()
+    reply({ type: 'command', id, already }, question)
+  } else if (id === 'english' || id === 'chinese') {
+    const lang = id === 'english' ? 'en' : 'zh'
+    if (locale.value === lang) {
+      reply({ type: 'command', id, already: true }, question)
+      return
+    }
+    // 停在同一頁，只換網址裡的語言（同導覽列的「中文｜EN」）；切換後對話會清空（AskButton 的 resetAsk），所以不另外回答
+    router.push({ name: route.name, params: { ...route.params, lang }, query: route.query, hash: route.hash })
+  } else if (id === 'random') {
+    // 隨機挑的那一筆存進對話，畫面重新算時才不會一直換；網站上一筆都沒有時照一般問題處理
+    const doc = randomDoc()
+    reply(doc ? { type: 'command', id, doc } : askSite(question), question)
+  } else {
+    reply({ type: 'command', id }, question)   // help：「我可以做三件事」
+  }
 }
 
 // 按 Enter 送出。用注音、拼音打字時，Enter 是「選字」，這時不能送出打到一半的字：
@@ -225,6 +267,12 @@ onBeforeUnmount(() => {
         <ol ref="log" class="ask-log" aria-live="polite">
           <li v-for="message in askState.messages" :key="message.id" :class="`ask-from-${message.from}`">
             <p v-if="message.from === 'me'" class="ask-me">{{ message.text }}</p>
+            <AskChat
+              v-else-if="message.result.type === 'chat' || message.result.type === 'command'"
+              :result="message.result"
+              @tour="picking = true"
+              @pick="answerFaq"
+            />
             <AskResult
               v-else
               :result="message.result"

@@ -77,7 +77,7 @@ const email = () => getSetting('email', locale.value)
       @click="toggle"
     >
       <span class="ask-head">
-        <AskCapybara :open="askState.open" />
+        <AskCapybara :open="askState.open" :wiggle="askState.wiggle" />
       </span>
       FAQ
     </button>

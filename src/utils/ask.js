@@ -87,3 +87,20 @@ export function askSite(text) {
 export function askReportLink(question, lang) {
   return reportUrl(getSetting('ask_report_url', lang), question)
 }
+
+// 「隨便給我看點什麼」：從專欄、著作、專題隨機挑一筆（shared/askDocs.js 的格式）；except 是上一筆，「再換一個」時不會挑到同一筆
+// 一筆都沒有時回傳 null（AskPanel 就照一般問題處理）
+const RANDOM_KINDS = ['columns', 'publications', 'undergrad']
+const randomPool = () => toDocs(siteData).filter((doc) => RANDOM_KINDS.includes(doc.kind))
+
+// 可以挑的有幾筆：只有一筆時不顯示「再換一個」
+export function randomDocCount() {
+  return randomPool().length
+}
+
+export function randomDoc(except, random = Math.random) {
+  const docs = randomPool()
+  const candidates = docs.length > 1 ? docs.filter((doc) => `${doc.kind}:${doc.id}` !== except) : docs
+  if (!candidates.length) return null
+  return candidates[Math.floor(random() * candidates.length) % candidates.length]
+}

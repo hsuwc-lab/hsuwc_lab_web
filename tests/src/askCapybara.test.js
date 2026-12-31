@@ -29,3 +29,12 @@ test('滑鼠移到按鈕上時，左右耳各有一條抖動的規則', () => {
     )
   }
 })
+
+test('打招呼時（is-wiggling）兩耳一起抖，面板開著也抖', () => {
+  for (const ear of ['ear-left', 'ear-right']) {
+    const rule = selectors.find((s) => s.includes('.is-wiggling') && s.endsWith(`.${ear}`))
+    assert.ok(rule, `找不到 .is-wiggling … .${ear} 的規則`)
+    // 權重要高過「面板打開時耳朵停住」（.is-open .ear-left，三個 class）
+    assert.ok((rule.match(/\./g) ?? []).length > 3, `${rule} 的權重不夠高`)
+  }
+})

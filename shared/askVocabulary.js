@@ -71,3 +71,37 @@ export const NOISE = ['人機共生與智慧服務研究室', '有沒有', '是�
 
 // 英文的雜訊詞（同上）；縮寫拆開後剩下的 s、re、m 也在這裡
 export const EN_NOISE = 'a an the is are was were be been do does did have has had i me my we our us you your he she they them it its this that these those of in on at to for from with by about as and or not no any some there here what which who whom whose how why can could would should will may might want wants need needs like get find see show tell know look looking please thanks hello hi lab laboratory website related work works working s re m'.split(' ').concat(["what's", "who's", "where's", "i'm"])
+
+// ── 打招呼與閒聊（shared/askChat.js）───────────────────────
+// 訪客「整句」就是這些話才算（不分大小寫，標點、空白、句尾的「呀」「啊」「喔」都不影響）；
+// 後面還有別的內容（「嗨，請問有收博士生嗎」）就照一般問題回答。回答的文字在 src/locales 的 ask.chat
+// key 只給程式用；同一句話只能放在一組
+export const CHAT = {
+  hello: ['哈囉', '哈摟', '嗨', '嗨嗨', '你好', '您好', '大家好', 'hi', 'hello', 'hey', 'hi there', 'hello there'],
+  morning: ['早安', '早', '早上好', 'good morning', 'morning'],
+  afternoon: ['午安', '下午好', 'good afternoon', 'afternoon'],
+  night: ['晚安', 'good night', 'goodnight', 'night'],
+  thanks: ['謝謝', '謝謝你', '謝謝您', '謝啦', '感謝', '多謝', '感恩', 'thanks', 'thank you', 'thank you so much', 'thx', 'ty'],
+  bye: ['掰掰', '拜拜', '再見', '881', 'bye', 'bye bye', 'goodbye', 'see you', 'see ya'],
+  who: ['你是誰', '你叫什麼名字', '你叫什麼', '你的名字是什麼', 'who are you', 'what is your name', "what's your name", 'whats your name'],
+  cute: ['你好可愛', '好可愛', '可愛', '你很可愛', '你真可愛', 'you are cute', "you're cute", 'so cute', 'cute'],
+  drink: ['你在喝什麼', '你喝什麼', '在喝什麼', 'what are you drinking', 'what do you drink'],
+  weather: ['今天天氣如何', '天氣如何', '今天天氣怎麼樣', '天氣怎麼樣', '會下雨嗎', '今天會下雨嗎', '明天會下雨嗎', 'what is the weather', "what's the weather", 'how is the weather', 'will it rain', 'is it going to rain'],
+  writing: ['你在寫什麼', '你在忙什麼', '你在做什麼', '在寫什麼', 'what are you writing', 'what are you doing', 'what are you working on'],
+  pet: ['可以摸摸你嗎', '可以摸你嗎', '摸摸', '摸摸頭', 'can i pet you', 'may i pet you', 'pet'],
+  food: ['你喜歡吃什麼', '你愛吃什麼', '你吃什麼', 'what do you like to eat', "what's your favorite food", 'what is your favorite food'],
+  age: ['你幾歲', '你今年幾歲', '你多大', 'how old are you'],
+  code: ['你會寫程式嗎', '你會寫code嗎', 'can you code', 'can you program', 'do you code'],
+  joke: ['說個笑話', '講個笑話', '說笑話', '講笑話', 'tell me a joke', 'tell a joke', 'joke'],
+  newyear: ['新年快樂', '新年好', 'happy new year'],
+}
+
+// 小幫手可以直接做的事（shared/askChat.js）：同樣是整句才算
+export const COMMANDS = {
+  help: ['你會做什麼', '你能做什麼', '你可以做什麼', '怎麼用', '要怎麼用', '這要怎麼用', '使用說明', 'what can you do', 'how do i use this', 'how does this work', 'help'],
+  random: ['隨便給我看點什麼', '隨便給我看看', '給我看點什麼', '隨便看點什麼', 'show me something', 'show me anything', 'surprise me'],
+  english: ['切換英文', '切換成英文', '換成英文', '英文版', 'switch to english', 'english', '英文'],
+  chinese: ['切換中文', '切換成中文', '換成中文', '中文版', 'switch to chinese', 'chinese', '中文'],
+  dark: ['深色模式', '暗色模式', '切換深色模式', '切換成深色模式', '關燈', 'dark mode', 'switch to dark mode'],
+  light: ['淺色模式', '亮色模式', '切換淺色模式', '切換成淺色模式', '開燈', 'light mode', 'switch to light mode'],
+}
