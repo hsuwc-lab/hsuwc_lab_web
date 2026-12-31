@@ -15,6 +15,7 @@ const props = defineProps({
   titled: { type: Boolean, default: false },   // 標題有填才能建立（檔名用標題）
   create: { type: Function, default: null },   // () => Promise<{ url } | null>
   replace: { type: Function, default: null },  // 「換一份」：清掉連結，下次建立用新的 key
+  unsaved: { type: Array, default: () => [] }, // 連結還沒存的提醒（這一份、另一個語言的）
 })
 const emit = defineEmits(['input'])
 
@@ -53,6 +54,7 @@ async function onCreate() {
         <p class="hint">文件請放在研究室雲端的「專欄」資料夾，不然網站讀不到</p>
       </template>
     </template>
+    <p v-for="text in unsaved" :key="text" class="unsaved" role="status">{{ text }}</p>
     <p v-if="message" class="field-err" role="alert">{{ message }}</p>
     <p v-if="error" class="field-err">{{ error }}</p>
     <p v-if="note" class="hint">{{ note }}</p>
@@ -65,4 +67,6 @@ async function onCreate() {
 .doc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .doc-row .link { padding: 8px 0; }
 .doc-field input { margin-top: 8px; }
+/* 連結還沒存：和「未儲存」標籤同一組顏色，一直顯示到存好 */
+.unsaved { margin-top: 8px; padding: 6px 10px; border-radius: 4px; background: var(--warn); color: var(--warnt); font-size: 14px; }
 </style>

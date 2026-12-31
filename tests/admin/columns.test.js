@@ -281,3 +281,24 @@ test('建立途中換到別篇：建好後列出「還留在雲端」', async ()
   await job
   assert.deepEqual(docsLeft.at(-1), [{ label: '英文文件：新文章', url: 'https://docs.google.com/document/d/doc1/edit' }])
 })
+
+test('文件連結還沒存：中英文各自提醒，另一個語言的也看得到；存好後消失；從草稿找回照樣顯示', async () => {
+  const { unsavedDocNotes } = await import('../../admin/src/lib/doc.js')
+  const URL = 'https://docs.google.com/document/d/new1/edit'
+  assert.deepEqual(unsavedDocNotes({ doc_zh: URL, doc_en: '' }, null, 'zh'), ['這份文件的連結還沒儲存，請記得按「儲存」'])
+  assert.deepEqual(unsavedDocNotes({ doc_zh: URL, doc_en: '' }, null, 'en'), ['中文文件的連結還沒儲存，請記得按「儲存」'])
+  assert.deepEqual(unsavedDocNotes({ doc_zh: DOC, doc_en: URL }, old, 'zh'), ['英文文件的連結還沒儲存，請記得按「儲存」'])
+  assert.deepEqual(unsavedDocNotes({ doc_zh: DOC, doc_en: '' }, old, 'zh'), [])
+  assert.deepEqual(unsavedDocNotes({ doc_zh: '', doc_en: '' }, old, 'zh'), ['這份文件的連結還沒儲存，請記得按「儲存」'])   // 換一份清掉了也算
+
+  const { sheet, drafts, form } = setup()
+  sheet.seed(TAB, [old])
+  form.open(TAB, old.id)
+  form.input('doc_en', URL)
+  assert.deepEqual(unsavedDocNotes(form.state.values, form.state.opened, 'zh'), ['英文文件的連結還沒儲存，請記得按「儲存」'])
+  const again = setup({}, { sheet, drafts }).form
+  again.open(TAB, old.id)
+  assert.deepEqual(unsavedDocNotes(again.state.values, again.state.opened, 'en'), ['這份文件的連結還沒儲存，請記得按「儲存」'])
+  assert.equal(await again.save(), true)
+  assert.deepEqual(unsavedDocNotes(again.state.values, again.state.opened, 'en'), [])
+})

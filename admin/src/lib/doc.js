@@ -26,3 +26,15 @@ export function docErrorNote(errors, id, lang, value, opened) {
     ? '已換成新的連結，更新後才知道讀不讀得到'
     : '上次更新時讀不到這份文件。請確認文件在「專欄」資料夾裡'
 }
+
+// 文件連結和試算表現在的內容不同（剛建立、貼上或換掉，還沒存）：文件欄一直提醒，存好後消失（不自動存檔）
+// lang 是目前的分頁：自己這份寫「這份文件」，另一個語言的寫明「中文文件」「英文文件」，在哪個分頁都看得到
+// opened 是打開時試算表的那一列（新增時是 null，當成空白）；草稿找回時 opened 也從草稿來，照樣比得出來
+export function unsavedDocNotes(values, opened, lang) {
+  const changed = (l) => String(values?.[`doc_${l}`] ?? '').trim() !== String(opened?.[`doc_${l}`] ?? '').trim()
+  const other = lang === 'zh' ? 'en' : 'zh'
+  return [
+    changed(lang) && '這份文件的連結還沒儲存，請記得按「儲存」',
+    changed(other) && `${other === 'zh' ? '中文' : '英文'}文件的連結還沒儲存，請記得按「儲存」`,
+  ].filter(Boolean)
+}

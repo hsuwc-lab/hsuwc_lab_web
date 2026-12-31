@@ -27,7 +27,7 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import HonorDialog from './HonorDialog.vue'
 import CascadeDialog from './CascadeDialog.vue'
 import { columnDocErrors } from '../columnDocErrors.js'
-import { docErrorNote } from '../lib/doc.js'
+import { docErrorNote, unsavedDocNotes } from '../lib/doc.js'
 import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
@@ -92,6 +92,7 @@ function extrasOf(field) {
       titled: Boolean(String(state.value.values.title_zh || state.value.values.title_en || '').trim()),
       create: () => props.form.createDoc(lang),
       replace: () => props.form.replaceDoc(lang),
+      unsaved: unsavedDocNotes(state.value.values, state.value.opened, lang),
     }
   }
   if (field.input === 'series') return { values: state.value.values }
