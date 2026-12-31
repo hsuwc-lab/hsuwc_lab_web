@@ -10,16 +10,17 @@
 
 **Spec:** 本文件「規格」一節（維護者 2026-12-31 同意）
 
-**參考檔案（`docs/admin/ask/`）：** `capybara.svg` 按鈕的水豚、`capybara-panel.svg` 與 `capybara-panel.css` 面板的水豚與動畫、`capybara-animation.html` 完成樣子的預覽（用瀏覽器開啟）、`match.js` 已測過的比對規則、`questions.json` 320 題測試、`faq-draft.json` 問答內容（維護者改過語氣，不要改寫）、`docs.json` 測試用的搜尋資料、`check.mjs` 檢查程式
+**參考檔案（`docs/admin/ask/`）：** `capybara.svg` 按鈕的水豚、`capybara-panel.svg` 與 `capybara-panel.css` 面板的水豚與動畫、`capybara-animation.html` 完成樣子的預覽（用瀏覽器開啟）、`match.js` 已測過的比對規則、`questions.json` 356 題測試、`faq-draft.json` 問答內容（維護者改過語氣，不要改寫）、`docs.json` 測試用的搜尋資料、`check.mjs` 檢查程式
 
 ## 進行方式
 
-**分三段，每段做完 push 後停下來，等維護者說繼續才做下一段。** 維護者會先請人檢查，並讀過這一段的程式。
+**分四段，每段做完 push 後停下來，等維護者說繼續才做下一段。** 維護者會先請人檢查，並讀過這一段的程式。
 
 | 段 | Task | 完成後看得到什麼 |
 | --- | --- | --- |
 | 一 | 10.1～10.3 | 浮動水豚、面板，可以問問題 |
 | 二 | 10.4～10.5 | 可以搜尋資料、帶路逛網站 |
+| 二之二 | 10.5b | 答案附上網站資料、打招呼與閒聊 |
 | 三 | 10.6～10.8 | 接上試算表、後台維護、文件 |
 
 維護者要從程式碼學習，所以：
@@ -107,6 +108,7 @@
 | `answer_zh`、`answer_en` | 答案，純文字，保留換行 |
 | `phrases_zh`、`phrases_en` | 其他問法，一行一個 |
 | `links` | 連結代碼，半形逗號分隔 |
+| `data` | 答案下方附上的網站資料，填一個代碼（見 Task 10.5b），可空白 |
 | `featured`、`show` | 核取方塊：放在開頭按鈕、公開 |
 
 連結代碼：`profile`（`/#profile`）、`research`、`publications`（`/research?tab=pubs`）、`column`、`undergrad`、`undergrad-join`（`/undergrad#join`）、`people`、`people-join`（`/people#join`）、`theses`、`news`、`email`、`map`。`email` 與 `map` 顯示 settings 的 Email 與地址，旁邊用現有的 `CopyButton`、`MapButton`。
@@ -215,6 +217,85 @@
 - [ ] **Step 6:** 首頁的站捲到正確位置，不和捲動對齊互相拉扯；從別頁直接換到 `#profile`、`#join` 也正確
 - [ ] **Step 7:** `npm test`、`npm run build`；Commit：`feat: 水豚帶路逛網站`；push，**停下來回報**
 
+### Task 10.5b: 答案附上網站資料、打招呼與閒聊
+
+維護者 2026-12-31 同意。先修第二段檢查出來的一個問題，再做這一項。
+
+**第二段要修的問題：** 按了「帶我逛網站」、正在選身分時，在輸入框打字送出，回答不會出現（按「取消」後才看得到）。原因：`AskPanel.vue` 的 `send()` 只處理 `askState.tour`，沒有把 `picking` 改回 `false`。修好後，送出問題就離開選身分、顯示對話。
+
+**規格：答案附上網站資料**
+
+問答多一欄 `data`（選填，一題一種），答案下方直接列出網站上的資料，內容即時從 `siteData` 算出來，不另外填。
+
+| 代碼 | 顯示 |
+| --- | --- |
+| `awards-professor` | 頒給教授的獲獎消息：「共 N 項，近期的有」＋最近 3 項（年份、標題） |
+| `awards-all` | 全部獲獎消息：同上，學生的獎在前面加身分標籤（同首頁精選獎項） |
+| `awards-undergrad` | 頒給專題生的：「近期的有」＋最近 3 項。**不寫總數**，因為答案寫的是歷年 27 次，網站上不會有全部 |
+| `publications` | 「共 N 篇，近期的有」＋最近 3 篇 |
+| `projects` | 「共 N 項」＋執行中的優先，最多 3 項（期間、名稱） |
+| `courses` | 教授開設的課程，全部列出 |
+| `office-hours` | Office Hours 的內容 |
+| `research-areas` | 全部研究領域，每個連到 `/research?area=<id>` |
+| `members` | 現任各身分的人數（沒有人的身分不列），加上碩博士畢業生人數 |
+| `news` | 最近 3 則 |
+| `recommend` | 從代表著作（`featured`）隨機一篇，附「閱讀論文」；再按「換一篇」換另一篇 |
+| `updated` | 「網站內容最後更新於 …」，日期依語言寫法。讀 `meta.json` 的 `content_updated_at`，第三段才有這個欄位；沒有時當成沒有資料 |
+
+- 沒有資料時不顯示「共 0 項」：有寫答案就只顯示答案；沒寫答案又沒有資料的題目不出現在回答、選項與開頭按鈕裡（例如目前沒有任何獲獎消息、沒有代表著作）
+- 列出來的每一筆用 `docView` 的標題與連結，點了到那一筆；只有一筆時不寫「近期的有」；總數不超過 3 筆時全部列出，也不寫「近期的有」
+- `links` 照常顯示在最下面
+
+**規格：打招呼與閒聊**
+
+- 整句都是這些話才算；後面還有別的內容（「嗨，請問有收博士生嗎」「有沒有天氣相關的研究」）照一般問題回答
+- 只顯示那一句，不出現「你想問的是…」「不是這個？」。先於問答比對判斷
+- 文字放 `src/locales/`，認得的說法放 `shared/askVocabulary.js`（中英文都要）；HWC Lab 讀 settings `lab_short_name`，不寫死
+
+| 訪客說 | 中文 | English |
+| --- | --- | --- |
+| 哈囉、嗨、你好、hi | Hello！想找什麼呢？（下方接開頭的按鈕） | Hello! What are you looking for? |
+| 早安／午安／晚安 | 早安！／午安！／晚安，早點休息喔。 | Good morning! / Good afternoon! / Good night, and rest well. |
+| 謝謝 | 不客氣！還有任何想知道的都可以問我喔。 | You're welcome! Feel free to ask me anything else. |
+| 掰掰、再見 | 掰掰，歡迎再來找我喝咖啡！ | Bye! Come back for coffee anytime. |
+| 你是誰、你叫什麼名字 | 我是這個研究室的水豚，負責帶路和回答問題。 | I'm the lab's capybara. I show people around and answer questions. |
+| 你好可愛 | 謝謝你！ | Thank you! |
+| 你在喝什麼 | 咖啡。寫東西的時候少不了它。 | Coffee. I can't write without it. |
+| 今天天氣如何、會下雨嗎 | {lab_short_name} web 裡的天氣一直都很好。 | The weather is always lovely here at {lab_short_name} web. |
+| 你在寫什麼、你在忙什麼 | 在整理研究筆記。你來得正好，我剛好想休息一下。 | Tidying up my research notes. Good timing, I was about to take a break. |
+| 可以摸摸你嗎 | 可以，請輕一點。 | Sure, but gently, please. |
+| 你喜歡吃什麼 | 橘子。放在頭上也可以。 | Oranges. They also go nicely on my head. |
+| 你幾歲 | 這是秘密，不過我讀過這裡的每一篇論文。 | That's a secret, but I've read every paper here. |
+| 你會寫程式嗎 | 會一點，不過橘子常常掉到鍵盤上。 | A little, but oranges keep falling on my keyboard. |
+| 說個笑話 | 為什麼水豚適合做研究？因為不管審查意見怎麼寫，牠都很淡定。 | Why are capybaras good at research? They stay calm no matter what the reviewers say. |
+| 新年快樂 | 新年快樂！祝你論文順利、實驗成功。 | Happy New Year! May your papers and experiments go well. |
+
+- 打招呼、「你好可愛」「可以摸摸你嗎」時，右下角按鈕的水豚兩耳一起抖一下（同滑鼠移上去；減少動態效果時不動；720px 以下按鈕藏起來，不用處理）
+
+**規格：可以直接做的事**
+
+| 訪客說 | 小幫手 |
+| --- | --- |
+| 你會做什麼、怎麼用 | 「我可以做三件事：」回答問題、找論文計畫和成員、帶你逛網站，附按鈕「帶我逛網站」與開頭的問題按鈕 |
+| 隨便給我看點什麼 | 從專欄、著作、專題隨機一筆，附「再換一個」 |
+| 切換英文／中文 | 直接切換語言，停在同一頁。切換後對話會清空，所以不另外回答 |
+| 深色模式／淺色模式 | 切換並回答「換好了。」；已經是那個模式時回答「現在就是深色模式。」 |
+
+**Files:**
+- Create: `shared/askData.js`（各代碼的資料與有沒有資料，純函式）、`shared/askChat.js`（閒聊與指令的判斷）、`src/components/ask/AskData.vue`、`AskChat.vue`
+- Modify: `src/data/faq.json`（用新的 `faq-draft.json`）、`src/utils/ask.js`、`AskPanel.vue`、`AskResult.vue`、`AskCapybara.vue`、`shared/askVocabulary.js`、locales
+- Test: `tests/shared/askData.test.js`、`tests/shared/askChat.test.js`、`tests/shared/fixtures/`（換成新的 `questions.json`、`faq-draft.json`）
+
+**Interfaces:**
+- Produces：`faqData(code, data, { lang, random }) → { total?, items, … } | null`；`chatIntent(text) → { type: 'chat' | 'command', id } | null`
+
+- [ ] **Step 1:** 先修上面的問題，單獨一個 commit
+- [ ] **Step 2:** 寫 `askData` 的測試：每個代碼有資料與沒資料；獲獎的對象分得對；成員不含未公開；舊 JSON 缺欄位不報錯；`recommend` 換一篇不會換到同一篇（只有一篇時不顯示「換一篇」）
+- [ ] **Step 3:** 寫 `askChat` 的測試：每一種說法中英文各幾句；標點、空白、大小寫、「～」「!!」不影響；後面接了別的內容就不算；`questions.json` 裡除了「你是誰」「今天天氣如何」「what is the weather」，沒有任何一題被當成閒聊
+- [ ] **Step 4:** 沒有資料又沒有答案的題目要在建立索引前就排除。`questions.json` 仍要全過（測試時當成每一題都有資料），預期結果不要改
+- [ ] **Step 5:** 畫面。每一種都中英文、390px 看過
+- [ ] **Step 6:** `npm test`、`npm run build`；Commit：`feat: 小幫手的答案附上網站資料`、`feat: 水豚會打招呼`；push，**停下來回報**
+
 ## 第三段
 
 開始前，維護者會先在正式與測試的學生試算表建好 `faq` 分頁。分頁不存在時同步會失敗，所以沒有確認前不要開始。
@@ -222,12 +303,14 @@
 ### Task 10.6: 接上試算表
 
 **Files:**
-- Modify: `shared/schema.js`、`shared/validate.js`
+- Modify: `shared/schema.js`、`shared/validate.js`、`scripts/sync/index.js`、`src/components/SiteFooter.vue`、locales
 - Create: `docs/templates/student/faq.csv`
 - Test: `tests/shared/validate.test.js`
 
-- [ ] **Step 1:** 寫測試：沒勾 `show` 的不輸出；`show` 勾了但問題或答案中英文都空白 → 警告，前台略過；`links` 有不認得的代碼 → 警告並略過；兩題公開的問答有相同問法 → 警告並寫出是哪兩題；`ask_report_url` 有填但格式不對 → 警告
+- [ ] **Step 1:** 寫測試：沒勾 `show` 的不輸出；`show` 勾了但問題或答案中英文都空白 → 警告，前台略過；`links` 有不認得的代碼 → 警告並略過；兩題公開的問答有相同問法 → 警告並寫出是哪兩題；`ask_report_url` 有填但格式不對 → 警告；`data` 有不認得的代碼 → 警告並當成空白；有填 `data` 時答案可以空白，不警告
 - [ ] **Step 2:** 實作。只用測試複本跑一次同步確認。Commit：`feat: 同步 faq 分頁`
+- [ ] **Step 3:** 內容最後更新日期。現在的 `meta.json` 只有 `updated_at`（每天同步的時間，內容沒變也會換），另外加 `content_updated_at`：寫檔前和 repo 內原本的 JSON 比對（`meta.json` 除外），任何一份不同才換成這次的時間，否則沿用舊值；沒有舊值時用這次的時間。判斷寫成純函式並測試：內容相同、某一份不同、第一次沒有舊值、舊檔壞掉
+- [ ] **Step 4:** Footer 最下面一行右側顯示「最後更新：YYYY-MM-DD」／「Last updated: YYYY-MM-DD」，讀 `content_updated_at`，沒有時不顯示；日期用台灣時間。電腦版右側不能被右下角的 FAQ 按鈕蓋住，手機版排在版權下一行。小幫手的 `updated` 用同一個函式。Commit：`feat: 顯示內容最後更新日期`
 
 ### Task 10.7: 後台維護問答
 
@@ -236,7 +319,7 @@
 - Create: `admin/src/components/fields/AskTryField.vue`
 - Test: `tests/admin/records.test.js`、`ids.test.js`、`pending.test.js`、`previewData.test.js`
 
-- [ ] **Step 1:** 左邊選單在「消息與獲獎」後面加「FAQ」：問答的單筆與新增多筆，以及「回報表單連結」。欄位：問題、答案、其他問法、連結（複選，中文名稱）、「放在開頭按鈕」、「顯示在網站上」。公開時問題與答案必填，沒公開時答案可以空白
+- [ ] **Step 1:** 左邊選單在「消息與獲獎」後面加「FAQ」：問答的單筆與新增多筆，以及「回報表單連結」。欄位：問題、答案、其他問法、連結（複選，中文名稱）、「附上網站資料」（下拉選單，中文名稱，預設「不附」；選了之後下方直接預覽會列出什麼，現在沒有資料時說明「目前沒有資料，網站上不會出現」）、「放在開頭按鈕」、「顯示在網站上」。公開時問題必填；答案必填，除非有附上網站資料，沒公開時答案可以空白
 - [ ] **Step 2:** id 用 `slugId(question_en, used, 'faq')` 並確保 `faq-` 開頭；新的一題排最後，清單可以用按鈕調整順序
 - [ ] **Step 3:** 「試問看看」：用目前表單的內容加上其他問答立刻顯示結果。沒公開的也算進去並標「未公開」
 - [ ] **Step 4:** 存檔前提醒（不擋）：問法和另一題重複、開頭按鈕超過 5 個、只填中文
@@ -245,8 +328,8 @@
 
 ### Task 10.8: 文件
 
-- [ ] **Step 1:** `CLAUDE.md`：加小幫手規格、`faq` 欄位、連結代碼、`ask_report_url`。「搜尋」一節與導覽列「搜尋圖示」的說明改掉，實際上沒有這個圖示
-- [ ] **Step 2:** `README.md`：怎麼新增問答、其他問法怎麼寫、怎麼試問、怎麼看回報。`docs/DEVELOPER.md`：怎麼加同義詞、跑測試題、加導覽的一站
+- [ ] **Step 1:** `CLAUDE.md`：加小幫手規格、`faq` 欄位、連結代碼與資料代碼、閒聊規則、`ask_report_url`、`content_updated_at`；同步腳本與 Footer「最後更新」的說明改成內容更新日期。「搜尋」一節與導覽列「搜尋圖示」的說明改掉，實際上沒有這個圖示
+- [ ] **Step 2:** `README.md`：怎麼新增問答、其他問法怎麼寫、怎麼試問、怎麼看回報。`docs/DEVELOPER.md`：怎麼加同義詞與閒聊、跑測試題、加導覽的一站
 - [ ] **Step 3:** Commit：`docs: 小幫手說明`；push，**停下來回報**，不要合併
 
 ## 已知限制（寫進 README）
