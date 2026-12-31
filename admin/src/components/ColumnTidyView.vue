@@ -147,7 +147,10 @@ defineExpose({ cancel: () => { Object.values(lists.value).forEach((list) => list
         <h1>整理系列與標籤</h1>
         <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
       </div>
-      <p class="lead">改名稱會換掉用到它的每一篇文章（含草稿）；重複的可以勾選後合併成一個；刪除會從用到的文章拿掉。沒有文章使用的系列與標籤會自己消失。</p>
+      <p class="lead">更改系列/標籤名稱後，使用到它的每一篇文章（含草稿）都會一併更新。</p>
+      <p class="lead">刪除系列/標籤則會自動從曾使用到的文章中移除該tag；</p>
+      <p class="lead">重複的系列/標籤名稱可以勾選後合併成一個；</p>
+      <p class="lead">沒有文章使用的系列與標籤會自己消失。</p>
       <p class="warn" role="note">請不要再用 Google 表單重新送出舊文章，會把舊的系列與標籤寫回來</p>
       <p v-if="removeError" class="err" role="alert">{{ removeError }}</p>
       <TidyList :ref="(el) => { lists.series = el }" :section="series" :busy="busy" @open="emit('open', $event)" @merge="merging = { kind: 'series', keys: $event, changed: '' }" @dirty="setDirty('series', $event)">
