@@ -52,9 +52,11 @@ function answerFaq(id) {
 
 // 送出打的字：空白不送；上限 100 字由輸入框的 maxlength 擋
 // 導覽途中問問題：先把導覽的說明收起來、顯示對話，問完按「繼續導覽」回到原本那一站
+// 正在選身分時問問題：離開選身分，回到對話（不然回答被選身分的畫面擋住，要按「取消」才看得到）
 function send() {
   const question = text.value.trim()
   if (!question) return
+  picking.value = false
   if (askState.tour) askState.tour.paused = true
   addMessage({ from: 'me', text: question })
   reply(askSite(question), question)
