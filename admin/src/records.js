@@ -12,6 +12,7 @@
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
 //   noBatch（整種資料的設定）：不提供新增多筆（專欄）
 //   copyOnly（整種資料的設定）：新增多筆「複製上一筆」只複製這幾格
+//   zhOnly：只在中文分頁顯示（沒有分中英文、英文在別處填的格子，例如專欄的發布日期、系列、標籤、作者、原文連結）
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
 //   example：(values, 格子) => 灰字範例（空白時顯示，按 Tab 才帶入，見 fields/TextField.vue）
 //   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, own) => 錯誤訊息（擋存檔；own 是自己的 id：編輯中的那一筆與送出過的，lib/doi.js 的 ownPublications）；detail：旁邊放「看詳情頁」
@@ -263,19 +264,20 @@ export const RECORDS = {
     noBatch: true,
     fields: [
       { key: 'title', label: '標題', input: 'text', languages: 2, required: true },
-      { key: 'date', label: '發布日期', input: 'date', languages: 1, required: true },
+      { key: 'date', label: '發布日期', input: 'date', languages: 1, required: true, zhOnly: true },
       {
         key: 'doc', label: '內文（Google 文件）', input: 'doc', languages: 2, detail: true,
         // 公開的文章要有內文；草稿不擋。連結格式在 lib/convert.js 的 checkRecord 檢查（中英文各自）
         check: (values) => (values.publish && !String(values.doc_zh ?? '').trim() && !String(values.doc_en ?? '').trim() ? '公開前至少要有一份 Google 文件' : ''),
       },
       { key: 'summary', label: '摘要', input: 'long', languages: 2 },
-      { key: 'series', label: '系列', input: 'series', languages: 2 },
+      // 發布日期、系列、標籤、作者、原文連結：英文分頁不顯示（系列與標籤的英文在新增時一起填，作者的英文名字在加入時填）
+      { key: 'series', label: '系列', input: 'series', languages: 2, zhOnly: true },
       // 寫兩欄：tags（中文）與 tags_en（英文），依位置配對（shared/related.js 的 tagPairs）
-      { key: 'tags', label: '標籤', input: 'tags', languages: 1, columns: ['tags', 'tags_en'] },
+      { key: 'tags', label: '標籤', input: 'tags', languages: 1, columns: ['tags', 'tags_en'], zhOnly: true },
       // 預設是教授；可以增加或刪除，直接打姓名（不必是研究室成員）。只有教授時試算表存空白（lib/convert.js）
-      { key: 'author_ids', label: '作者', input: 'authors', languages: 1 },
-      { key: 'original_url', label: '原文連結', input: 'url', languages: 1 },
+      { key: 'author_ids', label: '作者', input: 'authors', languages: 1, zhOnly: true },
+      { key: 'original_url', label: '原文連結', input: 'url', languages: 1, zhOnly: true },
       { key: 'publish', label: '公開這篇文章', input: 'check', languages: 1, hint: '未勾選時會存為草稿，不正式公開。' },
     ],
     defaults: (records, now) => ({ date: today(now), publish: false }),

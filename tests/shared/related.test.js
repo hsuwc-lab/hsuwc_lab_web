@@ -108,3 +108,9 @@ test('authorNames：空白代表教授；professor、成員 id、直接打的姓
   assert.deepEqual(authorNames('m-2019-gone-ms', { members, professor }), [])
   assert.deepEqual(authorNames('~m-2025-chen-pohan-ms', { members, professor }), [])   // 中間畫面用來藏未公開成員
 })
+
+test('authorNames：直接輸入的作者可以帶英文名字（中文｜英文），顯示成「中文 英文」', async () => {
+  const { authorNames } = await import('../../shared/related.js')
+  assert.deepEqual(authorNames('professor,王小明｜Xiaoming Wang,李小華', { professor: { text_zh: '許文錦', text_en: 'Wen-Chin Hsu' } }), ['許文錦 Wen-Chin Hsu', '王小明 Xiaoming Wang', '李小華'])
+  assert.deepEqual(authorNames('王小明|Xiaoming Wang'), ['王小明 Xiaoming Wang'])
+})

@@ -91,3 +91,14 @@ export function addTags(value, input, existing = []) {
 export function tagNameError({ zh, en } = {}) {
   return /[,，、]/.test(String(zh ?? '')) || /[,，]/.test(String(en ?? '')) ? '標籤名稱不能有逗號' : ''
 }
+
+// 專欄作者：直接輸入的作者填中文（必填）與英文（選填），存成「中文｜英文」（沒有英文就只有中文）
+// 名字不能有逗號、頓號或「｜」：author_ids 用逗號、頓號分隔，「｜」分開中英文
+export function authorNameError({ zh, en } = {}) {
+  return /[,，、｜|]/.test(`${zh ?? ''}${en ?? ''}`) ? '名字不能有逗號、頓號或「｜」' : ''
+}
+export function addAuthor(value, { zh, en }) {
+  const token = [String(zh ?? '').trim(), String(en ?? '').trim()].filter(Boolean).join('｜')
+  if (!String(zh ?? '').trim() || value.list.includes(token)) return { ...value, pending: '' }
+  return { list: [...value.list, token], pending: '' }
+}

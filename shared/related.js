@@ -115,7 +115,8 @@ export function columnNames(columns = []) {
   }
 }
 
-// 專欄作者（author_ids）：一格裡可以混著 professor（教授）、成員 id、直接打的姓名（不必是研究室成員），
+// 專欄作者（author_ids）：一格裡可以混著 professor（教授）、成員 id、直接輸入的姓名（不必是研究室成員；
+// 可以帶英文名字，寫成「中文｜英文」，半形「|」也認得），
 // 逗號或頓號分隔；空白代表教授（舊資料與 Google 表單）。回傳顯示用的姓名 [「中文 英文」]
 // members 傳公開的成員：找不到的成員 id 略過、不顯示 id；「~」開頭是後台中間畫面用來藏未公開成員的，也略過
 export function authorNames(text, { members = [], professor = null } = {}) {
@@ -130,6 +131,7 @@ export function authorNames(text, { members = [], professor = null } = {}) {
       const member = members.find((m) => m.id === token)
       return member ? [person(member.name_zh, member.name_en)] : []
     }
-    return [token]
+    const [zh, en] = token.split(/[｜|]/).map((part) => part.trim())
+    return [person(zh, en)]
   })
 }

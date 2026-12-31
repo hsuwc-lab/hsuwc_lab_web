@@ -49,7 +49,7 @@ const blank = (value) => !String(value ?? '').trim()
 
 // 這一次要顯示的格子：showIf 為假的不顯示；提示、選項、必填依目前的內容算好
 const fields = computed(() => fieldsOf(state.value.tab)
-  .filter((field) => !field.showIf || field.showIf(state.value.values))
+  .filter((field) => (!field.showIf || field.showIf(state.value.values)) && !(field.zhOnly && props.lang === 'en'))
   .map((field) => ({
     ...field,
     target: 'rec',

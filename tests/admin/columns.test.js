@@ -318,3 +318,17 @@ test('作者：新文章預設帶入教授；只有教授時試算表存空白�
   assert.equal(checkRecord(TAB, { ...opened, author_ids: { list: [], pending: '' } }).author_ids, '至少要有一位作者')
   assert.equal(checkRecord(TAB, { ...opened, author_ids: { list: ['professor'], pending: '王' } }).author_ids, '輸入框還有字，請按 Enter 加入，或把字清掉')
 })
+
+test('作者：加入時填中文（必填）與英文（選填），存成「中文｜英文」；名字不能有逗號、頓號或｜', async () => {
+  const { addAuthor, authorNameError } = await import('../../admin/src/lib/names.js')
+  assert.deepEqual(addAuthor({ list: ['professor'], pending: '' }, { zh: ' 王小明 ', en: ' Xiaoming Wang ' }), { list: ['professor', '王小明｜Xiaoming Wang'], pending: '' })
+  assert.deepEqual(addAuthor({ list: ['professor'], pending: '' }, { zh: '李小華', en: '' }), { list: ['professor', '李小華'], pending: '' })
+  assert.deepEqual(addAuthor({ list: ['李小華'], pending: '' }, { zh: '李小華', en: '' }).list, ['李小華'])
+  assert.equal(authorNameError({ zh: '王、小明', en: '' }), '名字不能有逗號、頓號或「｜」')
+  assert.equal(authorNameError({ zh: '王小明', en: 'Wang, Xiaoming' }), '名字不能有逗號、頓號或「｜」')
+  assert.equal(authorNameError({ zh: '王小明', en: 'Xiaoming Wang' }), '')
+  const { formToRecord } = await import('../../admin/src/lib/convert.js')
+  const form = recordToForm(TAB, old)
+  assert.equal(formToRecord(TAB, { ...form, author_ids: { list: ['professor', '王小明｜Xiaoming Wang'], pending: '' } }).author_ids, 'professor,王小明｜Xiaoming Wang')
+  assert.deepEqual(recordToForm(TAB, { ...old, author_ids: 'professor,王小明｜Xiaoming Wang' }).author_ids.list, ['professor', '王小明｜Xiaoming Wang'])
+})
