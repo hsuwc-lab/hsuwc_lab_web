@@ -218,3 +218,66 @@ test('讀不到文件的提醒：上次更新讀不到；已經換了連結就�
   assert.equal(docErrorNote(errors, 'c-1', 'en', '', opened), '')
   assert.equal(docErrorNote(undefined, 'c-1', 'zh', '', opened), '')
 })
+
+test('等待上線：合併的領域寫成「健康、醫療 → 醫療照護」，刪除的領域可以還原並說明不會自動加回', async () => {
+  const { pendingChanges, mergeNotes } = await import('../../admin/src/lib/pending.js')
+  const baseline = {
+    collab_fields: [{ id: 'health', name_zh: '健康' }, { id: 'med', name_zh: '醫療' }, { id: 'care', name_zh: '醫療照護' }, { id: 'gone', name_zh: '單純刪掉' }],
+    projects: [{ id: 'p-1', title_zh: '計畫一', collab_fields: 'health' }, { id: 'p-2', title_zh: '計畫二', collab_fields: 'med' }],
+    publications: [{ id: 'pub-1', title: '著作一', collab_fields: 'med,care' }],
+  }
+  const records = {
+    collab_fields: [{ id: 'care', name_zh: '醫療照護' }],
+    projects: [{ id: 'p-1', title_zh: '計畫一', collab_fields: 'care' }, { id: 'p-2', title_zh: '計畫二', collab_fields: 'care' }],
+    publications: [{ id: 'pub-1', title: '著作一', collab_fields: 'care' }],
+  }
+  const changes = pendingChanges(records, baseline)
+  assert.deepEqual(mergeNotes(changes, records, baseline), ['健康、醫療 → 醫療照護'])
+  const removed = changes.filter((c) => c.tab === 'collab_fields').map((c) => c.title)
+  assert.deepEqual(removed.sort(), ['健康', '單純刪掉', '醫療'].sort())
+  const { recordStep } = await import('../../admin/src/lib/pending.js')
+  const step = recordStep(changes.find((c) => c.key === 'health'), records, baseline)
+  assert.equal(step.type, 'insert')
+  assert.match(step.note, /不會自動加回原本的計畫與著作/)
+})
+
+test('mergeNotes：比對每一篇前後的差別，只認原本沒有、現在多出來、而且每一篇都相同的領域；判斷不出來就不寫', async () => {
+  const { pendingChanges, mergeNotes } = await import('../../admin/src/lib/pending.js')
+  const notes = (baseline, records) => mergeNotes(pendingChanges(records, baseline), records, baseline)
+  const fields = [{ id: 'env', name_zh: '環境' }, { id: 'health', name_zh: '健康' }]
+  // 上次同步是 env,care，現在是 env,health：care 合併到 health（不是「→ 環境」）
+  assert.deepEqual(notes(
+    { collab_fields: [...fields, { id: 'care', name_zh: '健康照護' }], projects: [{ id: 'p-1', collab_fields: 'env,care' }], publications: [] },
+    { collab_fields: fields, projects: [{ id: 'p-1', collab_fields: 'env,health' }], publications: [] },
+  ), ['健康照護 → 健康'])
+  // 有一篇原本就有保留的領域：用另一篇多出來的判斷，並確認這一篇現在也有它
+  assert.deepEqual(notes(
+    { collab_fields: [...fields, { id: 'care', name_zh: '健康照護' }], projects: [{ id: 'p-1', collab_fields: 'care,health' }, { id: 'p-2', collab_fields: 'care' }], publications: [] },
+    { collab_fields: fields, projects: [{ id: 'p-1', collab_fields: 'health' }, { id: 'p-2', collab_fields: 'health' }], publications: [] },
+  ), ['健康照護 → 健康'])
+  // 某一篇另外多加了別的領域：共同多出來的只有一個，照樣認得
+  assert.deepEqual(notes(
+    { collab_fields: [...fields, { id: 'care', name_zh: '健康照護' }], projects: [{ id: 'p-1', collab_fields: 'care' }, { id: 'p-2', collab_fields: 'care' }], publications: [] },
+    { collab_fields: fields, projects: [{ id: 'p-1', collab_fields: 'health,env' }, { id: 'p-2', collab_fields: 'health' }], publications: [] },
+  ), ['健康照護 → 健康'])
+  // 只是拿掉再刪除：沒有多出來的領域 → 不寫
+  assert.deepEqual(notes(
+    { collab_fields: [...fields, { id: 'care', name_zh: '健康照護' }], projects: [{ id: 'p-1', collab_fields: 'env,care' }], publications: [] },
+    { collab_fields: fields, projects: [{ id: 'p-1', collab_fields: 'env' }], publications: [] },
+  ), [])
+  // 多出來兩個，判斷不出是哪一個 → 不寫
+  assert.deepEqual(notes(
+    { collab_fields: [...fields, { id: 'care', name_zh: '健康照護' }], projects: [{ id: 'p-1', collab_fields: 'care' }], publications: [] },
+    { collab_fields: fields, projects: [{ id: 'p-1', collab_fields: 'env,health' }], publications: [] },
+  ), [])
+  // 兩篇多出來的不一樣 → 不寫
+  assert.deepEqual(notes(
+    { collab_fields: [...fields, { id: 'care', name_zh: '健康照護' }], projects: [{ id: 'p-1', collab_fields: 'care' }, { id: 'p-2', collab_fields: 'care' }], publications: [] },
+    { collab_fields: fields, projects: [{ id: 'p-1', collab_fields: 'health' }, { id: 'p-2', collab_fields: 'env' }], publications: [] },
+  ), [])
+  // 原本就有的那一篇現在沒有保留的領域 → 不寫
+  assert.deepEqual(notes(
+    { collab_fields: [...fields, { id: 'care', name_zh: '健康照護' }], projects: [{ id: 'p-1', collab_fields: 'care' }, { id: 'p-2', collab_fields: 'care,health' }], publications: [] },
+    { collab_fields: fields, projects: [{ id: 'p-1', collab_fields: 'health' }, { id: 'p-2', collab_fields: 'env' }], publications: [] },
+  ), [])
+})

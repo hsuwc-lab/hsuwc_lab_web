@@ -163,6 +163,12 @@ export const PAGES = [
   { id: 'news', path: '/news' },
 ].map((page) => ({ ...page, label: zh.nav[page.id], forms: FORMS.filter((form) => form.page === page.id).map((form) => form.id) }))
 
+// 整理名稱的整頁（網址 #/<hash>），放在所屬頁面選單的「編輯」組；畫面在 App.vue 依 id 切換
+export const TIDY = [
+  { id: 'collab', page: 'research', hash: 'collab', label: '整理跨領域合作' },
+  { id: 'column', page: 'column', hash: 'column-tidy', label: '整理系列與標籤' },
+]
+
 export const SHARED = { id: 'shared', label: 'Footer', forms: FORMS.filter((form) => form.page === 'shared').map((form) => form.id) }
 
 // 前台網址（/zh/people/theses）屬於哪一頁：詳情頁、子頁面歸到上層，和前台導覽列的判斷相同

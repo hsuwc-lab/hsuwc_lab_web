@@ -79,12 +79,12 @@ async function remove(index) {
         <button v-if="canAdd" type="button" class="item add" @click="startAdding">＋ 新增標籤{{ text ? `「${text}」` : '' }}</button>
         <button v-for="tag in matches" :key="tag.zh" type="button" class="item" @click="add(tag)">{{ label(tag) }}</button>
       </template>
-      <form v-else class="add-form" @submit.prevent="draft.zh.trim() && !draftError && add({ ...draft })">
+      <form v-else class="add-form" @submit.prevent="draft.zh.trim() && draft.en.trim() && !draftError && add({ ...draft })">
         <input v-model="draft.zh" class="add-name" type="text" placeholder="標籤名稱（中文，必填）" aria-label="標籤名稱（中文）" />
-        <input v-model="draft.en" type="text" lang="en" placeholder="Tag (English, optional)" aria-label="標籤名稱（English）" />
+        <input v-model="draft.en" type="text" lang="en" placeholder="Tag (English, required)" aria-label="標籤名稱（English）" />
         <div class="add-actions">
           <button type="button" class="btn small" @click="adding = false">取消</button>
-          <button type="submit" class="btn small main" :disabled="!draft.zh.trim() || Boolean(draftError)">加入</button>
+          <button type="submit" class="btn small main" :disabled="!draft.zh.trim() || !draft.en.trim() || Boolean(draftError)">加入</button>
         </div>
         <p v-if="draftError" class="field-err" role="alert">{{ draftError }}</p>
       </form>

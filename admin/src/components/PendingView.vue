@@ -10,7 +10,7 @@ import { RECORDS } from '../records.js'
 import { fieldColumns, formOfTarget, splitTarget } from '../forms.js'
 import { rowKey } from '../lib/rows.js'
 import { listItems, rebase } from '../lib/list.js'
-import { listLines, displayValue, fieldLabel, restoreOrder, recordStep as buildStep } from '../lib/pending.js'
+import { listLines, displayValue, fieldLabel, restoreOrder, mergeNotes, recordStep as buildStep } from '../lib/pending.js'
 import { columnDocErrors } from '../columnDocErrors.js'
 
 const props = defineProps({
@@ -51,9 +51,19 @@ const isLong = (item) => String(item.before ?? '').length > 80 || String(item.af
 // 欄位表單與照片是改格子，刪除的列無法這樣還原；清單整份寫回，整個區塊被刪掉也能還原
 const infoOf = (target) => formOfTarget(target)
 const isRecord = (change) => Boolean(RECORDS[change.tab])
+// 跨領域合作：新增的跟著計畫或著作，不能單獨還原；被刪掉的（合併或刪除）可以一筆一筆還原（lib/pending.js 的 recordStep）
+const isCollabRemoved = (change) => change.tab === 'collab_fields' && change.kind === 'removed'
+const byStep = (change) => isRecord(change) || isCollabRemoved(change)
+// 合併的領域寫成「健康、醫療 → 醫療照護」
+const merges = computed(() => mergeNotes(props.changes, store.records, props.baseline))
+// 畫面上把 id 換成名稱時，已經被刪掉的領域用上次同步的名稱
+const names = computed(() => ({
+  ...store.records,
+  collab_fields: [...(store.records.collab_fields ?? []), ...(props.baseline.collab_fields ?? []).filter((f) => !(store.records.collab_fields ?? []).some((now) => now.id === f.id))],
+}))
 const changeOf = (target) => props.changes.find((c) => c.target === target)
 const editable = (change) => {
-  if (isRecord(change)) return true
+  if (byStep(change)) return true
   const info = infoOf(change.target)
   if (!info) return false
   return info.form.kind === 'list' || change.kind !== 'removed'
@@ -61,7 +71,7 @@ const editable = (change) => {
 // 名稱：表單的名稱，表單有好幾格時再加上是哪一格
 function labelOf(target) {
   const change = changeOf(target)
-  if (change && isRecord(change)) return change.title
+  if (change && byStep(change)) return change.title
   const { form, field } = infoOf(target)
   return field && form.fields.length > 1 ? `${form.label}・${field.label}` : form.label
 }
@@ -141,7 +151,7 @@ async function restore(targets) {
   busy.value = true
   failures.value = []
   const done = []
-  const records = restoreOrder(targets.map(changeOf).filter((change) => change && isRecord(change)).map((change) => ({ ...recordStep(change), target: change.target })))
+  const records = restoreOrder(targets.map(changeOf).filter((change) => change && byStep(change)).map((change) => ({ ...recordStep(change), target: change.target })))
   for (const target of targets.filter((t) => !records.some((step) => step.target === t))) {
     const { before, result } = await restoreOne(target)
     if (result.status === 'saved') done.push({ target, before })
@@ -214,7 +224,10 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
 
     <section v-for="group in groups" :key="group.tab" class="group">
       <h2>{{ group.label }}</h2>
-      <p v-if="group.tab === 'collab_fields'" class="note">跟著計畫或著作一起新增，不能單獨還原</p>
+      <template v-if="group.tab === 'collab_fields'">
+        <p v-for="line in merges" :key="line" class="merge-line">合併：{{ line }}</p>
+        <p class="note">新增的領域跟著計畫或著作一起新增，不能單獨還原。刪除的領域可以還原，但不會自動加回原本的計畫與著作</p>
+      </template>
       <p v-else-if="!group.items.some(editable)" class="note">請在試算表修改</p>
       <ul>
         <li v-for="change in group.items" :key="`${change.kind}:${change.key}`" class="item">
@@ -230,7 +243,7 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
             <span class="title">{{ editable(change) ? labelOf(change.target) : change.title }}</span>
             <template v-if="editable(change)">
               <!-- 已經從試算表刪掉的一筆沒有表單可以打開，只能還原 -->
-              <button v-if="!(isRecord(change) && change.kind === 'removed' && !change.hidden)" type="button" class="link" @click="emit('edit', change.target)">修改</button>
+              <button v-if="!(byStep(change) && change.kind === 'removed' && !change.hidden)" type="button" class="link" @click="emit('edit', change.target)">修改</button>
               <button type="button" class="link" :disabled="busy" @click="restore([change.target])">還原</button>
             </template>
           </div>
@@ -252,7 +265,7 @@ const restorable = computed(() => props.changes.filter(editable).map((change) =>
               <span class="field">{{ isPhoto(change) ? '檔名' : isRecord(change) ? fieldLabel(change.tab, item.field) : FIELD_NAMES[item.field] ?? item.field }}</span>
               <template v-if="isLong(item)">內容有修改</template>
               <template v-else-if="isRecord(change)">
-                <span class="before">{{ displayValue(change.tab, item.field, item.before, store.records) }}</span> → <span class="after">{{ displayValue(change.tab, item.field, item.after, store.records) }}</span>
+                <span class="before">{{ displayValue(change.tab, item.field, item.before, names) }}</span> → <span class="after">{{ displayValue(change.tab, item.field, item.after, names) }}</span>
               </template>
               <template v-else><span class="before">{{ show(item.before) }}</span> → <span class="after">{{ show(item.after) }}</span></template>
             </li>
@@ -279,6 +292,7 @@ h1 { font: 32px/1.25 var(--disp); }
 .group { margin-top: 32px; }
 .group h2 { font: 22px var(--disp); padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
 .note { margin-top: 6px; font-size: 14px; color: var(--mute); }
+.merge-line { margin-top: 6px; font-weight: 600; }
 .item { padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .item-head input { width: 20px; height: 20px; accent-color: var(--blue); }

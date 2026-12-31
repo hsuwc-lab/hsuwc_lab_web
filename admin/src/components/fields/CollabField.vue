@@ -60,6 +60,10 @@ function addNew() {
     addError.value = '請填中文名稱'
     return
   }
+  if (!nameEn.value.trim()) {
+    addError.value = '請填英文名稱'   // 英文必填（維護者決定）
+    return
+  }
   // 名稱和既有的領域相同：直接帶入原本的，不新增
   const same = sameField(nameZh.value, fields.value) ?? (nameEn.value.trim() ? sameField(nameEn.value, fields.value) : undefined)
   const pending = props.value.filter((item) => typeof item !== 'string')
@@ -122,7 +126,7 @@ function openNew() {
       <div v-else class="new">
         <label :for="`n-zh-${field.target}-${column}`">中文名稱<span class="req">必填</span></label>
         <input :id="`n-zh-${field.target}-${column}`" ref="zhInput" v-model="nameZh" type="text" lang="zh-Hant" @keydown.enter.prevent="addNew" />
-        <label :for="`n-en-${field.target}-${column}`">英文名稱</label>
+        <label :for="`n-en-${field.target}-${column}`">英文名稱<span class="req">必填</span></label>
         <input :id="`n-en-${field.target}-${column}`" v-model="nameEn" type="text" lang="en" @keydown.enter.prevent="addNew" />
         <p v-if="addError" class="field-err">{{ addError }}</p>
         <div v-if="similar.length" class="similar">
@@ -144,6 +148,8 @@ function openNew() {
       </div>
       <p v-if="added" class="added" role="status">{{ added }}</p>
     </div>
+    <!-- 存檔時的錯誤（例如「有一個跨領域合作已經被合併或刪除，請重新選」），樣式同其他欄位；單筆與新增多筆共用這個元件 -->
+    <p v-if="error" class="field-err">{{ error }}</p>
     <p v-if="note" class="hint">{{ note }}</p>
   </div>
 </template>

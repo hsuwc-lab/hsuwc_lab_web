@@ -13,6 +13,11 @@ const USES = {
     ['news', (row) => [row.related_id]],
   ],
   undergrad_projects: [['news', (row) => [row.related_id]]],
+  // 跨領域合作：還有計畫或著作用到就不能刪（要刪請用「整理跨領域合作」的合併）
+  collab_fields: [
+    ['projects', (row) => splitList(row.collab_fields)],
+    ['publications', (row) => splitList(row.collab_fields)],
+  ],
 }
 
 // 回傳 [{ tab, id, title }]；沒有人引用是 []

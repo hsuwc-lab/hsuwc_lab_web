@@ -22,6 +22,7 @@
 import zh from '../../src/locales/zh.json' with { type: 'json' }
 import { isMemberId, isYoutubeUrl } from '../../shared/related.js'
 import { duplicateOf } from './lib/doi.js'
+import { collabGone } from './lib/collabTidy.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const today = (now) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
@@ -120,7 +121,7 @@ export const RECORDS = {
       { key: 'funder', label: '補助單位', input: 'text', languages: 2, suggest: (records, column) => used(records, 'projects', column) },
       { key: 'project_no', label: '計畫編號', input: 'text', languages: 1 },
       { key: 'area', label: '本室研究領域', input: 'pills', languages: 1, options: areaOptions },
-      { key: 'collab_fields', label: '跨領域合作', input: 'collab', languages: 1 },
+      { key: 'collab_fields', label: '跨領域合作', input: 'collab', languages: 1, check: (values, records) => collabGone(values, records) },
       { key: 'summary', label: '摘要', input: 'long', languages: 2 },
       { key: 'description', label: '詳細介紹', input: 'long', languages: 2, detail: true },
       { key: 'outcomes', label: '研究成果', input: 'long', languages: 2, detail: true },
@@ -165,7 +166,7 @@ export const RECORDS = {
         options: (records) => [...new Set([...INDEXES, ...(records.publications ?? []).flatMap((p) => splitList(p.index))])].map((value) => ({ value, label: value })),
       },
       { key: 'area', label: '本室研究領域', input: 'pills', languages: 1, options: areaOptions },
-      { key: 'collab_fields', label: '跨領域合作', input: 'collab', languages: 1 },
+      { key: 'collab_fields', label: '跨領域合作', input: 'collab', languages: 1, check: (values, records) => collabGone(values, records) },
       { key: 'tags', label: '標籤', input: 'text', languages: 1, hint: '論文的關鍵字，以分號分隔' },
       { key: 'with_students', label: '有研究生共同作者', input: 'check', languages: 1, hint: '首頁「指導研究生期刊論文」的數字靠它計算' },
       { key: 'featured', label: '列為代表著作', input: 'check', languages: 1, hint: '研究著作分頁最上方的「代表著作」' },
