@@ -117,6 +117,12 @@
   "notThis": "不是這個？", "otherChoices": "其他可能：", "whichOne": "你想問的是哪一個？", "isThisOne": "你想問的是這個嗎？", "guideSeparator": "：", "noneOfThese": "都不是",
   "notFound": "我找不到這個問題的答案。", "tryAgain": "可以換個說法再問一次。", "seePages": "或許可以參考這些頁面：",
   "emailUs": "也歡迎寄 Email 給老師：", "report": "把這個問題告訴我們 ↗",
+  "alsoFound": "另外找到 {n} 筆相關內容", "relatedFound": "網站上另外找到 {n} 筆相關內容：", "found": "網站上找到 {n} 筆相關內容：",
+  "kindPage": "可以到這一頁看看：", "showMore": "再看 {n} 筆",
+  "kinds": {
+    "publications": "研究著作", "projects": "研究計畫", "theses": "學位論文", "members": "成員",
+    "news": "消息與獲獎", "undergrad": "歷屆專題", "columns": "教授專欄"
+  },
   "links": {
     "profile": "教授介紹", "research": "研究成果", "publications": "研究著作", "column": "教授專欄",
     "undergrad": "大學部專題研究", "undergrad-join": "加入專題", "people": "研究團隊", "people-join": "想加入實驗室？",

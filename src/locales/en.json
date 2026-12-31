@@ -117,6 +117,12 @@
   "notThis": "Not this one?", "otherChoices": "Maybe one of these:", "whichOne": "Which one did you mean?", "isThisOne": "Did you mean this?", "guideSeparator": ": ", "noneOfThese": "None of these",
   "notFound": "I couldn't find an answer to that.", "tryAgain": "Try asking in a different way.", "seePages": "These pages might help:",
   "emailUs": "You're also welcome to email the professor:", "report": "Tell us about this question ↗",
+  "alsoFound": "{n} related item found | {n} related items found", "relatedFound": "Also found {n} related item on the site: | Also found {n} related items on the site:", "found": "Found {n} related item on the site: | Found {n} related items on the site:",
+  "kindPage": "You can find it on this page:", "showMore": "Show {n} more",
+  "kinds": {
+    "publications": "Publications", "projects": "Research Projects", "theses": "Theses", "members": "Members",
+    "news": "News & Awards", "undergrad": "Undergraduate Projects", "columns": "Perspectives"
+  },
   "links": {
     "profile": "About the Professor", "research": "Publications & Projects", "publications": "Publications", "column": "Perspectives",
     "undergrad": "Undergraduate Research", "undergrad-join": "Join a Project", "people": "People", "people-join": "Join Our Lab",

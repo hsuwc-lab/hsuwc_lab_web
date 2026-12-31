@@ -4,6 +4,7 @@ import { siteData } from './siteData.js'
 import { getSetting, pick } from './content.js'
 import { ask, buildIndex } from '../../shared/ask.js'
 import { reportUrl } from '../../shared/askLinks.js'
+import { toDocs } from '../../shared/askDocs.js'
 
 // 開頭的問題按鈕最多幾個（規格：最多 5 個，太多會把輸入框擠到很下面）
 const FEATURED_LIMIT = 5
@@ -46,14 +47,15 @@ function phrasesOf(row) {
   return [row.question_zh, ...lines(row.phrases_zh), row.question_en, ...lines(row.phrases_en)].filter(Boolean)
 }
 
-// 建索引要把每一種問法拆成詞，不必每問一次就重算：記住上次用的是哪一份問答，同一份就沿用
-// 後台的中間畫面換掉 siteData.faq 時是一份新的陣列，就會重新建立
-let cached = { source: null, index: null }
+// 建索引要把每一種問法、每一筆資料都拆成詞，不必每問一次就重算：記住上次用的是哪幾份資料，都一樣就沿用
+// 後台的中間畫面換掉 siteData 的某個分頁時，那個分頁是一份新的陣列，就會重新建立
+const SOURCES = ['faq', 'publications', 'projects', 'members', 'news', 'undergrad_projects', 'columns', 'research', 'collab_fields']
+let cached = { sources: [], index: null }
 function siteIndex() {
-  if (cached.source !== siteData.faq) {
+  const sources = SOURCES.map((key) => siteData[key])
+  if (sources.some((source, i) => source !== cached.sources[i])) {
     const faqs = getFaqs().map((row) => ({ id: row.id, phrases: phrasesOf(row) }))
-    // 搜尋網站資料（docs）在第二段才接上
-    cached = { source: siteData.faq, index: buildIndex({ faqs, docs: [] }) }
+    cached = { sources, index: buildIndex({ faqs, docs: toDocs(siteData) }) }
   }
   return cached.index
 }

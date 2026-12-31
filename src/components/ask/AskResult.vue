@@ -1,8 +1,11 @@
 <script setup>
 // 小幫手的一則回答：依比對結果（shared/ask.js 的 ask）顯示
 //   answer：「你想問的是：〈問題〉」＋答案＋連結；下方「不是這個？」，點了改列其他可能
-//   choose：「你想問的是哪一個？」＋最多 3 題＋「都不是」
-//   none：「我找不到這個問題的答案」＋換個說法、訪客導覽的三個頁面、Email、回報表單
+//   choose：「你想問的是哪一個？」＋最多 3 題＋「都不是」；另有相關資料時接著列出
+//   found：「網站上找到 N 筆相關內容」，依種類分組
+//   none：只打了「論文」「最新消息」這種詞時，給那一頁的連結；
+//         否則「我找不到這個問題的答案」＋換個說法、訪客導覽的三個頁面、Email、回報表單
+//   answer 另有相關資料時加一行「另外找到 N 筆相關內容」，點了才展開
 // 前台的面板與後台的「試問看看」都用這個元件，所以只顯示、不改對話：
 // 訪客選了某一題或按「都不是」，用 emit 通知外層，由外層決定接下來放什麼
 //
@@ -14,6 +17,8 @@ import MapButton from '../MapButton.vue'
 import { askReportLink, faqAnswer, faqQuestion, getFaq } from '../../utils/ask.js'
 import { getSetting } from '../../utils/content.js'
 import { ASK_LINKS, linkCodes } from '../../../shared/askLinks.js'
+import { kindPages } from '../../../shared/askDocs.js'
+import AskDocList from './AskDocList.vue'
 import { VISITOR_GUIDE } from '../../utils/visitorGuide.js'
 import { chooseLeadKey } from '../../utils/askUi.js'
 
@@ -42,7 +47,16 @@ const choices = computed(() => {
   return []
 })
 
-const isNone = computed(() => !answer.value && !choices.value.length)
+// 搜尋到的網站資料（第一段的回答、選了某一題、「都不是」都沒有這一項）
+const docs = computed(() => props.result.docs ?? [])
+// 直接回答時，相關資料先收起來，按了「另外找到 N 筆相關內容」才展開：答案才是重點
+const showDocs = ref(false)
+
+// 只打了種類詞（論文、最新消息、老師）、沒有別的線索：不說「找不到」，給那一頁的連結
+const pages = computed(() => (props.result.type === 'none' ? kindPages(props.result.kinds) : []))
+
+const isFound = computed(() => props.result.type === 'found' && docs.value.length > 0)
+const isNone = computed(() => !answer.value && !choices.value.length && !isFound.value && !pages.value.length)
 
 // 答案下方的連結：頁面用 RouterLink；email、map 直接顯示 Email 與地址（沒填就不顯示）
 const email = computed(() => getSetting('email', locale.value))
@@ -76,6 +90,12 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
         <MapButton v-if="mapUrl" :href="mapUrl" />
       </p>
       <button v-if="!showOthers" type="button" class="ask-text-button" @click="notThis">{{ t('ask.notThis') }}</button>
+      <template v-if="docs.length">
+        <button type="button" class="ask-text-button ask-docs-toggle" :aria-expanded="showDocs" @click="showDocs = !showDocs">
+          {{ t('ask.alsoFound', docs.length) }}
+        </button>
+        <AskDocList v-if="showDocs" :docs="docs" />
+      </template>
     </template>
 
     <template v-if="choices.length">
@@ -88,9 +108,27 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
           <button type="button" class="ask-choice ask-choice-none" @click="emit('none')">{{ t('ask.noneOfThese') }}</button>
         </li>
       </ul>
+      <template v-if="!answer && docs.length">
+        <p class="ask-lead ask-docs-lead">{{ t('ask.relatedFound', docs.length) }}</p>
+        <AskDocList :docs="docs" />
+      </template>
     </template>
 
-    <!-- 找不到（第二段接上搜尋資料前，「找到資料」也先走這裡） -->
+    <template v-if="isFound">
+      <p class="ask-text">{{ t('ask.found', docs.length) }}</p>
+      <AskDocList :docs="docs" />
+    </template>
+
+    <template v-if="pages.length">
+      <p class="ask-text">{{ t('ask.kindPage') }}</p>
+      <ul class="ask-links">
+        <li v-for="code in pages" :key="code">
+          <RouterLink :to="ASK_LINKS[code]">{{ t(`ask.links.${code}`) }} →</RouterLink>
+        </li>
+      </ul>
+    </template>
+
+    <!-- 找不到 -->
     <template v-if="isNone">
       <p class="ask-text">{{ t('ask.notFound') }}</p>
       <ol class="ask-steps">
@@ -146,6 +184,9 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
   cursor: pointer;
 }
 .ask-text-button:hover { color: var(--color-blue); }
+/* 「不是這個？」與「另外找到 N 筆相關內容」並排時隔開一點 */
+.ask-docs-toggle { margin-left: 14px; }
+.ask-result .ask-docs-lead { margin-top: 12px; }
 
 /* 選項：和面板開頭的問題按鈕同樣子；文字放不下時換行 */
 .ask-choices { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
