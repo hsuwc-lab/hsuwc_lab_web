@@ -30,21 +30,30 @@ defineProps({
 @media (prefers-reduced-motion: no-preference) {
   .ear-left { animation: ear-left 7s infinite; }
   .ear-right { animation: ear-right 7s infinite; }
-  /* 滑鼠移到整個按鈕（不只水豚）上：兩耳一起抖一下。按鈕在外層元件，所以用 :global 選到它 */
-  :global(.ask-button:hover) .ear-left { animation: ear-left-now 0.45s; }
-  :global(.ask-button:hover) .ear-right { animation: ear-right-now 0.45s; }
   /* 面板打開時耳朵停住，不要一直分散訪客的注意力 */
   .is-open .ear-left,
   .is-open .ear-right { animation: none; }
 }
 @keyframes ear-left { 0%, 94%, 100% { transform: none; } 96% { transform: rotate(-8deg); } 98% { transform: rotate(-2deg); } }
 @keyframes ear-right { 0%, 44%, 50%, 100% { transform: none; } 46% { transform: rotate(6deg); } 48% { transform: rotate(1deg); } }
-@keyframes ear-left-now { 40% { transform: rotate(-8deg); } }
-@keyframes ear-right-now { 40% { transform: rotate(6deg); } }
 
 /* 眼睛：兩個都在 SVG 裡，用 opacity 切換（eye-smile 在 SVG 裡預設 opacity="0"，CSS 的值會蓋過它） */
 .eye-serious,
 .eye-smile { transition: opacity 0.2s; }
 .is-open .eye-serious { opacity: 0; }
 .is-open .eye-smile { opacity: 1; }
+</style>
+
+<style>
+/* 滑鼠移到整個按鈕（不只水豚）上：兩耳一起抖一下
+   為什麼不寫在上面的 scoped 樣式：按鈕在外層元件（AskButton），scoped 樣式選不到它；
+   試過 :global(.ask-button:hover) .ear-left，Vue 編譯後只剩 .ask-button:hover，結果變成整顆按鈕在轉。
+   所以這兩條寫在不加 scoped 的樣式裡，用 .ask-capybara 限定範圍；動畫名稱加 ask- 開頭，不會和其他頁面撞名
+   :not(.is-open)：面板打開時耳朵停住，滑鼠移上去也不抖 */
+@media (prefers-reduced-motion: no-preference) {
+  .ask-button:hover .ask-capybara:not(.is-open) .ear-left { animation: ask-ear-left-now 0.45s; }
+  .ask-button:hover .ask-capybara:not(.is-open) .ear-right { animation: ask-ear-right-now 0.45s; }
+}
+@keyframes ask-ear-left-now { 40% { transform: rotate(-8deg); } }
+@keyframes ask-ear-right-now { 40% { transform: rotate(6deg); } }
 </style>

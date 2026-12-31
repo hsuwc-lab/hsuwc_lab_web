@@ -8,6 +8,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AskPanelCapybara from './AskPanelCapybara.vue'
 import AskResult from './AskResult.vue'
+import { openFocusTarget } from '../../utils/askUi.js'
 import { addMessage, askState } from '../../utils/askState.js'
 import { askSite, faqQuestion, getFaq, getFeaturedFaqs } from '../../utils/ask.js'
 
@@ -91,9 +92,20 @@ function measureKeyboard() {
   keyboard.value = Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))
 }
 
-// 打開時焦點移到輸入框，可以直接打字
+// 打開時的焦點：電腦版放在輸入框，可以直接打字；720px 以下或觸控裝置放在面板本身，
+// 以免手機一打開就跳出鍵盤、擋住內容（判斷寫在 utils/askUi.js）
+const panel = ref(null)
+function focusOnOpen() {
+  const target = openFocusTarget({
+    narrow: window.matchMedia('(max-width: 720px)').matches,
+    touch: window.matchMedia('(pointer: coarse)').matches,
+  })
+  if (target === 'input') input.value?.focus()
+  else panel.value?.focus()
+}
+
 onMounted(() => {
-  nextTick(() => input.value?.focus())
+  nextTick(focusOnOpen)
   window.visualViewport?.addEventListener('resize', measureKeyboard)
   window.visualViewport?.addEventListener('scroll', measureKeyboard)
 })
@@ -104,8 +116,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <!-- tabindex="-1"：讓面板本身可以拿到焦點（手機打開時用），但按 Tab 不會停在這裡 -->
   <section
+    ref="panel"
     class="ask-panel"
+    tabindex="-1"
     role="region"
     :aria-label="t('ask.title')"
     :style="{ '--ask-keyboard': `${keyboard}px` }"
@@ -184,6 +199,7 @@ onBeforeUnmount(() => {
 
 .ask-header { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 16px; border-bottom: 1px solid var(--color-rule); }
 .ask-title { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; color: var(--color-blue); }
+.ask-panel:focus { outline: none; }
 .ask-close {
   width: 32px;
   height: 32px;

@@ -15,6 +15,7 @@ import { askReportLink, faqAnswer, faqQuestion, getFaq } from '../../utils/ask.j
 import { getSetting } from '../../utils/content.js'
 import { ASK_LINKS, linkCodes } from '../../../shared/askLinks.js'
 import { VISITOR_GUIDE } from '../../utils/visitorGuide.js'
+import { chooseLeadKey } from '../../utils/askUi.js'
 
 const props = defineProps({
   result: { type: Object, required: true },   // ask() 的結果
@@ -78,7 +79,7 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
     </template>
 
     <template v-if="choices.length">
-      <p class="ask-lead">{{ answer ? t('ask.otherChoices') : t('ask.whichOne') }}</p>
+      <p class="ask-lead">{{ answer ? t('ask.otherChoices') : t(chooseLeadKey(choices.length)) }}</p>
       <ul class="ask-choices">
         <li v-for="row in choices" :key="row.id">
           <button type="button" class="ask-choice" @click="emit('pick', row.id)">{{ faqQuestion(row, locale) }}</button>
@@ -98,7 +99,8 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
           {{ t('ask.seePages') }}
           <ul class="ask-links">
             <li v-for="item in VISITOR_GUIDE" :key="item.label">
-              <RouterLink :to="item.to">{{ t(item.label) }} →</RouterLink>
+              <!-- 「學術合作：研究成果 →」：先說是給誰的，再說會去哪一頁（同首頁訪客導覽的標題與小字連結） -->
+              <RouterLink :to="item.to">{{ t(item.label) }}{{ t('ask.guideSeparator') }}{{ t(item.more) }} →</RouterLink>
             </li>
           </ul>
         </li>
@@ -166,7 +168,8 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
 /* 找不到時的四個建議：編號清單 */
 .ask-steps { margin: 8px 0 0; padding-left: 1.4em; font-size: 0.92rem; line-height: 1.7; }
 .ask-steps > li + li { margin-top: 6px; }
-.ask-steps .ask-links { margin-top: 2px; }
+/* 「學術合作：研究成果 →」比較長，一行一個 */
+.ask-steps .ask-links { flex-direction: column; margin-top: 2px; }
 .ask-steps .ask-contact { display: inline-flex; margin-top: 0; }
 .ask-steps a { color: var(--color-blue); }
 </style>

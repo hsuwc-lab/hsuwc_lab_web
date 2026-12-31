@@ -108,3 +108,11 @@ test('直接回答時附上其他可能（others），不含回答的那一題�
   // 至少有一題真的有其他可能，「不是這個？」才有東西可以列
   assert.ok(answers.some((r) => r.others.length > 0))
 })
+
+test('「得過」「看得到」剩下的「得」不會讓兩題對上：問老師得過什麼獎，不會列出論文全文那一題', () => {
+  for (const text of ['老師得過什麼獎', '教授得過哪些獎項']) {
+    const result = ask(text, index)
+    const listed = [result.faq, ...(result.faqs ?? [])].filter(Boolean).map((f) => f.id)
+    assert.ok(!listed.includes('faq-pdf'), `「${text}」列出了 ${listed.join('、')}`)
+  }
+})
