@@ -1,7 +1,7 @@
 <script setup>
 // 整理名稱的清單（整理跨領域合作、整理專欄的系列與標籤共用）：搜尋、篇數、點篇數展開、原地編輯名稱、勾選合併
 // 這裡只管畫面；名稱是否重複、影響幾篇、存檔都由頁面傳進來的函式決定（CollabTidyView.vue、ColumnTidyView.vue）
-// section：{ id, title, what（「領域」「系列」「標籤」）, empty, items, grouped, groups（分組的順序）, groupOptions（編輯時可選的學群，沒有就不能改）, editNote(item, values), nameError(item, values), save(item, values), remove?(item) }
+// section：{ id, title, what（「領域」「系列」「標籤」）, empty, items, mergeError?(keys)（不能合併的原因）, grouped, groups（分組的順序）, groupOptions（編輯時可選的學群，沒有就不能改）, editNote(item, values), nameError(item, values), save(item, values), remove?(item) }
 // item：{ key, zh, en, group（分在哪一組）, editGroup（編輯時的學群）, total, count, rows: [{ target, title, extra }], variants, deletable }
 import { computed, nextTick, ref, watch } from 'vue'
 
@@ -67,6 +67,7 @@ function mergeWith(other) {
   editing.value = null
   emit('merge', [key, other.key])
 }
+const mergeError = computed(() => props.section.mergeError?.(checked.value) ?? '')
 defineExpose({ cancelEdit, save, dirty })
 </script>
 
@@ -123,8 +124,9 @@ defineExpose({ cancelEdit, save, dirty })
         </ul>
       </div>
       <div v-if="checked.length >= 2" class="merge-bar">
-        <button type="button" class="btn main" :disabled="busy" @click="emit('merge', [...checked])">合併選取的 {{ checked.length }} 個</button>
+        <button type="button" class="btn main" :disabled="busy || Boolean(mergeError)" :aria-describedby="mergeError ? `merge-err-${section.id}` : undefined" @click="emit('merge', [...checked])">合併選取的 {{ checked.length }} 個</button>
         <button type="button" class="link" @click="checked = []">取消勾選</button>
+        <p v-if="mergeError" :id="`merge-err-${section.id}`" class="err" role="alert">{{ mergeError }}</p>
       </div>
     </template>
   </section>
@@ -156,8 +158,9 @@ h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08e
 .req { color: var(--bad); font-size: 12px; }
 .note { margin-top: 8px; font-size: 14px; color: var(--blue); }
 .err { margin-top: 8px; font-size: 14px; color: var(--bad); }
+.merge-bar .err { margin-top: 0; flex-basis: 100%; }
 .edit-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-.merge-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 12px 0; background: var(--deep); }
+.merge-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 0; background: var(--deep); }
 @media (max-width: 720px) {
   .edit, .uses, .variants { margin-left: 0; }
 }

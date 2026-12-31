@@ -9,7 +9,7 @@ import ConflictDialog from './ConflictDialog.vue'
 import { store } from '../store.js'
 import { recordKey } from '../records.js'
 import { COLLAB_CLUSTERS } from '../../../shared/clusters.js'
-import { collabUsage, mergeSteps, nameTaken, draftsUsing, replaceInDrafts } from '../lib/collabTidy.js'
+import { collabUsage, mergeSteps, mergeBlock, groupOf, nameTaken, draftsUsing, replaceInDrafts } from '../lib/collabTidy.js'
 
 const props = defineProps({
   tidy: { type: Object, required: true },          // useCollabTidy 的回傳值
@@ -40,13 +40,17 @@ const section = computed(() => ({
   nameError(item, values) {
     if (!values.zh.trim()) return { message: '請填中文名稱' }
     const taken = nameTaken(values.zh, item.key, records.value) ?? nameTaken(values.en, item.key, records.value)
-    return taken ? { message: `已經有「${nameOf(taken)}」，要合併嗎？`, mergeWith: { key: taken.id } } : null
+    if (!taken) return null
+    // 不同學群不能合併：只說明，不出現「合併」
+    if (groupOf(taken) !== groupOf(openedOf(item.key))) return { message: `已經有「${nameOf(taken)}」（${groupOf(taken)}），不同學群的領域不能合併；請換一個名稱，或先把學群改成一樣再合併` }
+    return { message: `已經有「${nameOf(taken)}」，要合併嗎？`, mergeWith: { key: taken.id } }
   },
   editNote(item, values) {
     const renamed = values.zh.trim() !== (item.zh ?? '') || values.en.trim() !== (item.en ?? '')
     return renamed && item.total ? `會影響 ${item.count}，網站上的標籤會一起換成新名稱` : ''
   },
   save: rename,
+  mergeError: (keys) => mergeBlock(keys, records.value),
   remove: (item) => { removing.value = item },
 }))
 

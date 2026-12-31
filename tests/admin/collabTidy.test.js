@@ -88,3 +88,13 @@ test('存檔前：選的跨領域合作已經被合併或刪除就擋下；還�
   assert.equal(checkRecord('projects', { ...base, collab_fields: ['medical', { name_zh: '新的', name_en: '', group: '' }] }, { records }).collab_fields, undefined)
   assert.equal(checkRecord('publications', { year: 2025, type: 'journal', title: 'T', collab_fields: ['health'] }, { records }).collab_fields, '有一個跨領域合作已經被合併或刪除，請重新選')
 })
+
+test('不同學群的領域不能合併（學群空白或不認得的算「其他」）', async () => {
+  const { mergeBlock } = await import('../../admin/src/lib/collabTidy.js')
+  assert.equal(mergeSteps({ fromIds: ['env'], toId: 'medical', records }).error, '不同學群的領域不能合併，要合併請先把學群改成一樣')
+  assert.equal(mergeSteps({ fromIds: ['unused'], toId: 'medical', records }).error, '不同學群的領域不能合併，要合併請先把學群改成一樣')
+  assert.equal(mergeBlock(['health', 'medical'], records), '')
+  assert.equal(mergeBlock(['health', 'env'], records), '不同學群的領域不能合併，要合併請先把學群改成一樣')
+  const other = { collab_fields: [{ id: 'a', name_zh: 'A', group: '' }, { id: 'b', name_zh: 'B', group: '不是學群' }] }
+  assert.equal(mergeBlock(['a', 'b'], other), '')
+})

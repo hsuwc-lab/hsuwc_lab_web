@@ -2,6 +2,7 @@
 // 純函式（tests/admin/collabTidy.test.js）；存檔流程在 useCollabTidy.js
 // 領域的 id 永遠不變：改名稱只改 collab_fields 那一列；合併是把計畫與著作裡的舊 id 換成保留的 id，再刪掉舊領域
 import { RECORDS } from '../records.js'
+import { COLLAB_CLUSTERS } from '../../../shared/clusters.js'
 
 const splitIds = (text) => String(text ?? '').split(',').map((part) => part.trim()).filter(Boolean)
 const uses = (row, ids) => splitIds(row.collab_fields).some((id) => ids.includes(id))
@@ -27,6 +28,13 @@ export function replaceFields(text, fromIds, toId) {
   return result.join(',')
 }
 
+// 不同學群（大項）的領域不能合併；學群空白或不認得的都算「其他」（和前台、後台的分組相同）
+export const groupOf = (field) => (COLLAB_CLUSTERS.includes(field?.group) ? field.group : '其他')
+export function mergeBlock(ids, records) {
+  const groups = new Set(ids.map((id) => (records.collab_fields ?? []).find((f) => f.id === id)).filter(Boolean).map(groupOf))
+  return groups.size > 1 ? '不同學群的領域不能合併，要合併請先把學群改成一樣' : ''
+}
+
 // 合併的操作（saveOps 的格式）：著作在教授試算表、計畫與領域在學生試算表，不能一次寫入
 //   publications：先改著作；student：再把計畫和刪除舊領域合成一次寫入（中途失敗時舊領域還在，資料仍然正確）
 //   total：合併後用到保留領域的篇數（同一篇原本有兩個要合併的領域只算一篇）；projects、publicationsCount 分開計數
@@ -37,6 +45,7 @@ export function mergeSteps({ fromIds, toId, records }) {
   if (!fields.some((f) => f.id === toId)) return { error: '要保留的領域已經不在了，請重新整理' }
   const gone = fromIds.find((id) => !fields.some((f) => f.id === id))
   if (gone) return { error: `「${gone}」已經不在了，請重新整理` }
+  if (mergeBlock([...fromIds, toId], records)) return { error: mergeBlock([...fromIds, toId], records) }
   const update = (tab, label) => (row) => ({
     type: 'update', tab, id: row.id, opened: { ...row }, values: { collab_fields: replaceFields(row.collab_fields, fromIds, toId) }, label: label(row),
   })
