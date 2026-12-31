@@ -241,22 +241,27 @@ export function recordStep(change, records, baseline) {
 }
 
 // 合併的跨領域合作寫成看得懂的一行：「健康、醫療 → 醫療照護」
-// 試算表沒有記錄合併，從資料推：被刪掉的領域，原本用到它的每一篇計畫與著作現在都多了同一個還在的領域，就是合併到那裡
-// 沒有任何一篇用過的（單純刪掉）不寫
+// 試算表沒有記錄合併，從每一篇計畫與著作前後的差別推：被刪掉的領域 X，原本用到它的每一篇
+//   - 「原本沒有、現在多出來」的還在的領域：有多出來的那幾篇，共同多出來的要剛好一個 T（某一篇另外多加了別的不影響）
+//   - 原本就有 T 的那幾篇（沒有多出來的）：現在也要有 T
+//   - 每一篇現在都不能再有 X
+// 判斷不出來（只是拿掉再刪除、多出來好幾個、各篇不一樣、所有篇原本就都有）就不寫，不要猜
 export function mergeNotes(changes, records, baseline) {
   const nameOf = (list, id) => { const f = list?.find((row) => row.id === id); return f ? f.name_zh || f.name_en || id : id }
   const alive = new Set((records.collab_fields ?? []).map((f) => f.id))
   const targets = new Map()   // 保留的 id → [舊名稱]
   for (const change of changes.filter((c) => c.tab === 'collab_fields' && c.kind === 'removed')) {
-    let common = null
-    for (const tab of ['projects', 'publications']) {
-      for (const before of (baseline[tab] ?? []).filter((row) => splitList(row.collab_fields).includes(change.key))) {
-        const now = splitList(records[tab]?.find((row) => row.id === before.id)?.collab_fields).filter((id) => alive.has(id))
-        common = common ? common.filter((id) => now.includes(id)) : now
-      }
-    }
-    if (!common?.length) continue
+    const pairs = ['projects', 'publications'].flatMap((tab) => (baseline[tab] ?? [])
+      .filter((row) => splitList(row.collab_fields).includes(change.key))
+      .map((row) => ({ before: splitList(row.collab_fields), now: records[tab]?.find((r) => r.id === row.id) }))
+      .filter((pair) => pair.now)   // 整篇被刪掉的不算
+      .map(({ before, now }) => ({ before, now: splitList(now.collab_fields) })))
+    if (!pairs.length || pairs.some(({ now }) => now.includes(change.key))) continue
+    const added = pairs.map(({ before, now }) => now.filter((id) => alive.has(id) && !before.includes(id))).filter((list) => list.length)
+    const common = added.reduce((acc, list) => acc.filter((id) => list.includes(id)), added[0] ?? [])
+    if (common.length !== 1) continue
     const [to] = common
+    if (!pairs.every(({ now }) => now.includes(to))) continue
     targets.set(to, [...(targets.get(to) ?? []), nameOf(baseline.collab_fields, change.key)])
   }
   return [...targets].map(([to, from]) => `${from.join('、')} → ${nameOf(records.collab_fields, to)}`)
