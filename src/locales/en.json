@@ -123,6 +123,26 @@
     "publications": "Publications", "projects": "Research Projects", "theses": "Theses", "members": "Members",
     "news": "News & Awards", "undergrad": "Undergraduate Projects", "columns": "Perspectives"
   },
+  "tour": {
+    "start": "Show me around", "who": "What would you like to see?", "cancel": "Cancel",
+    "whoOptions": { "collab": "I'm a researcher interested in collaborating", "grad": "I want to join as a graduate student", "undergrad": "I want to do an undergraduate project", "browse": "Just looking around" },
+    "count": "Stop {n} of {total}", "prev": "Previous", "stop": "End", "next": "Next", "done": "Done",
+    "expand": "Tap to expand", "resume": "Continue the tour",
+    "stops": {
+      "home": { "title": "Home", "text": "Meet the professor, the team, and the lab's achievements." },
+      "profile": { "title": "About the Professor", "text": "Get to know the professor's expertise and courses." },
+      "research": { "title": "Publications & Projects", "text": "Check the research areas on the left to see what we've worked on." },
+      "theses": { "title": "Theses", "text": "See what our graduates have written about." },
+      "people-join": { "title": "Join Our Lab", "text": "Here's how to join. Email the professor when you're ready!" },
+      "people": { "title": "People", "text": "Current members and alumni." },
+      "column": { "title": "Perspectives", "text": "Essays written by the professor." },
+      "news": { "title": "News & Awards", "text": "The latest news and awards." },
+      "undergrad-awards": { "title": "Awards", "text": "Awards our undergraduate projects have won." },
+      "undergrad-join": { "title": "Join a Project", "text": "What to know before joining a project." },
+      "undergrad-projects": { "title": "Past Projects", "text": "Projects by past undergraduate students." },
+      "contact": { "title": "Contact", "text": "Email the professor when you're ready!" }
+    }
+  },
   "links": {
     "profile": "About the Professor", "research": "Publications & Projects", "publications": "Publications", "column": "Perspectives",
     "undergrad": "Undergraduate Research", "undergrad-join": "Join a Project", "people": "People", "people-join": "Join Our Lab",

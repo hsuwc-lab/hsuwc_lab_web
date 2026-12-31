@@ -123,6 +123,26 @@
     "publications": "研究著作", "projects": "研究計畫", "theses": "學位論文", "members": "成員",
     "news": "消息與獲獎", "undergrad": "歷屆專題", "columns": "教授專欄"
   },
+  "tour": {
+    "start": "帶我逛網站", "who": "你想看哪一方面？", "cancel": "取消",
+    "whoOptions": { "collab": "我是想合作的學者", "grad": "我想讀研究所", "undergrad": "我想做專題", "browse": "隨便看看" },
+    "count": "第 {n} 站，共 {total} 站", "prev": "上一站", "stop": "結束", "next": "下一站", "done": "完成",
+    "expand": "點一下展開", "resume": "繼續導覽",
+    "stops": {
+      "home": { "title": "首頁", "text": "先認識老師、研究團隊與研究室的成就。" },
+      "profile": { "title": "教授介紹", "text": "先認識老師的專長和開設的課程。" },
+      "research": { "title": "研究成果", "text": "頁面左邊可以勾選有興趣的領域，看看做過哪些題目。" },
+      "theses": { "title": "學位論文", "text": "看看學長姐寫過什麼題目。" },
+      "people-join": { "title": "想加入實驗室？", "text": "這裡有加入的方式，準備好就寄信給老師吧！" },
+      "people": { "title": "研究團隊", "text": "現在的成員與歷屆畢業生都在這裡。" },
+      "column": { "title": "教授專欄", "text": "老師寫的文章都在這裡。" },
+      "news": { "title": "消息與獲獎", "text": "最新的消息與獲獎紀錄。" },
+      "undergrad-awards": { "title": "專題獲獎", "text": "學長姐的專題得過這些獎。" },
+      "undergrad-join": { "title": "加入專題", "text": "這裡寫了加入專題前要知道的事。" },
+      "undergrad-projects": { "title": "歷屆專題", "text": "看看歷屆學長姐做過哪些題目。" },
+      "contact": { "title": "聯絡方式", "text": "準備好了就寄信給老師吧！" }
+    }
+  },
   "links": {
     "profile": "教授介紹", "research": "研究成果", "publications": "研究著作", "column": "教授專欄",
     "undergrad": "大學部專題研究", "undergrad-join": "加入專題", "people": "研究團隊", "people-join": "想加入實驗室？",

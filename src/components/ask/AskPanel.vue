@@ -1,13 +1,17 @@
 <script setup>
-// 小幫手的面板：水豚動畫＋招呼語、開頭的問題按鈕、對話、輸入框
+// 小幫手的面板：水豚動畫＋招呼語、「帶我逛網站」、開頭的問題按鈕、對話、輸入框
 // 由 AskButton 動態載入；面板用 v-if，關閉時整個移除，打開時重新建立（水豚動畫因此每次打開播一次）
 // 對話內容不在這個元件裡，在 utils/askState.js，所以關掉再打開、換頁，對話都還在
 //
 // 不是 modal（對話框）：面板開著時頁面照常可以捲動與點選，焦點也不會被鎖在面板裡
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import AskPanelCapybara from './AskPanelCapybara.vue'
 import AskResult from './AskResult.vue'
+import AskTour from './AskTour.vue'
+import AskWalker from './AskWalker.vue'
+import { goToStop, siteTourStops } from '../../utils/askTours.js'
 import { openFocusTarget } from '../../utils/askUi.js'
 import { addMessage, askState } from '../../utils/askState.js'
 import { askSite, faqQuestion, getFaq, getFeaturedFaqs } from '../../utils/ask.js'
@@ -47,9 +51,11 @@ function answerFaq(id) {
 }
 
 // 送出打的字：空白不送；上限 100 字由輸入框的 maxlength 擋
+// 導覽途中問問題：先把導覽的說明收起來、顯示對話，問完按「繼續導覽」回到原本那一站
 function send() {
   const question = text.value.trim()
   if (!question) return
+  if (askState.tour) askState.tour.paused = true
   addMessage({ from: 'me', text: question })
   reply(askSite(question), question)
   text.value = ''
@@ -67,6 +73,54 @@ function onInputEnter(event) {
 // 「都不是」或「不是這個？」（沒有其他可能時）：顯示找不到的說明
 function noneOfThese(question) {
   reply({ type: 'none', kinds: [] }, question)
+}
+
+// ── 網站導覽 ──────────────────────────────────────────
+// 面板的水豚演哪一段（AskPanelCapybara 的 scene）：
+//   打開面板時 open（播 go）；導覽途中關掉再打開時 resting（直接停在只剩筆電與咖啡）
+//   開始導覽 away（起身離開）；帶路的水豚走回圓圈後面之後 back（坐回來端起咖啡）
+const router = useRouter()
+const scene = ref(askState.tour ? 'resting' : 'open')
+const picking = ref(false)      // 正在選身分
+const returning = ref(false)    // 導覽結束、水豚正走回圓圈：這段時間不顯示招呼語（走完才顯示）
+const collapsed = ref(false)    // 720px 以下換站時縮成一小條
+const isNarrow = () => window.matchMedia('(max-width: 720px)').matches
+
+// 帶路的水豚要知道總站數與第幾站；沒有在導覽時 index 是 -1（走回圓圈）
+// 走回去的途中 askState.tour 已經是 null，站數沿用上一次的，路線位置才不會變
+const lastCount = ref(0)
+const walkerCount = computed(() => (askState.tour ? siteTourStops(askState.tour.who).length : lastCount.value))
+const walkerIndex = computed(() => (askState.tour ? askState.tour.index : -1))
+watch(walkerCount, (count) => { lastCount.value = count }, { immediate: true })
+
+function onTourStart() {
+  picking.value = false
+  returning.value = false
+  scene.value = 'away'
+}
+
+// 換站：720px 以下縮成一小條，讓出畫面看頁面
+function onTourMoved() {
+  collapsed.value = isNarrow()
+}
+
+// 導覽結束（按了結束、完成，或切換語言時 resetAsk 清掉）：水豚走回去，走完才顯示招呼語
+watch(() => askState.tour, (tour, previous) => {
+  if (!tour && previous) {
+    returning.value = true
+    collapsed.value = false
+  }
+})
+function onWalkerHome() {
+  returning.value = false
+  scene.value = 'back'
+}
+
+// 問完問題後「繼續導覽」：回到原本那一站（再換一次頁，訪客可能已經點到別頁）
+function resumeTour() {
+  askState.tour.paused = false
+  goToStop(router, siteTourStops(askState.tour.who)[askState.tour.index])
+  onTourMoved()
 }
 
 // Esc 關閉；用注音、拼音選字時按的 Esc 是取消選字，不關面板
@@ -120,6 +174,7 @@ onBeforeUnmount(() => {
   <section
     ref="panel"
     class="ask-panel"
+    :class="{ collapsed }"
     tabindex="-1"
     role="region"
     :aria-label="t('ask.title')"
@@ -135,33 +190,55 @@ onBeforeUnmount(() => {
     </header>
 
     <div ref="body" class="ask-body">
-      <div class="ask-hello">
-        <AskPanelCapybara />
-        <p>{{ t('ask.greeting') }}</p>
+      <!-- 舞台：面板的水豚、招呼語、帶路的水豚與站點路線（位置照 capybara-tour.html） -->
+      <div class="ask-stage">
+        <div class="ask-seat">
+          <AskPanelCapybara :scene="scene" />
+        </div>
+        <p class="ask-hello" :class="{ hidden: askState.tour || returning }" :aria-hidden="Boolean(askState.tour || returning)">{{ t('ask.greeting') }}</p>
+        <AskWalker :count="walkerCount" :index="walkerIndex" @home="onWalkerHome" />
       </div>
 
-      <ul v-if="getFeaturedFaqs().length" class="ask-chips">
-        <li v-for="row in getFeaturedFaqs()" :key="row.id">
-          <button type="button" class="ask-chip" @click="answerFaq(row.id)">{{ faqQuestion(row, locale) }}</button>
-        </li>
-      </ul>
+      <!-- 選身分、導覽中的說明與按鈕 -->
+      <AskTour
+        v-if="picking || (askState.tour && !askState.tour.paused)"
+        :collapsed="collapsed"
+        @start="onTourStart"
+        @moved="onTourMoved"
+        @expand="collapsed = false"
+        @cancel="picking = false"
+      />
 
-      <!-- aria-live：新的回答出現時，螢幕閱讀器會念出來（polite：等它念完手上的東西再念） -->
-      <ol ref="log" class="ask-log" aria-live="polite">
-        <li v-for="message in askState.messages" :key="message.id" :class="`ask-from-${message.from}`">
-          <p v-if="message.from === 'me'" class="ask-me">{{ message.text }}</p>
-          <AskResult
-            v-else
-            :result="message.result"
-            :question="message.question"
-            @pick="answerFaq"
-            @none="noneOfThese(message.question)"
-          />
-        </li>
-      </ol>
+      <template v-else>
+        <ul v-if="!askState.tour" class="ask-chips">
+          <li>
+            <button type="button" class="ask-chip" @click="picking = true">{{ t('ask.tour.start') }}</button>
+          </li>
+          <li v-for="row in getFeaturedFaqs()" :key="row.id">
+            <button type="button" class="ask-chip" @click="answerFaq(row.id)">{{ faqQuestion(row, locale) }}</button>
+          </li>
+        </ul>
+
+        <!-- aria-live：新的回答出現時，螢幕閱讀器會念出來（polite：等它念完手上的東西再念） -->
+        <ol ref="log" class="ask-log" aria-live="polite">
+          <li v-for="message in askState.messages" :key="message.id" :class="`ask-from-${message.from}`">
+            <p v-if="message.from === 'me'" class="ask-me">{{ message.text }}</p>
+            <AskResult
+              v-else
+              :result="message.result"
+              :question="message.question"
+              @pick="answerFaq"
+              @none="noneOfThese(message.question)"
+            />
+          </li>
+        </ol>
+
+        <button v-if="askState.tour" type="button" class="ask-resume" @click="resumeTour">{{ t('ask.tour.resume') }}</button>
+      </template>
     </div>
 
-    <form class="ask-form" @submit.prevent="send">
+    <!-- 縮成一小條時不顯示輸入框，讓出畫面 -->
+    <form v-show="!collapsed" class="ask-form" @submit.prevent="send">
       <label class="visually-hidden" for="ask-input">{{ t('ask.inputLabel') }}</label>
       <input
         id="ask-input"
@@ -218,8 +295,21 @@ onBeforeUnmount(() => {
    position: relative：讓裡面每一則的 offsetTop 從這一塊的頂端算起（捲到新回答時要用） */
 .ask-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 
-.ask-hello { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; color: var(--color-navy); }
-.ask-hello p { margin: 0; line-height: 1.7; }
+/* 舞台：高 116px，面板的水豚（112px）在左下角、疊在帶路的水豚上面（走回去時消失在牠後面） */
+.ask-stage { position: relative; height: 116px; margin-bottom: 12px; }
+.ask-seat { position: absolute; left: 0; bottom: 0; z-index: 2; }
+.ask-hello {
+  position: absolute;
+  left: 126px;
+  right: 0;
+  top: 50%;
+  margin: 0;
+  line-height: 1.7;
+  color: var(--color-navy);
+  transform: translateY(-50%);
+  transition: opacity 0.25s;
+}
+.ask-hello.hidden { opacity: 0; }
 
 /* 問題按鈕：文字放不下時換行，不截斷 */
 .ask-chips { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -239,6 +329,19 @@ onBeforeUnmount(() => {
 .ask-chip:hover { background: var(--color-blue-soft); }
 
 .ask-log { margin: 0; padding: 0; list-style: none; }
+/* 「繼續導覽」：同主要按鈕（深藍實心） */
+.ask-resume {
+  margin-top: 14px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--color-on-navy);
+  background: var(--color-navy);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ask-resume:hover { background: var(--color-blue); }
 .ask-log > li { margin-top: 14px; }
 /* 訪客說的話靠右、淺藍底；水豚的回答靠左、不加底色 */
 .ask-from-me { display: flex; justify-content: flex-end; }

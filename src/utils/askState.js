@@ -9,7 +9,9 @@ import { reactive } from 'vue'
 // messages 每一則：{ id, from: 'me' | 'faq', text?, result? }
 //   from 'me'：訪客打的字或點的問題（text）
 //   from 'faq'：水豚的回答（result，格式見 shared/ask.js 的 ask）
-// tour：網站導覽（第二段才會用到），null 代表沒有在導覽
+// tour：網站導覽進行到哪裡，null 代表沒有在導覽
+//   { who: 身分（shared/askTours.js 的 TOUR_WHO）, index: 第幾站（從 0 開始）, paused: 途中問了問題、還沒按「繼續導覽」 }
+//   放在這裡而不是 AskTour 裡：關掉面板再打開、換頁，都要停在同一站
 export const askState = reactive({
   open: false,
   messages: [],
