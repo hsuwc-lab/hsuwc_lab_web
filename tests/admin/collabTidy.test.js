@@ -60,3 +60,31 @@ test('nameTaken：中英文名稱都比、不分大小寫與前後空白；自�
   assert.equal(nameTaken('醫療照護', 'medical', records), undefined)
   assert.equal(nameTaken('', 'health', records), undefined)
 })
+
+test('草稿：列出這台電腦用到要合併領域的計畫、著作草稿（單筆與新增多筆），合併後換成保留的、打開時的內容也一起換', async () => {
+  const { createDrafts } = await import('../../admin/src/lib/drafts.js')
+  const { memoryStorage } = await import('./helpers/fakeSheet.js')
+  const { draftsUsing, replaceInDrafts } = await import('../../admin/src/lib/collabTidy.js')
+  const drafts = createDrafts(memoryStorage(), 'test')
+  drafts.set('projects:p-1', { opened: { id: 'p-1', title_zh: '計畫一', collab_fields: 'health,env' }, values: { title_zh: '計畫一（改）', collab_fields: ['health', 'env', { name_zh: '新的', name_en: '', group: '' }] } })
+  drafts.set('publications:', { opened: {}, values: { title: '新著作', collab_fields: ['env'] } })
+  drafts.set('batch:publications', { opened: null, values: { entries: [{ key: 'a', values: { title: '卡片', collab_fields: ['health'] } }], removed: [] } })
+  drafts.set('news:n-1', { opened: {}, values: { title_zh: '消息' } })
+  assert.deepEqual(draftsUsing(drafts, ['health']), ['研究計畫「計畫一（改）」', '新增多筆研究著作'])
+  replaceInDrafts(drafts, ['health'], 'medical')
+  const p = drafts.get('projects:p-1')
+  assert.deepEqual(p.values.collab_fields, ['medical', 'env', { name_zh: '新的', name_en: '', group: '' }])
+  assert.equal(p.opened.collab_fields, 'medical,env')
+  assert.equal(p.values.title_zh, '計畫一（改）')
+  assert.deepEqual(drafts.get('batch:publications').values.entries[0].values.collab_fields, ['medical'])
+  assert.deepEqual(drafts.get('publications:').values.collab_fields, ['env'])
+})
+
+test('存檔前：選的跨領域合作已經被合併或刪除就擋下；還沒存的新名稱不算', async () => {
+  const { checkRecord } = await import('../../admin/src/lib/convert.js')
+  const records = { collab_fields: [{ id: 'medical', name_zh: '醫療照護' }], publications: [] }
+  const base = { status: 'ongoing', title_zh: '計畫', start: '2025-01' }
+  assert.equal(checkRecord('projects', { ...base, collab_fields: ['health'] }, { records }).collab_fields, '有一個跨領域合作已經被合併或刪除，請重新選')
+  assert.equal(checkRecord('projects', { ...base, collab_fields: ['medical', { name_zh: '新的', name_en: '', group: '' }] }, { records }).collab_fields, undefined)
+  assert.equal(checkRecord('publications', { year: 2025, type: 'journal', title: 'T', collab_fields: ['health'] }, { records }).collab_fields, '有一個跨領域合作已經被合併或刪除，請重新選')
+})

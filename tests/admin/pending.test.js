@@ -218,3 +218,25 @@ test('讀不到文件的提醒：上次更新讀不到；已經換了連結就�
   assert.equal(docErrorNote(errors, 'c-1', 'en', '', opened), '')
   assert.equal(docErrorNote(undefined, 'c-1', 'zh', '', opened), '')
 })
+
+test('等待上線：合併的領域寫成「健康、醫療 → 醫療照護」，刪除的領域可以還原並說明不會自動加回', async () => {
+  const { pendingChanges, mergeNotes } = await import('../../admin/src/lib/pending.js')
+  const baseline = {
+    collab_fields: [{ id: 'health', name_zh: '健康' }, { id: 'med', name_zh: '醫療' }, { id: 'care', name_zh: '醫療照護' }, { id: 'gone', name_zh: '單純刪掉' }],
+    projects: [{ id: 'p-1', title_zh: '計畫一', collab_fields: 'health' }],
+    publications: [{ id: 'pub-1', title: '著作一', collab_fields: 'med,care' }],
+  }
+  const records = {
+    collab_fields: [{ id: 'care', name_zh: '醫療照護' }],
+    projects: [{ id: 'p-1', title_zh: '計畫一', collab_fields: 'care' }],
+    publications: [{ id: 'pub-1', title: '著作一', collab_fields: 'care' }],
+  }
+  const changes = pendingChanges(records, baseline)
+  assert.deepEqual(mergeNotes(changes, records, baseline), ['健康、醫療 → 醫療照護'])
+  const removed = changes.filter((c) => c.tab === 'collab_fields').map((c) => c.title)
+  assert.deepEqual(removed.sort(), ['健康', '單純刪掉', '醫療'].sort())
+  const { recordStep } = await import('../../admin/src/lib/pending.js')
+  const step = recordStep(changes.find((c) => c.key === 'health'), records, baseline)
+  assert.equal(step.type, 'insert')
+  assert.match(step.note, /不會自動加回原本的計畫與著作/)
+})

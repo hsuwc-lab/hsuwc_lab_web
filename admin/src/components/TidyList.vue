@@ -1,0 +1,159 @@
+<script setup>
+// 整理名稱的清單（整理跨領域合作、整理專欄的系列與標籤共用）：搜尋、篇數、點篇數展開、原地編輯名稱、勾選合併
+// 這裡只管畫面；名稱是否重複、影響幾篇、存檔都由頁面傳進來的函式決定（CollabTidyView.vue、ColumnTidyView.vue）
+// section：{ id, title, empty, items, grouped, groups（分組的順序）, groupOptions（編輯時可選的學群，沒有就不能改）, editNote(item, values), nameError(item, values), save(item, values), remove?(item) }
+// item：{ key, zh, en, group（分在哪一組）, editGroup（編輯時的學群）, total, count, rows: [{ target, title, extra }], variants, deletable }
+import { computed, nextTick, ref, watch } from 'vue'
+
+const props = defineProps({
+  section: { type: Object, required: true },
+  busy: { type: Boolean, default: false },
+})
+const emit = defineEmits(['open', 'merge', 'dirty'])
+
+const query = ref('')
+const norm = (text) => String(text ?? '').trim().toLowerCase()
+const shown = computed(() => props.section.items.filter((item) => !norm(query.value) || [item.zh, item.en].some((name) => norm(name).includes(norm(query.value)))))
+// 依學群分組（跨領域合作）；不分組的整份是一組
+const groups = computed(() => {
+  if (!props.section.grouped) return [{ name: '', items: shown.value }]
+  const names = [...new Set([...(props.section.groups ?? []), ...shown.value.map((item) => item.group)])]
+  return names.map((name) => ({ name, items: shown.value.filter((item) => item.group === name) })).filter((g) => g.items.length)
+})
+
+// 展開「是哪幾篇」
+const expanded = ref(new Set())
+const toggle = (key) => { const next = new Set(expanded.value); next.has(key) ? next.delete(key) : next.add(key); expanded.value = next }
+
+// 勾選要合併的；清單換了（存好、合併好）時拿掉已經不在的
+const checked = ref([])
+watch(() => props.section.items, (items) => { checked.value = checked.value.filter((key) => items.some((item) => item.key === key)) })
+
+// 原地編輯：一次只編一個
+const editing = ref(null)   // { key, values: { zh, en, group } }
+const editingItem = computed(() => props.section.items.find((item) => item.key === editing.value?.key))
+const startOf = (item) => ({ zh: item.zh ?? '', en: item.en ?? '', group: item.editGroup ?? '' })
+const dirty = computed(() => Boolean(editing.value && editingItem.value && ['zh', 'en', 'group'].some((k) => norm(editing.value.values[k]) !== norm(startOf(editingItem.value)[k]))))
+watch(dirty, (now) => emit('dirty', now), { immediate: true })
+const error = ref('')
+async function startEdit(item) {
+  editing.value = { key: item.key, values: startOf(item) }
+  error.value = ''
+  await nextTick()
+  document.getElementById(`tidy-zh-${props.section.id}`)?.focus()
+}
+function cancelEdit() {
+  const key = editing.value?.key
+  editing.value = null
+  error.value = ''
+  nextTick(() => document.querySelector(`[data-tidy-edit="${CSS.escape(`${props.section.id}:${key}`)}"]`)?.focus())
+}
+const nameError = computed(() => (editing.value && editingItem.value ? props.section.nameError(editingItem.value, editing.value.values) : null))
+const note = computed(() => (dirty.value ? props.section.editNote(editingItem.value, editing.value.values) : ''))
+async function save() {
+  if (nameError.value?.message || !dirty.value) return
+  const result = await props.section.save(editingItem.value, { ...editing.value.values })
+  if (result === true) editing.value = null
+  else if (typeof result === 'string') error.value = result
+}
+// 改成和另一個同名：直接打開合併，兩個都勾好
+function mergeWith(other) {
+  const key = editing.value.key
+  editing.value = null
+  emit('merge', [key, other.key])
+}
+defineExpose({ cancelEdit, dirty })
+</script>
+
+<template>
+  <section class="tidy-section" :aria-labelledby="`tidy-${section.id}`">
+    <h2 :id="`tidy-${section.id}`">{{ section.title }}</h2>
+    <p v-if="!section.items.length" class="empty">{{ section.empty }}</p>
+    <template v-else>
+      <input v-model="query" type="search" class="search" :placeholder="`搜尋${section.title}名稱`" :aria-label="`搜尋${section.title}名稱`" />
+      <p v-if="!shown.length" class="empty">沒有符合的名稱</p>
+      <div v-for="group in groups" :key="group.name" class="group">
+        <h3 v-if="section.grouped">{{ group.name }}</h3>
+        <ul>
+          <li v-for="item in group.items" :key="item.key" class="row" :class="{ editing: editing?.key === item.key }">
+            <div class="row-head">
+              <input v-model="checked" type="checkbox" :value="item.key" :aria-label="`勾選 ${item.zh || item.en}`" :disabled="busy" />
+              <span class="name"><span>{{ item.zh || item.en }}</span><span v-if="item.en && item.zh" class="en" lang="en">{{ item.en }}</span></span>
+              <button v-if="item.total" type="button" class="link count" :aria-expanded="expanded.has(item.key)" @click="toggle(item.key)">{{ item.count }}</button>
+              <span v-else class="count none">沒有使用</span>
+              <button type="button" class="link" :data-tidy-edit="`${section.id}:${item.key}`" :disabled="busy" @click="startEdit(item)">編輯</button>
+              <button v-if="item.deletable && section.remove" type="button" class="link bad" :disabled="busy" @click="section.remove(item)">刪除</button>
+            </div>
+            <p v-if="item.variants?.length > 1" class="variants">目前有 {{ item.variants.length }} 種英文名稱：{{ item.variants.join('、') }}，存檔後會統一</p>
+            <ul v-if="expanded.has(item.key)" class="uses">
+              <li v-for="row in item.rows" :key="row.target">
+                <button type="button" class="link" @click="emit('open', row.target)">{{ row.title }}</button>
+                <span v-if="row.extra" class="extra">{{ row.extra }}</span>
+              </li>
+            </ul>
+            <!-- 原地編輯 -->
+            <form v-if="editing?.key === item.key" class="edit" @submit.prevent="save" @keydown.esc.stop="cancelEdit">
+              <div class="edit-fields">
+                <label>中文名稱 <span class="req">必填</span><input :id="`tidy-zh-${section.id}`" v-model="editing.values.zh" type="text" autocomplete="off" /></label>
+                <label>英文名稱<input v-model="editing.values.en" type="text" lang="en" autocomplete="off" /></label>
+                <label v-if="section.groupOptions">學群
+                  <select v-model="editing.values.group">
+                    <option value="">（不屬於任何學群）</option>
+                    <option v-for="name in section.groupOptions" :key="name" :value="name">{{ name }}</option>
+                  </select>
+                </label>
+              </div>
+              <p v-if="nameError?.message" class="err" role="alert">
+                {{ nameError.message }}
+                <button v-if="nameError.mergeWith" type="button" class="link" @click="mergeWith(nameError.mergeWith)">合併</button>
+              </p>
+              <p v-else-if="note" class="note">{{ note }}</p>
+              <p v-if="error" class="err" role="alert">{{ error }}</p>
+              <div class="edit-actions">
+                <button type="button" class="btn" :disabled="busy" @click="cancelEdit">取消</button>
+                <button type="submit" class="btn main" :disabled="busy || !dirty || Boolean(nameError?.message)">{{ busy ? '儲存中…' : '儲存' }}</button>
+              </div>
+            </form>
+          </li>
+        </ul>
+      </div>
+      <div v-if="checked.length >= 2" class="merge-bar">
+        <button type="button" class="btn main" :disabled="busy" @click="emit('merge', [...checked])">合併選取的 {{ checked.length }} 個</button>
+        <button type="button" class="link" @click="checked = []">取消勾選</button>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.tidy-section { margin-bottom: 32px; }
+h2 { font: 22px/1.3 var(--disp); margin-bottom: 10px; }
+h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--blue); }
+.search { width: min(100%, 360px); min-height: 44px; padding: 8px 11px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); color: var(--ink); }
+.empty { color: var(--mute); }
+.row { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.row-head input[type=checkbox] { width: 20px; height: 20px; }
+.name { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.en { color: var(--mute); }
+.count { font-size: 14px; }
+.count.none { color: var(--mute); }
+.link.bad { color: var(--bad); }
+.variants { margin: 6px 0 0 34px; font-size: 14px; color: var(--warnt); }
+.uses { margin: 6px 0 0 34px; font-size: 14px; }
+.uses li { padding: 2px 0; }
+.uses .link { text-align: left; }
+.extra { margin-left: 8px; color: var(--mute); }
+.edit { margin: 10px 0 4px 34px; padding: 14px 16px; border-left: 3px solid var(--blue); background: var(--bsoft); }
+.edit-fields { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.edit-fields label { flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.edit-fields input, .edit-fields select { min-height: 44px; padding: 8px 11px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); color: var(--ink); }
+.req { color: var(--bad); font-size: 12px; }
+.note { margin-top: 8px; font-size: 14px; color: var(--blue); }
+.err { margin-top: 8px; font-size: 14px; color: var(--bad); }
+.edit-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.merge-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 12px 0; background: var(--deep); }
+@media (max-width: 720px) {
+  .edit, .uses, .variants { margin-left: 0; }
+}
+</style>

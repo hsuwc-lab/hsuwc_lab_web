@@ -235,5 +235,29 @@ export function recordStep(change, records, baseline) {
     values.publish = false
     return { tab, type: 'insert', op: { type: 'insert', tab, id, values, label }, undo: { type: 'delete', tab, id, opened: values, label }, note: `「${label}」還原成草稿：文件連結要重新貼上，再勾「公開這篇文章」` }
   }
-  return { tab, type: 'insert', op: { type: 'insert', tab, id, values, label }, undo: { type: 'delete', tab, id, opened: values, label } }
+  // 跨領域合作：只還原這個領域，合併或刪除時從計畫與著作拿掉的不會自動加回
+  const note = tab === 'collab_fields' ? `「${label}」還原後不會自動加回原本的計畫與著作；要加回請也還原那幾篇，或打開計畫、著作重新選` : undefined
+  return { tab, type: 'insert', op: { type: 'insert', tab, id, values, label }, undo: { type: 'delete', tab, id, opened: values, label }, ...(note && { note }) }
+}
+
+// 合併的跨領域合作寫成看得懂的一行：「健康、醫療 → 醫療照護」
+// 試算表沒有記錄合併，從資料推：被刪掉的領域，原本用到它的每一篇計畫與著作現在都多了同一個還在的領域，就是合併到那裡
+// 沒有任何一篇用過的（單純刪掉）不寫
+export function mergeNotes(changes, records, baseline) {
+  const nameOf = (list, id) => { const f = list?.find((row) => row.id === id); return f ? f.name_zh || f.name_en || id : id }
+  const alive = new Set((records.collab_fields ?? []).map((f) => f.id))
+  const targets = new Map()   // 保留的 id → [舊名稱]
+  for (const change of changes.filter((c) => c.tab === 'collab_fields' && c.kind === 'removed')) {
+    let common = null
+    for (const tab of ['projects', 'publications']) {
+      for (const before of (baseline[tab] ?? []).filter((row) => splitList(row.collab_fields).includes(change.key))) {
+        const now = splitList(records[tab]?.find((row) => row.id === before.id)?.collab_fields).filter((id) => alive.has(id))
+        common = common ? common.filter((id) => now.includes(id)) : now
+      }
+    }
+    if (!common?.length) continue
+    const [to] = common
+    targets.set(to, [...(targets.get(to) ?? []), nameOf(baseline.collab_fields, change.key)])
+  }
+  return [...targets].map(([to, from]) => `${from.join('、')} → ${nameOf(records.collab_fields, to)}`)
 }

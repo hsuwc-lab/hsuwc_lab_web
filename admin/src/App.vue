@@ -9,7 +9,7 @@ import { photoName } from './lib/photo.js'
 import { GoogleError } from './lib/errors.js'
 import { SHEET_IDS, loadAll, missingRowMessage, saveList, saveRecords, store, usedMessage } from './store.js'
 import { siteData } from '../../src/utils/siteData.js'
-import { FORMS, PAGES, fieldColumns, itemColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
+import { FORMS, PAGES, TIDY, fieldColumns, itemColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
 import { toPreviewData } from './lib/previewData.js'
 import { createDrafts } from './lib/drafts.js'
 import { normalize } from './lib/save.js'
@@ -38,6 +38,8 @@ import { RECORDS, recordKey, splitRecordKey, fieldsOf, columnsOf } from './recor
 import { useRecordForm } from './useRecordForm.js'
 import { useBatch } from './useBatch.js'
 import BatchView from './components/BatchView.vue'
+import CollabTidyView from './components/CollabTidyView.vue'
+import { useCollabTidy } from './useCollabTidy.js'
 import { useCenterAlert } from './centerAlert.js'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
@@ -47,6 +49,9 @@ const route = ref(readHash())
 function readHash() {
   const id = location.hash.replace(/^#\/?/, '')
   if (id === 'pending') return 'pending'
+  // 整理名稱的整頁：#/collab
+  const tidy = TIDY.find((t) => t.hash === id)
+  if (tidy) return `tidy:${tidy.id}`
   // 新增多筆：#/batch/news
   // 不提供新增多筆的（專欄）網址打不開，回到首頁
   if (id.startsWith('batch/') && RECORDS[id.slice('batch/'.length)] && !RECORDS[id.slice('batch/'.length)].noBatch) return `batch:${id.slice('batch/'.length)}`
@@ -64,9 +69,9 @@ const onHash = () => {
     toast.value = BUSY
     return
   }
-  if (!allowLeave && batchTab.value && next !== route.value && batch.dirty.value && !leaving.value) {
+  if (!allowLeave && next !== route.value && ((batchTab.value && batch.dirty.value) || (tidyId.value && tidyDirty.value)) && !leaving.value) {
     const here = location.hash
-    history.replaceState(null, '', `#/batch/${batchTab.value}`)
+    history.replaceState(null, '', hereHash)
     leaving.value = { then: () => { allowLeave = true; location.hash = here } }
     return
   }
@@ -77,7 +82,8 @@ const onHash = () => {
 onMounted(() => window.addEventListener('hashchange', onHash))
 onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 const batchTab = computed(() => (route.value.startsWith('batch:') ? route.value.slice('batch:'.length) : ''))
-const page = computed(() => (route.value === 'pending' ? '' : batchTab.value ? RECORDS[batchTab.value].page : route.value))
+const tidyId = computed(() => (route.value.startsWith('tidy:') ? route.value.slice('tidy:'.length) : ''))
+const page = computed(() => (route.value === 'pending' ? '' : batchTab.value ? RECORDS[batchTab.value].page : tidyId.value ? TIDY.find((t) => t.id === tidyId.value).page : route.value))
 const goPage = (id) => {
   allowLeave = true
   location.hash = id === 'home' ? '#/' : `#/${id}`
@@ -160,6 +166,7 @@ const savedPhoto = ref('')
 const editingForm = computed(() => formOf(editing.value))
 const dirty = computed(() => {
   if (batchTab.value) return batch.dirty.value
+  if (tidyId.value) return tidyDirty.value
   if (rec.state.tab) return rec.dirty.value
   const current = editingForm.value
   if (!current) return false
@@ -170,7 +177,7 @@ const dirty = computed(() => {
 // 儲存中（含上傳照片）：欄位表單、清單表單、教授照片在這裡；一筆資料與新增多筆在各自的 state.saving
 // 儲存中整個表單鎖住，也不能關閉、換項目、換頁、登出：存好時表單會換成試算表的內容，途中改的會默默不見
 const formSaving = ref(false)
-const busy = computed(() => formSaving.value || rec.state.saving || batch.state.saving)
+const busy = computed(() => formSaving.value || rec.state.saving || batch.state.saving || collabTidy.state.saving)
 const focusAt = ref(null)   // 要把游標放進哪一格：{ at: 'target.欄位', n }
 const conflict = ref(null)  // { conflicts, current }
 const toast = ref(null)
@@ -200,6 +207,13 @@ const rec = useRecordForm({
   notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askBeforeSave, docsLeft: (list) => { docsLeft.value = list }, addAward: (id) => openAward(id) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
+
+// ===== 整理跨領域合作：流程在 useCollabTidy.js，畫面在 CollabTidyView.vue =====
+const collabTidy = useCollabTidy({ notify: { toast: (t) => { toast.value = t } } })
+const tidyView = ref(null)
+const tidyDirty = ref(false)   // 正在原地編輯名稱、還沒存
+watch(tidyId, () => { tidyDirty.value = false })
+const closeTidy = () => guard(() => goPage(page.value))
 
 // ===== 新增多筆：流程在 useBatch.js，畫面在 BatchView.vue =====
 const batch = useBatch({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, askBeforeSave } })
@@ -233,7 +247,7 @@ watch(() => Object.keys(batch.state.errors).length, (now, was) => {
 watch(() => batch.state.syncErrors, (now) => { if (now?.length) showAlert(reasons(now)) }, { flush: 'sync' })
 watch(() => batch.state.message, (now) => { if (now) showAlert(reasons([now])) }, { flush: 'sync' })
 // 左邊選單標示目前打開的項目
-const activeKey = computed(() => (batchTab.value ? `batch:${batchTab.value}` : editing.value || rec.key.value || (listing.value && `list:${listing.value}`)))
+const activeKey = computed(() => (batchTab.value ? `batch:${batchTab.value}` : tidyId.value ? `tidy:${tidyId.value}` : editing.value || rec.key.value || (listing.value && `list:${listing.value}`)))
 // 離開前詢問時的名稱
 const leaveLabel = computed(() => {
   if (batchTab.value) return `這批新增的${RECORDS[batchTab.value].label}`
@@ -308,6 +322,17 @@ async function leaveSave() {
 
 // 打開表單：可以傳表單 id，也可以傳前台點到的 data-edit（打開所屬的表單，游標放進那一格）
 function openEdit(idOrTarget, fromPreview = false) {
+  if (idOrTarget.startsWith('tidy:')) {
+    const tidy = TIDY.find((t) => t.id === idOrTarget.slice('tidy:'.length))
+    if (!tidy || tidy.id === tidyId.value) return
+    guard(() => {
+      editing.value = ''
+      rec.close()
+      listing.value = ''
+      goPage(tidy.hash)
+    })
+    return
+  }
   if (idOrTarget.startsWith('batch:')) {
     const tab = idOrTarget.slice('batch:'.length)
     if (tab === batchTab.value) return
@@ -468,6 +493,7 @@ function remember() {
 
 function discard() {
   if (batchTab.value) return batch.discardAll()
+  if (tidyId.value) return tidyView.value?.cancel()
   if (rec.state.tab) return rec.discard()
   if (busy.value) return
   clearMessages()
@@ -516,6 +542,7 @@ let formSave = null
 // options.leaving：離開前詢問的「儲存」（存好後照使用者要去的地方走）
 function save(options) {
   if (batchTab.value) return batch.save()
+  if (tidyId.value) return false   // 整理名稱的編輯在原地按「儲存」；離開前詢問只能繼續編輯或放棄
   if (rec.state.tab) return rec.save(options)
   formSave ??= saveForm().catch(() => {
     // 不該發生（store.js 會把 Google 的錯誤換成 failed）；發生了也要解除鎖定，內容留著讓使用者再存一次
@@ -814,6 +841,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <div v-else class="body">
         <SideMenu :page="page" :editing="activeKey" :unsaved="unsaved" :empty="emptyForms" @open="openEdit" />
         <BatchView v-if="batchTab" :batch="batch" @close="closeBatch" @open="openEdit" />
+        <CollabTidyView v-else-if="tidyId === 'collab'" ref="tidyView" :tidy="collabTidy" :drafts="drafts" :ask-english="askEnglish" @close="closeTidy" @open="openEdit" @dirty="tidyDirty = $event" @drafts="unsaved = knownDrafts(drafts.keys())" />
         <PendingView v-else-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openEdit" @toast="toast = $event" @restored="onRestored" />
         <SitePreview
           v-else

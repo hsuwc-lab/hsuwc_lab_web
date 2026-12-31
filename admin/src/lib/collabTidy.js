@@ -1,6 +1,8 @@
 // 整理跨領域合作：每個領域用在哪些計畫與著作、改名稱前的影響篇數、把重複的領域合併成一個
 // 純函式（tests/admin/collabTidy.test.js）；存檔流程在 useCollabTidy.js
 // 領域的 id 永遠不變：改名稱只改 collab_fields 那一列；合併是把計畫與著作裡的舊 id 換成保留的 id，再刪掉舊領域
+import { RECORDS } from '../records.js'
+
 const splitIds = (text) => String(text ?? '').split(',').map((part) => part.trim()).filter(Boolean)
 const uses = (row, ids) => splitIds(row.collab_fields).some((id) => ids.includes(id))
 
@@ -55,4 +57,55 @@ export function nameTaken(name, id, records) {
   const key = String(name ?? '').trim().toLowerCase()
   if (!key) return undefined
   return (records.collab_fields ?? []).find((f) => f.id !== id && [f.name_zh, f.name_en].some((n) => String(n ?? '').trim().toLowerCase() === key))
+}
+
+// ===== 這台電腦還沒存的草稿：合併前列出用到舊領域的，合併後一起換成保留的領域 =====
+// 單筆的草稿 key 是「分頁:id」，新增多筆是「batch:分頁」（lib/drafts.js）；只看計畫與著作
+const DRAFT_TABS = ['projects', 'publications']
+const draftIds = (list) => (list ?? []).filter((item) => typeof item === 'string')   // 還沒存的新名稱是物件，不算
+function draftsOf(drafts) {
+  return drafts.keys().flatMap((key) => {
+    const [tab, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]
+    if (tab === 'batch' && DRAFT_TABS.includes(id)) return [{ key, tab: id, batch: true }]
+    return DRAFT_TABS.includes(tab) ? [{ key, tab }] : []
+  })
+}
+export function draftsUsing(drafts, fromIds) {
+  return draftsOf(drafts).flatMap(({ key, tab, batch }) => {
+    const draft = drafts.get(key)
+    const label = RECORDS[tab].label
+    if (batch) return (draft?.values?.entries ?? []).some((entry) => draftIds(entry.values?.collab_fields).some((id) => fromIds.includes(id))) ? [`新增多筆${label}`] : []
+    if (!draftIds(draft?.values?.collab_fields).some((id) => fromIds.includes(id))) return []
+    // 新增的草稿（key 是「分頁:」）還沒有自己的標題也看得懂
+    return [key.endsWith(':') ? `新增${label}` : `${label}「${RECORDS[tab].titleOf({ ...draft.opened, ...draft.values })}」`]
+  })
+}
+// 只換跨領域合作那一格（表單的值是陣列；打開時的內容 opened 是試算表的字串，也要換，不然再存時會被當成別人改過）
+export function replaceInDrafts(drafts, fromIds, toId) {
+  const swap = (list) => {
+    const result = []
+    for (const item of list ?? []) {
+      const next = typeof item === 'string' && fromIds.includes(item) ? toId : item
+      if (!result.includes(next)) result.push(next)
+    }
+    return result
+  }
+  for (const { key, batch } of draftsOf(drafts)) {
+    const draft = drafts.get(key)
+    if (!draft) continue
+    if (batch) {
+      const fix = (entry) => ({ ...entry, values: { ...entry.values, collab_fields: swap(entry.values?.collab_fields) } })
+      drafts.set(key, { ...draft, values: { ...draft.values, entries: (draft.values.entries ?? []).map(fix), removed: (draft.values.removed ?? []).map(fix) } })
+    } else if (draftIds(draft.values?.collab_fields).some((id) => fromIds.includes(id))) {
+      const opened = draft.opened?.collab_fields == null ? draft.opened : { ...draft.opened, collab_fields: replaceFields(draft.opened.collab_fields, fromIds, toId) }
+      drafts.set(key, { ...draft, opened, values: { ...draft.values, collab_fields: swap(draft.values.collab_fields) } })
+    }
+  }
+}
+
+// 存檔前的檢查（records.js 的 check）：選的領域已經被合併或刪除（另一台電腦）就擋下；還沒存的新名稱不算
+export function collabGone(values, records) {
+  if (!records.collab_fields) return ''   // 還沒讀到領域清單時不判斷
+  return draftIds(values.collab_fields).some((id) => !(records.collab_fields ?? []).some((f) => f.id === id))
+    ? '有一個跨領域合作已經被合併或刪除，請重新選' : ''
 }

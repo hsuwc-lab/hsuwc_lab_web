@@ -5,6 +5,7 @@ import { reactive } from 'vue'
 import { saveOps, loadAll, store } from './store.js'
 import { mergeSteps, nameTaken } from './lib/collabTidy.js'
 
+const TAB_NAMES = { projects: '計畫', publications: '著作' }
 const RETRIES = 3   // 合併途中別人又把舊領域加到著作，刪除被擋下時，回到第一步重做的次數
 
 export function useCollabTidy({ notify, deps = {} }) {
@@ -75,6 +76,18 @@ export function useCollabTidy({ notify, deps = {} }) {
     })
   }
 
+  // 刪除沒有人用的領域；還有計畫或著作用到時（含別人剛加的），store 重新讀兩份試算表後擋下，列出是哪幾篇
+  function remove(id) {
+    return once(async () => {
+      const opened = (io.store.records.collab_fields ?? []).find((f) => f.id === id)
+      if (!opened) return { status: 'saved' }
+      const result = await io.saveOps({ ops: [{ type: 'delete', tab: 'collab_fields', id, opened, label: opened.name_zh }] })
+      if (result.status === 'saved') { notify.toast?.({ text: '已刪除' }); return { status: 'saved' } }
+      if (result.refs?.length) return fail(`「${opened.name_zh || opened.name_en}」還列在${result.refs.map((ref) => `${TAB_NAMES[ref.tab]}「${ref.title}」`).join('、')}，不能刪除；要換成別的領域請用「合併」`)
+      return fail(result.message ?? result.errors?.join('、') ?? '沒有刪除，請再試一次')
+    })
+  }
+
   function done() {
     notify.toast?.({ text: '已合併' })
     return { status: 'saved' }
@@ -84,5 +97,5 @@ export function useCollabTidy({ notify, deps = {} }) {
     return { status: 'failed', message }
   }
 
-  return { state, rename, merge }
+  return { state, rename, merge, remove }
 }

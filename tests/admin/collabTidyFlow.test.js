@@ -99,3 +99,15 @@ test('合併：第二步之前別人把舊領域加到另一篇計畫或著作�
   assert.deepEqual(sheet.records('publications').map((p) => p.collab_fields), ['medical', 'medical'])
   assert.deepEqual(sheet.records('collab_fields').map((f) => f.id), ['medical'])
 })
+
+test('刪除沒有人用的領域；還有人用時被擋下並列出是哪幾篇', async () => {
+  const { sheet, tidy } = setup({ fields: [
+    { id: 'health', name_zh: '健康', name_en: '', group: '' },
+    { id: 'unused', name_zh: '沒人用', name_en: '', group: '' },
+  ] })
+  assert.equal((await tidy.remove('unused')).status, 'saved')
+  assert.deepEqual(sheet.records('collab_fields').map((f) => f.id), ['health'])
+  const blocked = await tidy.remove('health')
+  assert.equal(blocked.status, 'failed')
+  assert.match(tidy.state.message, /計畫「計畫一」/)
+})

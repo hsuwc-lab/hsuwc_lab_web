@@ -3,7 +3,7 @@
 // 最下面「Footer」（網站名稱與頁尾）不是頁面，點了不換頁
 // 1100px 以下移到上方，六頁、目前頁面的表單、Footer排成一排
 import { ref, watch } from 'vue'
-import { PAGES, SHARED, formOf } from '../forms.js'
+import { PAGES, SHARED, TIDY, formOf } from '../forms.js'
 import { RECORDS, recordKey, splitRecordKey } from '../records.js'
 import { store } from '../store.js'
 
@@ -100,6 +100,9 @@ function draftLabel(key) {
         </button>
         <button v-for="{ tab, label } in recordsOf(item.id)" :key="`list:${tab}`" type="button" class="menu-sec" :class="{ on: editing === `list:${tab}` }" @click="emit('open', `list:${tab}`)">
           <span>全部{{ label }}</span>
+        </button>
+        <button v-for="tidy in TIDY.filter((t) => t.page === item.id)" :key="tidy.id" type="button" class="menu-sec" :class="{ on: editing === `tidy:${tidy.id}` }" @click="emit('open', `tidy:${tidy.id}`)">
+          <span>{{ tidy.label }}</span>
         </button>
         </div>
         <div v-if="recordsOf(item.id).length" class="menu-set">
