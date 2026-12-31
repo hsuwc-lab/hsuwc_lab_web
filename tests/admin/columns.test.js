@@ -332,3 +332,19 @@ test('作者：加入時填中文（必填）與英文（選填），存成「�
   assert.equal(formToRecord(TAB, { ...form, author_ids: { list: ['professor', '王小明｜Xiaoming Wang'], pending: '' } }).author_ids, 'professor,王小明｜Xiaoming Wang')
   assert.deepEqual(recordToForm(TAB, { ...old, author_ids: 'professor,王小明｜Xiaoming Wang' }).author_ids.list, ['professor', '王小明｜Xiaoming Wang'])
 })
+
+test('存檔被擋下、錯誤在只有中文分頁才有的格子（發布日期、作者、原文連結…）：切回中文分頁，游標放進那一格', async () => {
+  const { form, moves } = setup()
+  form.open(TAB, null)
+  form.input('title_zh', '新文章')
+  form.input('original_url', 'abc')
+  assert.equal(await form.save(), false)
+  assert.equal(form.state.fieldErrors.original_url, '請貼上完整網址，開頭是 https://')
+  assert.deepEqual(moves, [['lang', 'zh'], ['focus', 'rec.original_url']])
+
+  moves.length = 0
+  form.input('original_url', '')
+  form.input('date', '')
+  assert.equal(await form.save(), false)
+  assert.deepEqual(moves, [['lang', 'zh'], ['focus', 'rec.date']])
+})

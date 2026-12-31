@@ -323,7 +323,10 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     const first = Object.keys(fieldErrors)[0]
     if (first) {
       state.fieldErrors = fieldErrors
-      if (first.endsWith('_en') || first.endsWith('_zh')) notify.lang(first.endsWith('_en') ? 'en' : 'zh')
+      // 錯誤在另一個語言的格子時切過去；只在中文分頁顯示的格子（zhOnly：專欄的發布日期、作者…）一律切回中文
+      const zhOnly = fieldsOf(tab).some((field) => field.zhOnly && columnsOf(field).concat(field.key).includes(first))
+      if (zhOnly) notify.lang('zh')
+      else if (first.endsWith('_en') || first.endsWith('_zh')) notify.lang(first.endsWith('_en') ? 'en' : 'zh')
       notify.focus(`rec.${first}`)
       return false
     }
