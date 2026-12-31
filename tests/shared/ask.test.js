@@ -97,3 +97,14 @@ test('沒有任何問答與資料時也不會報錯', () => {
   const empty = buildIndex({})
   assert.equal(ask('碩士班怎麼申請', empty).type, 'none')
 })
+
+test('直接回答時附上其他可能（others），不含回答的那一題，最多 3 個', () => {
+  const answers = questions.map(([text]) => ask(text, index)).filter((r) => r.type === 'answer')
+  for (const result of answers) {
+    assert.ok(Array.isArray(result.others))
+    assert.ok(result.others.length <= 3)
+    assert.ok(!result.others.includes(result.faq))
+  }
+  // 至少有一題真的有其他可能，「不是這個？」才有東西可以列
+  assert.ok(answers.some((r) => r.others.length > 0))
+})

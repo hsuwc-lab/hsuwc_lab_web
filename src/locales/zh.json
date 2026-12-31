@@ -114,6 +114,14 @@
   "title": "FAQ 小幫手", "close": "關閉", "greeting": "你好！可以問我問題，也可以找論文、計畫和成員。",
   "inputLabel": "輸入你的問題", "placeholder": "輸入問題…", "send": "送出",
   "youAsked": "你想問的是：",
+  "notThis": "不是這個？", "otherChoices": "其他可能：", "whichOne": "你想問的是哪一個？", "noneOfThese": "都不是",
+  "notFound": "我找不到這個問題的答案。", "tryAgain": "可以換個說法再問一次。", "seePages": "或許可以參考這些頁面：",
+  "emailUs": "也歡迎寄 Email 給老師：", "report": "把這個問題告訴我們 ↗",
+  "links": {
+    "profile": "教授介紹", "research": "研究成果", "publications": "研究著作", "column": "教授專欄",
+    "undergrad": "大學部專題研究", "undergrad-join": "加入專題", "people": "研究團隊", "people-join": "想加入實驗室？",
+    "theses": "學位論文", "news": "消息與獲獎"
+  },
   "loadFailed": "小幫手暫時打不開，請稍後再試，或直接寄 Email 給老師："
 }
 }

@@ -196,26 +196,28 @@ function scoreDoc(doc, terms, plain) {
 // ── 六、回答 ────────────────────────────────────────────
 
 // 回傳四種結果之一，每一種都有 kinds（訪客指定的資料種類，例如只打「論文」時，前台可以給研究著作頁的連結）：
-//   { type: 'answer', faq, docs, kinds }    很確定是這一題
-//   { type: 'choose', faqs, docs, kinds }   有幾個可能，讓訪客選（最多 3 個）
-//   { type: 'found', docs, kinds }          沒有對到問答，但找到資料
-//   { type: 'none', kinds }                 都沒有
+//   { type: 'answer', faq, others, docs, kinds }   很確定是這一題；others 是其他可能（最多 3 個），給「不是這個？」用
+//   { type: 'choose', faqs, docs, kinds }          有幾個可能，讓訪客選（最多 3 個）
+//   { type: 'found', docs, kinds }                 沒有對到問答，但找到資料
+//   { type: 'none', kinds }                        都沒有
+// others 不叫 faqs：check.mjs 把 faqs 當成「列出的選項」，直接回答時也有 faqs 會讓檢查變寬鬆
 export function ask(text, index) {
   const query = analyze(text)
   const kinds = query.kinds
   const docs = searchDocs(query, text, index).map(({ doc }) => doc)
-
-  // 和某一題的某種問法一字不差（不管空白）：直接回答
-  const whole = normalize(text).replaceAll(' ', '')
-  const same = whole && index.faqs.find((f) => f.raw.some((p) => p.replaceAll(' ', '') === whole))
-  if (same) return { type: 'answer', faq: same, docs, kinds }
-
   const ranked = index.faqs
     .map((faq) => scoreFaq(query, faq))
     .filter((r) => r.score >= MAYBE)
     .sort((a, b) => b.score - a.score)
+  const othersThan = (faq) => ranked.map((r) => r.faq).filter((f) => f !== faq).slice(0, 3)
+
+  // 和某一題的某種問法一字不差（不管空白）：直接回答
+  const whole = normalize(text).replaceAll(' ', '')
+  const same = whole && index.faqs.find((f) => f.raw.some((p) => p.replaceAll(' ', '') === whole))
+  if (same) return { type: 'answer', faq: same, others: othersThan(same), docs, kinds }
+
   const [first, second] = ranked
-  if (first && isSure(first, second, query, docs)) return { type: 'answer', faq: first.faq, docs, kinds }
+  if (first && isSure(first, second, query, docs)) return { type: 'answer', faq: first.faq, others: othersThan(first.faq), docs, kinds }
   if (ranked.length) return { type: 'choose', faqs: ranked.slice(0, 3).map((r) => r.faq), docs, kinds }
   if (docs.length) return { type: 'found', docs, kinds }
   return { type: 'none', kinds }

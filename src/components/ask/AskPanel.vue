@@ -7,25 +7,80 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AskPanelCapybara from './AskPanelCapybara.vue'
+import AskResult from './AskResult.vue'
 import { addMessage, askState } from '../../utils/askState.js'
-import { faqAnswer, faqQuestion, getFaq, getFeaturedFaqs } from '../../utils/ask.js'
+import { askSite, faqQuestion, getFaq, getFeaturedFaqs } from '../../utils/ask.js'
 
 const emit = defineEmits(['close'])
 const { t, locale } = useI18n()
 
+const body = ref(null)    // 會捲動的那一塊
+const log = ref(null)     // 對話清單
 const input = ref(null)
 const text = ref('')
 
-// 點開頭的問題按鈕：先把問題當成訪客說的話放進對話，再放上這一題的答案
-// 不經過比對規則，按鈕本來就是那一題，直接回答
-function pickFeatured(row) {
-  addMessage({ from: 'me', text: faqQuestion(row, locale.value) })
-  addMessage({ from: 'faq', result: { type: 'answer', faq: { id: row.id }, kinds: [] } })
+// 新的回答出現時，捲到「那一則的開頭」，而不是捲到最底：
+// 答案可能很長，捲到底會先看到結尾，還要往回找開頭
+// 只捲面板裡面（改 scrollTop），不用 scrollIntoView，以免後面的頁面也跟著捲
+function scrollToLatest() {
+  nextTick(() => {
+    const latest = log.value?.lastElementChild
+    if (latest && body.value) body.value.scrollTop = latest.offsetTop - 8
+  })
+}
+
+// 放上水豚的回答；question 是訪客原本問的字（找不到時帶進回報表單）
+function reply(result, question) {
+  addMessage({ from: 'faq', result, question })
+  scrollToLatest()
+}
+
+// 某一題的答案（點了開頭的問題按鈕，或在選項裡選了它）：不經過比對規則，直接回答
+// 先把問題當成訪客說的話放進對話，看起來像訪客問了這一句
+function answerFaq(id) {
+  const row = getFaq(id)
+  if (!row) return
+  const question = faqQuestion(row, locale.value)
+  addMessage({ from: 'me', text: question })
+  reply({ type: 'answer', faq: { id }, others: [], kinds: [] }, question)
+}
+
+// 送出打的字：空白不送；上限 100 字由輸入框的 maxlength 擋
+function send() {
+  const question = text.value.trim()
+  if (!question) return
+  addMessage({ from: 'me', text: question })
+  reply(askSite(question), question)
+  text.value = ''
+}
+
+// 按 Enter 送出。用注音、拼音打字時，Enter 是「選字」，這時不能送出打到一半的字：
+// isComposing 為 true 代表還在選字；Safari 選完字的那一下 Enter，isComposing 已經是 false，但 keyCode 是 229，也要擋
+// 一律 preventDefault：不讓瀏覽器自己用 Enter 送出表單（否則選字的 Enter 也會送出）
+function onInputEnter(event) {
+  event.preventDefault()
+  if (event.isComposing || event.keyCode === 229) return
+  send()
+}
+
+// 「都不是」或「不是這個？」（沒有其他可能時）：顯示找不到的說明
+function noneOfThese(question) {
+  reply({ type: 'none', kinds: [] }, question)
 }
 
 // Esc 關閉；用注音、拼音選字時按的 Esc 是取消選字，不關面板
+// 所有按鍵都不再往外傳：首頁的捲動對齊（homeSnap.js）在 window 上聽方向鍵與空白鍵，不能被面板裡的按鍵觸發
 function onKeydown(event) {
+  event.stopPropagation()
   if (event.key === 'Escape' && !event.isComposing) emit('close')
+}
+
+// 在面板裡點了站內連結：720px 以下面板佔滿下方，會擋住要看的頁面，所以收起來；電腦版保持打開
+// 站外連結（target="_blank"）開新分頁，面板不用動
+function onLinkClick(event) {
+  const link = event.target.closest('a')
+  if (!link || link.target === '_blank') return
+  if (window.matchMedia('(max-width: 720px)').matches) emit('close')
 }
 
 // 手機打開鍵盤時，鍵盤會蓋住畫面下方；面板貼在畫面底部，輸入框就被蓋住了
@@ -55,10 +110,16 @@ onBeforeUnmount(() => {
     :aria-label="t('ask.title')"
     :style="{ '--ask-keyboard': `${keyboard}px` }"
     @keydown="onKeydown"
+    @wheel.passive.stop
+    @click="onLinkClick"
   >
-    <button type="button" class="ask-close" :aria-label="t('ask.close')" @click="emit('close')">×</button>
+    <!-- 標題列：「×」放在這裡，不會在捲動時蓋住對話 -->
+    <header class="ask-header">
+      <p class="ask-title">{{ t('ask.title') }}</p>
+      <button type="button" class="ask-close" :aria-label="t('ask.close')" @click="emit('close')">×</button>
+    </header>
 
-    <div class="ask-body">
+    <div ref="body" class="ask-body">
       <div class="ask-hello">
         <AskPanelCapybara />
         <p>{{ t('ask.greeting') }}</p>
@@ -66,23 +127,26 @@ onBeforeUnmount(() => {
 
       <ul v-if="getFeaturedFaqs().length" class="ask-chips">
         <li v-for="row in getFeaturedFaqs()" :key="row.id">
-          <button type="button" class="ask-chip" @click="pickFeatured(row)">{{ faqQuestion(row, locale) }}</button>
+          <button type="button" class="ask-chip" @click="answerFaq(row.id)">{{ faqQuestion(row, locale) }}</button>
         </li>
       </ul>
 
       <!-- aria-live：新的回答出現時，螢幕閱讀器會念出來（polite：等它念完手上的東西再念） -->
-      <ol class="ask-log" aria-live="polite">
+      <ol ref="log" class="ask-log" aria-live="polite">
         <li v-for="message in askState.messages" :key="message.id" :class="`ask-from-${message.from}`">
           <p v-if="message.from === 'me'" class="ask-me">{{ message.text }}</p>
-          <div v-else-if="getFaq(message.result.faq.id)" class="ask-answer">
-            <p class="ask-lead">{{ t('ask.youAsked') }}{{ faqQuestion(getFaq(message.result.faq.id), locale) }}</p>
-            <p class="ask-text">{{ faqAnswer(getFaq(message.result.faq.id), locale) }}</p>
-          </div>
+          <AskResult
+            v-else
+            :result="message.result"
+            :question="message.question"
+            @pick="answerFaq"
+            @none="noneOfThese(message.question)"
+          />
         </li>
       </ol>
     </div>
 
-    <form class="ask-form" @submit.prevent>
+    <form class="ask-form" @submit.prevent="send">
       <label class="visually-hidden" for="ask-input">{{ t('ask.inputLabel') }}</label>
       <input
         id="ask-input"
@@ -92,6 +156,7 @@ onBeforeUnmount(() => {
         maxlength="100"
         autocomplete="off"
         :placeholder="t('ask.placeholder')"
+        @keydown.enter="onInputEnter"
       >
       <button type="submit" class="ask-send">{{ t('ask.send') }}</button>
     </form>
@@ -117,11 +182,9 @@ onBeforeUnmount(() => {
   --paper: var(--color-bg);   /* 水豚動畫的白色部分要和面板底色相同 */
 }
 
+.ask-header { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 16px; border-bottom: 1px solid var(--color-rule); }
+.ask-title { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; color: var(--color-blue); }
 .ask-close {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 1;
   width: 32px;
   height: 32px;
   font-size: 1.3rem;
@@ -135,10 +198,11 @@ onBeforeUnmount(() => {
 .ask-close:hover { color: var(--color-navy); background: var(--color-blue-soft); }
 
 /* 捲動的是這一塊（輸入框固定在最下面）
-   overscroll-behavior: contain：捲到底再往下滾，不會帶著後面的頁面一起捲 */
-.ask-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+   overscroll-behavior: contain：捲到底再往下滾，不會帶著後面的頁面一起捲
+   position: relative：讓裡面每一則的 offsetTop 從這一塊的頂端算起（捲到新回答時要用） */
+.ask-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 
-.ask-hello { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; padding-right: 24px; color: var(--color-navy); }
+.ask-hello { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; color: var(--color-navy); }
 .ask-hello p { margin: 0; line-height: 1.7; }
 
 /* 問題按鈕：文字放不下時換行，不截斷 */
@@ -159,14 +223,10 @@ onBeforeUnmount(() => {
 .ask-chip:hover { background: var(--color-blue-soft); }
 
 .ask-log { margin: 0; padding: 0; list-style: none; }
-.ask-log li { margin-top: 14px; }
+.ask-log > li { margin-top: 14px; }
 /* 訪客說的話靠右、淺藍底；水豚的回答靠左、不加底色 */
 .ask-from-me { display: flex; justify-content: flex-end; }
 .ask-me { max-width: 85%; margin: 0; padding: 8px 12px; background: var(--color-blue-soft); border-radius: 4px; white-space: pre-line; overflow-wrap: anywhere; }
-.ask-answer p { margin: 0; }
-.ask-lead { font-size: 0.85rem; color: var(--color-text-muted); }
-/* 答案保留試算表裡的換行 */
-.ask-answer .ask-text { margin-top: 4px; line-height: 1.75; white-space: pre-line; }
 
 /* 只給螢幕閱讀器念的文字（輸入框的名稱），畫面上看不到 */
 .visually-hidden {

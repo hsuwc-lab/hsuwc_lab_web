@@ -1,7 +1,9 @@
 // 小幫手前台用到的資料整理：問答（siteData.faq）怎麼取、怎麼依語言顯示
 // 比對規則本身是純函式，放在 shared/ask.js（後台「試問看看」也會用）；這裡只負責接上前台的資料
 import { siteData } from './siteData.js'
-import { pick } from './content.js'
+import { getSetting, pick } from './content.js'
+import { ask, buildIndex } from '../../shared/ask.js'
+import { reportUrl } from '../../shared/askLinks.js'
 
 // 開頭的問題按鈕最多幾個（規格：最多 5 個，太多會把輸入框擠到很下面）
 const FEATURED_LIMIT = 5
@@ -34,4 +36,34 @@ export function faqQuestion(row, lang) {
 
 export function faqAnswer(row, lang) {
   return pick(row, 'answer', lang)
+}
+
+// 其他問法一格裡一行一個
+const lines = (text) => String(text ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
+
+// 一題的所有問法：中英文的問題＋其他問法都放進來，所以兩種語言的問法在任何一頁都聽得懂
+function phrasesOf(row) {
+  return [row.question_zh, ...lines(row.phrases_zh), row.question_en, ...lines(row.phrases_en)].filter(Boolean)
+}
+
+// 建索引要把每一種問法拆成詞，不必每問一次就重算：記住上次用的是哪一份問答，同一份就沿用
+// 後台的中間畫面換掉 siteData.faq 時是一份新的陣列，就會重新建立
+let cached = { source: null, index: null }
+function siteIndex() {
+  if (cached.source !== siteData.faq) {
+    const faqs = getFaqs().map((row) => ({ id: row.id, phrases: phrasesOf(row) }))
+    // 搜尋網站資料（docs）在第二段才接上
+    cached = { source: siteData.faq, index: buildIndex({ faqs, docs: [] }) }
+  }
+  return cached.index
+}
+
+// 訪客打的一句話 → 比對結果（格式見 shared/ask.js 的 ask）
+export function askSite(text) {
+  return ask(text, siteIndex())
+}
+
+// 「把這個問題告訴我們」的連結；settings ask_report_url 空白或格式不對時是空字串（不顯示）
+export function askReportLink(question, lang) {
+  return reportUrl(getSetting('ask_report_url', lang), question)
 }

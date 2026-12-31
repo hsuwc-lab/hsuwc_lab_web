@@ -114,6 +114,14 @@
   "title": "FAQ helper", "close": "Close", "greeting": "Hi! Ask me a question, or look for papers, projects, and people.",
   "inputLabel": "Type your question", "placeholder": "Ask a question…", "send": "Send",
   "youAsked": "You asked: ",
+  "notThis": "Not this one?", "otherChoices": "Maybe one of these:", "whichOne": "Which one did you mean?", "noneOfThese": "None of these",
+  "notFound": "I couldn't find an answer to that.", "tryAgain": "Try asking in a different way.", "seePages": "These pages might help:",
+  "emailUs": "You're also welcome to email the professor:", "report": "Tell us about this question ↗",
+  "links": {
+    "profile": "About the Professor", "research": "Publications & Projects", "publications": "Publications", "column": "Perspectives",
+    "undergrad": "Undergraduate Research", "undergrad-join": "Join a Project", "people": "People", "people-join": "Join Our Lab",
+    "theses": "Theses", "news": "News & Awards"
+  },
   "loadFailed": "The helper can't open right now. Please try again later, or email the professor:"
 }
 }

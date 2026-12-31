@@ -1,0 +1,172 @@
+<script setup>
+// 小幫手的一則回答：依比對結果（shared/ask.js 的 ask）顯示
+//   answer：「你想問的是：〈問題〉」＋答案＋連結；下方「不是這個？」，點了改列其他可能
+//   choose：「你想問的是哪一個？」＋最多 3 題＋「都不是」
+//   none：「我找不到這個問題的答案」＋換個說法、訪客導覽的三個頁面、Email、回報表單
+// 前台的面板與後台的「試問看看」都用這個元件，所以只顯示、不改對話：
+// 訪客選了某一題或按「都不是」，用 emit 通知外層，由外層決定接下來放什麼
+//
+// 問答內容一律以純文字顯示（{{ }} 會把 < > 當成文字），不用 v-html
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CopyButton from '../CopyButton.vue'
+import MapButton from '../MapButton.vue'
+import { askReportLink, faqAnswer, faqQuestion, getFaq } from '../../utils/ask.js'
+import { getSetting } from '../../utils/content.js'
+import { ASK_LINKS, linkCodes } from '../../../shared/askLinks.js'
+import { VISITOR_GUIDE } from '../../utils/visitorGuide.js'
+
+const props = defineProps({
+  result: { type: Object, required: true },   // ask() 的結果
+  question: { type: String, default: '' },    // 訪客原本打的字（帶進回報表單）
+})
+const emit = defineEmits(['pick', 'none'])
+const { t, locale } = useI18n()
+
+// 比對結果裡只有 id；要顯示的文字從問答資料拿（依目前語言，沒填時用另一語言）
+const rowsOf = (faqs) => (faqs ?? []).map((faq) => getFaq(faq.id)).filter(Boolean)
+const answer = computed(() => (props.result.type === 'answer' ? getFaq(props.result.faq.id) : null))
+
+// 「不是這個？」：按了才列出其他可能；沒有其他可能就直接當成找不到
+const showOthers = ref(false)
+function notThis() {
+  if (rowsOf(props.result.others).length) showOthers.value = true
+  else emit('none')
+}
+
+// 要讓訪客選的題目：choose 的選項，或按了「不是這個？」之後的其他可能
+const choices = computed(() => {
+  if (props.result.type === 'choose') return rowsOf(props.result.faqs)
+  if (answer.value && showOthers.value) return rowsOf(props.result.others)
+  return []
+})
+
+const isNone = computed(() => !answer.value && !choices.value.length)
+
+// 答案下方的連結：頁面用 RouterLink；email、map 直接顯示 Email 與地址（沒填就不顯示）
+const email = computed(() => getSetting('email', locale.value))
+const address = computed(() => getSetting('address', locale.value))
+const mapUrl = computed(() => getSetting('map_url', locale.value))
+const pageLinks = computed(() => linkCodes(answer.value?.links)
+  .filter((code) => typeof ASK_LINKS[code] === 'object')
+  .map((code) => ({ code, to: ASK_LINKS[code] })))
+const showEmail = computed(() => linkCodes(answer.value?.links).includes('email') && email.value)
+const showMap = computed(() => linkCodes(answer.value?.links).includes('map') && address.value)
+
+const reportLink = computed(() => askReportLink(props.question, locale.value))
+</script>
+
+<template>
+  <div class="ask-result">
+    <template v-if="answer">
+      <p class="ask-lead">{{ t('ask.youAsked') }}{{ faqQuestion(answer, locale) }}</p>
+      <p class="ask-text">{{ faqAnswer(answer, locale) }}</p>
+      <ul v-if="pageLinks.length" class="ask-links">
+        <li v-for="link in pageLinks" :key="link.code">
+          <RouterLink :to="link.to">{{ t(`ask.links.${link.code}`) }} →</RouterLink>
+        </li>
+      </ul>
+      <p v-if="showEmail" class="ask-contact">
+        <span class="ask-selectable">{{ email }}</span>
+        <CopyButton :text="email" />
+      </p>
+      <p v-if="showMap" class="ask-contact">
+        <span>{{ address }}</span>
+        <MapButton v-if="mapUrl" :href="mapUrl" />
+      </p>
+      <button v-if="!showOthers" type="button" class="ask-text-button" @click="notThis">{{ t('ask.notThis') }}</button>
+    </template>
+
+    <template v-if="choices.length">
+      <p class="ask-lead">{{ answer ? t('ask.otherChoices') : t('ask.whichOne') }}</p>
+      <ul class="ask-choices">
+        <li v-for="row in choices" :key="row.id">
+          <button type="button" class="ask-choice" @click="emit('pick', row.id)">{{ faqQuestion(row, locale) }}</button>
+        </li>
+        <li>
+          <button type="button" class="ask-choice ask-choice-none" @click="emit('none')">{{ t('ask.noneOfThese') }}</button>
+        </li>
+      </ul>
+    </template>
+
+    <!-- 找不到（第二段接上搜尋資料前，「找到資料」也先走這裡） -->
+    <template v-if="isNone">
+      <p class="ask-text">{{ t('ask.notFound') }}</p>
+      <ol class="ask-steps">
+        <li>{{ t('ask.tryAgain') }}</li>
+        <li>
+          {{ t('ask.seePages') }}
+          <ul class="ask-links">
+            <li v-for="item in VISITOR_GUIDE" :key="item.label">
+              <RouterLink :to="item.to">{{ t(item.label) }} →</RouterLink>
+            </li>
+          </ul>
+        </li>
+        <li v-if="email">
+          {{ t('ask.emailUs') }}
+          <span class="ask-contact">
+            <span class="ask-selectable">{{ email }}</span>
+            <CopyButton :text="email" />
+          </span>
+        </li>
+        <li v-if="reportLink">
+          <a :href="reportLink" target="_blank" rel="noopener">{{ t('ask.report') }}</a>
+        </li>
+      </ol>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.ask-result p { margin: 0; }
+.ask-lead { font-size: 0.85rem; color: var(--color-text-muted); }
+/* 答案保留試算表裡的換行 */
+.ask-result .ask-text { margin-top: 4px; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+
+.ask-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.92rem; }
+.ask-links a { color: var(--color-blue); }
+
+.ask-result .ask-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 6px; color: var(--color-navy); }
+/* Email 點一下就全選，方便自己複製 */
+.ask-selectable { user-select: all; overflow-wrap: anywhere; }
+
+/* 「不是這個？」：文字連結的樣子 */
+.ask-text-button {
+  margin-top: 8px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.ask-text-button:hover { color: var(--color-blue); }
+
+/* 選項：和面板開頭的問題按鈕同樣子；文字放不下時換行 */
+.ask-choices { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ask-choice {
+  width: 100%;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--color-navy);
+  background: var(--color-bg);
+  border: 1px solid var(--color-rule);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ask-choice:hover { background: var(--color-blue-soft); }
+.ask-choice-none { color: var(--color-text-muted); }
+
+/* 找不到時的四個建議：編號清單 */
+.ask-steps { margin: 8px 0 0; padding-left: 1.4em; font-size: 0.92rem; line-height: 1.7; }
+.ask-steps > li + li { margin-top: 6px; }
+.ask-steps .ask-links { margin-top: 2px; }
+.ask-steps .ask-contact { display: inline-flex; margin-top: 0; }
+.ask-steps a { color: var(--color-blue); }
+</style>
