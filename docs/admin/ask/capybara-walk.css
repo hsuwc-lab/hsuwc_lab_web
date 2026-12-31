@@ -1,0 +1,13 @@
+/* 帶路水豚的動畫，搭配 capybara-walk.svg；--s 是走兩步的時間 */
+.paper{fill:var(--paper)}
+.walker *{transform-box:view-box}
+.farL{transform-origin:594px 737px}.nearL{transform-origin:403px 737px}.nearA{transform-origin:366px 424px}.farW,.farP{transform-origin:649px 466px}.bob{transform-origin:493px 869px}
+.farP{transform:rotate(62deg);opacity:0}
+.walking .nearL{animation:wn var(--s) linear infinite}.walking .farL{animation:wf var(--s) linear infinite}
+.walking .nearA{animation:an var(--s) ease-in-out infinite}.walking .farW{animation:af var(--s) ease-in-out infinite}.walking .bob{animation:bob calc(var(--s)/2) ease-in-out infinite}
+@keyframes wn{0%{transform:rotate(-17deg)}25%{transform:rotate(0)}50%{transform:rotate(17deg)}75%{transform:translateY(-34px) rotate(4deg)}100%{transform:rotate(-17deg)}}
+@keyframes wf{0%{transform:rotate(15deg)}25%{transform:translateY(-34px) rotate(2deg)}50%{transform:rotate(-15deg)}75%{transform:rotate(0)}100%{transform:rotate(15deg)}}
+@keyframes an{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-12deg)}}@keyframes af{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(14deg)}}
+@keyframes bob{0%,100%{transform:rotate(1.2deg)}50%{transform:translateY(-9px) rotate(-1.2deg)}}
+.point .farW{opacity:0}.point .farP{opacity:1;transform:none;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.left .walker{transform:scaleX(-1);transform-origin:43% 50%}

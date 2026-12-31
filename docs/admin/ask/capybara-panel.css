@@ -1,8 +1,21 @@
 /* FAQ 面板水豚的動畫，搭配 capybara-panel.svg
-   --d 是全長；書頁的 matrix 是事先算好的（繞著書脊翻），不要手動改 */
+   --d 是 go 的全長；書頁的 matrix 是事先算好的（繞著書脊翻），不要手動改 */
 .capy{--d:2.6s}.capy *{transform-box:view-box;transform-origin:0 0}
 .paper{fill:var(--paper)}.line{stroke:var(--paper);stroke-width:5;stroke-linejoin:round}.label{fill:none;stroke:var(--paper);stroke-width:3;stroke-linejoin:round}.desk{fill:none;stroke:var(--paper);stroke-width:5}
-.cover,.lap,.cup,.paw,.front,.end,.over{opacity:0}
+.cover,.lap,.cup,.paw,.front,.end,.over,.rest{opacity:0}
+.steam,.cupline{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}.cupbody{fill:var(--paper);stroke:currentColor;stroke-width:5;stroke-linejoin:round}
+.away :is(.start,.book,.larm,.rarm,.mug,.over),.back :is(.start,.book,.larm,.rarm,.mug,.over){opacity:0}
+.away :is(.lap,.front),.back :is(.lap,.front){opacity:1}
+.away .end{animation:a-end 1.3s both}.away .paw{animation:a-paw 1.3s ease-in both}.away .cup{animation:a-cup 1.3s ease-in-out both}.away .rest{animation:a-rest 1.3s step-end both}.away .steam{animation:a-steam 1.3s both}.away .sit{animation:a-sit 1.3s ease-in both}
+.back .end{animation:b-end 1.4s both}.back .paw{animation:b-paw 1.4s ease-out both}.back .cup{animation:b-cup 1.4s ease-in-out both}.back .rest{animation:b-rest 1.4s step-end both}.back .steam{animation:b-steam 1.4s both}.back .sit{animation:b-sit 1.4s cubic-bezier(.2,.8,.3,1) both}
+@keyframes a-end{0%{opacity:1}10%,100%{opacity:0}}@keyframes b-end{0%,88%{opacity:0}100%{opacity:1}}
+@keyframes a-paw{0%,5%{transform:none;opacity:1}22%{transform:translate(-75px,12px);opacity:1}22.1%,100%{transform:translate(-75px,12px);opacity:0}}
+@keyframes b-paw{0%,74%{transform:translate(-75px,12px);opacity:0}74.1%{transform:translate(-75px,12px);opacity:1}88%,100%{transform:none;opacity:1}}
+@keyframes a-cup{0%,15%{transform:none;opacity:1}40%{transform:translate(0,68px);opacity:1}46%{transform:translate(0,68px);opacity:1}62%{transform:translate(0,190px);opacity:1}62.1%,100%{transform:translate(0,190px);opacity:0}}
+@keyframes b-cup{0%,30%{transform:translate(0,190px);opacity:0}30.1%{transform:translate(0,190px);opacity:1}48%{transform:translate(0,68px);opacity:1}52%{transform:translate(0,68px);opacity:1}76%,100%{transform:none;opacity:1}}
+@keyframes a-rest{0%{opacity:0}44%,100%{opacity:1}}@keyframes b-rest{0%{opacity:1}52%,100%{opacity:0}}
+@keyframes a-steam{0%,85%{opacity:0}100%{opacity:1}}@keyframes b-steam{0%{opacity:1}12%,100%{opacity:0}}
+@keyframes a-sit{0%,55%{transform:none}100%{transform:translate(20px,520px)}}@keyframes b-sit{0%{transform:translate(20px,520px)}34%,100%{transform:none}}
 .go .start{animation:start var(--d) both}.go .flip{animation:flip calc(var(--d)*.27) calc(var(--d)*.13) linear both}.go .cover{animation:cover calc(var(--d)*.27) calc(var(--d)*.13) linear both}
 .go .under{animation:under var(--d) step-end both}.go .over{animation:over var(--d) step-end both}.go .front{animation:front var(--d) step-end both}
 .go .rarm{animation:rarm var(--d) ease-in-out both}.go .larm{animation:larm var(--d) ease-in-out both}.go .mug{animation:mug var(--d) ease-in both}
@@ -19,4 +32,4 @@
 @keyframes cup{0%,68%{transform:translate(0,185px);opacity:0}68.1%{transform:translate(0,185px);opacity:1;animation-timing-function:cubic-bezier(.2,.8,.3,1)}84%,100%{transform:none;opacity:1}}
 @keyframes paw{0%,78%{transform:translate(-75px,12px);opacity:0}78.1%{transform:translate(-75px,12px);opacity:1;animation-timing-function:cubic-bezier(.3,.7,.3,1)}89%,100%{transform:none;opacity:1}}
 @keyframes end{0%,90%{opacity:0}100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.go *{animation:none!important}.go .end{opacity:1}}
+@media (prefers-reduced-motion:reduce){.go *,.away *,.back *{animation:none!important}.go .end,.back .end{opacity:1}.away .rest{opacity:1}.away .sit{opacity:0}}

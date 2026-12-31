@@ -77,6 +77,14 @@
 | 想做專題 | 專題獲獎 → 加入專題 → 歷屆專題 → 聯絡方式 |
 | 隨便看看 | 首頁 → 研究成果 → 教授專欄 → 研究團隊 → 消息與獲獎 |
 
+- 水豚帶路，外觀與動作照 `docs/admin/ask/capybara-tour.html`（用瀏覽器開啟），圖用 `capybara-panel.*`（`away`、`back`）與 `capybara-walk.*`，不要重畫：
+  - 選好身分後，水豚放下咖啡離開座位，從圓圈後面走出來，圓圈裡只剩筆電與咖啡
+  - 圓圈右邊是一條站點路線。頁面內容在面板左邊，所以**第 1 站在最右邊**，往左走，到站時面向左邊、手指左邊；按「上一站」往右走，到了再轉回左邊。已到過的點塗滿
+  - 走到一半再按，從現在的位置改走到新的那一站，不能跳。走路時按鈕照樣能按，文字與頁面立刻換，不等水豚走到
+  - 「結束」或最後一站的「完成」：走回圓圈後面，坐下端起咖啡；走完才顯示招呼語
+  - 從圓圈走出來 150px/秒，其他 92px/秒。減少動態效果時不走路，直接站在那一站
+  - 水豚只是裝飾（`aria-hidden`），第幾站與說明一律用文字表達。按鈕文字不加箭頭
+  - 站數不固定（3～5 站），位置平均分配；最小寬度 320px 也不能重疊到圓圈
 - 不會自動開始。途中可以打字問問題，問完按「繼續導覽」回到原本那一站
 - 訪客自己點到別頁時，導覽停在原本那一站，不把人拉回去
 - 720px 以下換站時，面板縮成下方一小條，看得到頁面
@@ -192,8 +200,8 @@
 ### Task 10.5: 網站導覽
 
 **Files:**
-- Create: `src/utils/askTours.js`、`src/components/ask/AskTour.vue`
-- Modify: `AskPanel.vue`、`askState.js`、`src/views/UndergradView.vue`（專題獲獎加 `id="awards"`、歷屆專題加 `id="projects"`，畫面不變）、locales
+- Create: `src/utils/askTours.js`、`src/components/ask/AskTour.vue`、`AskWalker.vue`（帶路的水豚與站點路線；props：`count`、`index`）
+- Modify: `AskPanel.vue`、`AskPanelCapybara.vue`（換成新的 `capybara-panel.*`，多了 `away` 與 `back`；大小由 128px 改為 112px，導覽時才不會變大變小）、`askState.js`、`src/views/UndergradView.vue`（專題獲獎加 `id="awards"`、歷屆專題加 `id="projects"`，畫面不變）、locales
 - Test: `tests/shared/askTours.test.js`（路線的純函式放 `shared/`，不 import Vue）
 
 **Interfaces:**
@@ -201,10 +209,11 @@
 
 - [ ] **Step 1:** 寫測試：四條路線的順序同「網站導覽」；沒有內容的站跳過；全部都有內容時的站數；`to` 不含語言，由前台補上
 - [ ] **Step 2:** 實作選身分、換站、結束、最後一站
-- [ ] **Step 3:** 途中問問題後出現「繼續導覽」；自己換頁、按上一頁都不拉回；切換語言時導覽結束
-- [ ] **Step 4:** 720px 以下換站時縮成一小條，點它可以展開；焦點移到這一站的說明
-- [ ] **Step 5:** 首頁的站捲到正確位置，不和捲動對齊互相拉扯；從別頁直接換到 `#profile`、`#join` 也正確
-- [ ] **Step 6:** `npm test`、`npm run build`；Commit：`feat: 水豚帶路逛網站`；push，**停下來回報**
+- [ ] **Step 3:** 水豚帶路，和 `capybara-tour.html` 比對。要試：連按好幾次、走到一半按結束、剛結束又馬上開始、導覽中關掉面板再打開（停在同一站，不重播開場）、換頁後位置不變；Safari 也要看過
+- [ ] **Step 4:** 途中問問題後出現「繼續導覽」；自己換頁、按上一頁都不拉回；切換語言時導覽結束
+- [ ] **Step 5:** 720px 以下換站時縮成一小條（水豚與第幾站仍看得到），點它可以展開；焦點移到這一站的說明
+- [ ] **Step 6:** 首頁的站捲到正確位置，不和捲動對齊互相拉扯；從別頁直接換到 `#profile`、`#join` 也正確
+- [ ] **Step 7:** `npm test`、`npm run build`；Commit：`feat: 水豚帶路逛網站`；push，**停下來回報**
 
 ## 第三段
 
