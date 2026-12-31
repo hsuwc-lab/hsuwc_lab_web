@@ -93,7 +93,7 @@ const mergeItems = computed(() => (merging.value?.keys ?? []).map((key) => items
 function preview(keep) {
   const fromIds = merging.value.keys.filter((key) => key !== keep)
   const steps = mergeSteps({ fromIds, toId: keep, records: records.value })
-  if (steps.error) return { summary: steps.error, rows: [], drafts: [] }
+  if (steps.error) return { summary: '', rows: [], drafts: [], blocked: steps.error }
   const uses = (row) => String(row.collab_fields ?? '').split(',').map((id) => id.trim()).some((id) => merging.value.keys.includes(id))
   const rows = [
     ...(records.value.projects ?? []).filter(uses).map((row) => ({ title: `計畫｜${row.title_zh || row.title_en || row.id}`, before: fieldsText(row.collab_fields) })),

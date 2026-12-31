@@ -9,7 +9,7 @@ import ColumnTidyAdd from './ColumnTidyAdd.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import { store } from '../store.js'
 import { recordKey } from '../records.js'
-import { seriesUsage, tagUsage, tidyNameError } from '../lib/columnTidy.js'
+import { seriesUsage, tagUsage, tidyNameError, mergeKeepError } from '../lib/columnTidy.js'
 import { tagPairs } from '../../../shared/related.js'
 
 const props = defineProps({
@@ -120,6 +120,7 @@ function preview(keep) {
     rows: rows.map((c) => ({ title: `${c.title_zh || c.title_en || c.id}${c.publish ? '' : '（草稿）'}`, before: beforeOf(kind, c) })),
     total: rows.length,
     drafts: props.tidy.draftsUsing(kind, keys.filter((key) => key !== keep)),
+    blocked: mergeKeepError(mergeItems.value.find((item) => item.key === keep)),
   }
 }
 async function confirmMerge(keep) {

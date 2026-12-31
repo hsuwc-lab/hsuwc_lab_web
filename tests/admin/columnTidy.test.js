@@ -169,3 +169,9 @@ test('英文名稱必填：系列、標籤的改名稱與新增', async () => {
   assert.equal((await tidy.addTag({ ids: ['c-3'], to: { zh: '永續', en: '' } })).status, 'failed')
   assert.equal(tidy.state.message, '請填英文名稱')
 })
+
+test('合併系列、標籤：保留的沒有英文名稱就擋下', async () => {
+  const { mergeKeepError } = await import('../../admin/src/lib/columnTidy.js')
+  assert.equal(mergeKeepError({ zh: '水豚日記', en: '' }), '保留的「水豚日記」還沒有英文名稱，請先按「編輯」補上英文再合併')
+  assert.equal(mergeKeepError({ zh: '卡皮巴拉', en: 'Capybaras' }), '')
+})

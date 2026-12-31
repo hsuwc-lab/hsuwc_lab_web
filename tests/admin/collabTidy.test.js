@@ -98,3 +98,8 @@ test('不同學群的領域不能合併（學群空白或不認得的算「其�
   const other = { collab_fields: [{ id: 'a', name_zh: 'A', group: '' }, { id: 'b', name_zh: 'B', group: '不是學群' }] }
   assert.equal(mergeBlock(['a', 'b'], other), '')
 })
+
+test('合併：保留的領域沒有英文名稱就擋下', () => {
+  const noEn = { ...records, collab_fields: records.collab_fields.map((f) => (f.id === 'medical' ? { ...f, name_en: '' } : f)) }
+  assert.equal(mergeSteps({ fromIds: ['health'], toId: 'medical', records: noEn }).error, '保留的「醫療照護」還沒有英文名稱，請先按「編輯」補上英文再合併')
+})

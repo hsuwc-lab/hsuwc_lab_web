@@ -1,6 +1,6 @@
 <script setup>
 // 合併的確認視窗（跨領域合作、專欄的系列與標籤共用）：選保留哪一個、合併後共幾篇、每一篇原本是什麼
-// preview(保留的 key) → { summary, rows: [{ title, before }], drafts } 由頁面算；changed 是「篇數剛剛變了」或沒有存好的說明
+// preview(保留的 key) → { summary, rows: [{ title, before }], drafts, blocked（不能合併的原因，例如保留的沒有英文）} 由頁面算；changed 是「篇數剛剛變了」或沒有存好的說明
 // drafts：這台電腦用到要刪除名稱的草稿，合併後一起換
 import { computed, onMounted, ref } from 'vue'
 
@@ -32,6 +32,7 @@ onMounted(() => dialog.value?.showModal())
       </label>
     </fieldset>
     <p v-if="changed" class="changed" role="alert">{{ changed }}</p>
+    <p v-if="result.blocked" class="changed" role="alert">{{ result.blocked }}</p>
     <p class="summary">{{ result.summary }}</p>
     <ul v-if="result.rows.length" class="rows">
       <li v-for="(row, index) in result.rows" :key="index"><span>{{ row.title }}</span><span class="before">原本：{{ row.before }}</span></li>
@@ -40,7 +41,7 @@ onMounted(() => dialog.value?.showModal())
     <p class="warn">其他名稱會刪除，合併後不能自動復原。</p>
     <div class="actions">
       <button type="button" class="btn" :disabled="busy" @click="emit('cancel')">取消</button>
-      <button type="button" class="btn main" :disabled="busy || !keep" @click="emit('confirm', keep)">{{ busy ? '合併中…' : '合併' }}</button>
+      <button type="button" class="btn main" :disabled="busy || !keep || Boolean(result.blocked)" @click="emit('confirm', keep)">{{ busy ? '合併中…' : '合併' }}</button>
     </div>
   </dialog>
 </template>

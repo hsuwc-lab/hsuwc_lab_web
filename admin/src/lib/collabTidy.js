@@ -46,6 +46,9 @@ export function mergeSteps({ fromIds, toId, records }) {
   const gone = fromIds.find((id) => !fields.some((f) => f.id === id))
   if (gone) return { error: `「${gone}」已經不在了，請重新整理` }
   if (mergeBlock([...fromIds, toId], records)) return { error: mergeBlock([...fromIds, toId], records) }
+  // 英文名稱必填：保留的沒有英文就先補（合併後網站上的標籤都用保留的名稱）
+  const keep = fields.find((f) => f.id === toId)
+  if (!String(keep.name_en ?? '').trim()) return { error: `保留的「${keep.name_zh || toId}」還沒有英文名稱，請先按「編輯」補上英文再合併` }
   const update = (tab, label) => (row) => ({
     type: 'update', tab, id: row.id, opened: { ...row }, values: { collab_fields: replaceFields(row.collab_fields, fromIds, toId) }, label: label(row),
   })

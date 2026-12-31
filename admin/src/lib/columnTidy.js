@@ -104,3 +104,6 @@ export function removeSeriesOps(columns, keys, ids) {
   return columns.filter((c) => keys.includes(seriesKey(c)) && (!ids || ids.includes(c.id))).flatMap((c) => updateOp(c, { series_zh: '', series_en: '' }))
 }
 export const removeTagOps = (columns, tags, ids) => renameTagOps(columns, tags, null, ids)
+
+// 合併時保留的系列或標籤沒有英文名稱就擋下（英文必填），請先補上
+export const mergeKeepError = (item) => (trim(item?.en) ? '' : `保留的「${item?.zh}」還沒有英文名稱，請先按「編輯」補上英文再合併`)
