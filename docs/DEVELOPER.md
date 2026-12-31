@@ -246,6 +246,12 @@ GitHub Pages 只認得真的檔案：沒有 `dist/zh/news/index.html` 時，直�
 - 每日更新（`scripts/sync/columns.js`）讀不到文件時用上次 `src/data/columns.json` 的內文，讀不到的寫進 `meta.json` 的 `column_doc_errors`；測試在 `tests/sync/columns.test.js`（`exportDoc` 換成假的，不連 Google）
 - 後台不刪除、不改寫任何 Google 文件的內容
 
+### 整理跨領域合作、專欄的系列與標籤
+
+- 規則是純函式：`admin/src/lib/collabTidy.js`、`lib/columnTidy.js`（`tests/admin/collabTidy.test.js`、`columnTidy.test.js`）；存檔流程 `useCollabTidy.js`、`useColumnTidy.js`（`tests/admin/collabTidyFlow.test.js`、`columnTidy.test.js`，用 `helpers/fakeSheet.js` 的假試算表測斷線、回應遺失、途中別人新增）；畫面 `CollabTidyView.vue`、`ColumnTidyView.vue`，清單與合併視窗共用 `TidyList.vue`、`MergeDialog.vue`；選單項目寫在 `forms.js` 的 `TIDY`
+- 跨領域合作的合併要跨兩份試算表，不能一次寫入：先改著作（教授試算表），再把計畫與刪除舊領域合成一次寫入（學生試算表）。順序不能反過來：先刪領域會讓著作對不到領域。每一步都從試算表現在的內容重新產生操作，所以中途失敗再按一次就能做完
+- 專欄的系列與標籤寫在每一篇文章裡，改名稱與合併是同一種操作（`from` 可以有好幾個），全部在 columns、一次寫入
+
 ### DOI 帶入（Crossref）
 
 - `admin/src/crossref.js` 由瀏覽器直接查 `https://api.crossref.org/works/<DOI>`：不需要金鑰，**不要加 Email 或任何個人資料**到網址或標頭；15 秒逾時，404 是查不到，其他錯誤是連不上。後台除了 Google 只連這個網址；前台不可以用到
