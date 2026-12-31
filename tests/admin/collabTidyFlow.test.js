@@ -116,7 +116,7 @@ test('新增領域：中文必填；id 由英文名稱產生；和已有的同�
   const { sheet, tidy, calls } = setup()
   assert.equal((await tidy.add({ name_zh: '', name_en: 'X', group: '' })).status, 'failed')
   assert.equal(tidy.state.message, '請填中文名稱')
-  const taken = await tidy.add({ name_zh: '醫療照護', name_en: '', group: '' })
+  const taken = await tidy.add({ name_zh: '醫療照護', name_en: 'Care', group: '' })
   assert.deepEqual([taken.status, taken.field.id], ['taken', 'medical'])
   assert.deepEqual(calls, [])
 
@@ -126,4 +126,14 @@ test('新增領域：中文必填；id 由英文名稱產生；和已有的同�
   assert.equal(again.status, 'saved')
   const added = sheet.records('collab_fields').filter((f) => f.name_zh === '公共衛生')
   assert.deepEqual(added.map((f) => [f.id, f.name_en, f.group]), [['public-health', 'Public Health', '醫藥衛生']])
+})
+
+test('英文名稱必填：領域的新增與改名稱', async () => {
+  const { sheet, tidy, calls } = setup()
+  assert.equal((await tidy.add({ name_zh: '公共衛生', name_en: '', group: '' })).status, 'failed')
+  assert.equal(tidy.state.message, '請填英文名稱')
+  const opened = sheet.records('collab_fields').find((f) => f.id === 'health')
+  assert.equal((await tidy.rename({ opened, values: { ...opened, name_en: '' } })).status, 'failed')
+  assert.equal(tidy.state.message, '請填英文名稱')
+  assert.deepEqual(calls, [])
 })

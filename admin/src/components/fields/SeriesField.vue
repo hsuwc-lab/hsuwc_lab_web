@@ -49,7 +49,7 @@ async function startAdding() {
   root.value?.querySelector('.add-zh')?.focus()
 }
 function confirmAdd() {
-  if (!draft.value.zh.trim()) return
+  if (!draft.value.zh.trim() || !draft.value.en.trim()) return   // 中英文都必填（維護者決定）
   choose(draft.value.zh.trim(), draft.value.en.trim())
 }
 </script>
@@ -72,10 +72,10 @@ function confirmAdd() {
       </template>
       <form v-else class="add-form" @submit.prevent="confirmAdd">
         <input v-model="draft.zh" class="add-zh" type="text" placeholder="系列名稱（中文，必填）" aria-label="系列名稱（中文）" />
-        <input v-model="draft.en" type="text" lang="en" placeholder="Series name (English, optional)" aria-label="系列名稱（English）" />
+        <input v-model="draft.en" type="text" lang="en" placeholder="Series name (English, required)" aria-label="系列名稱（English）" />
         <div class="add-actions">
           <button type="button" class="btn small" @click="adding = false">取消</button>
-          <button type="submit" class="btn small main" :disabled="!draft.zh.trim()">加入</button>
+          <button type="submit" class="btn small main" :disabled="!draft.zh.trim() || !draft.en.trim()">加入</button>
         </div>
       </form>
     </div>

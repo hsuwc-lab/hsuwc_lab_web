@@ -11,7 +11,6 @@ import { tagNameError } from '../lib/names.js'
 const props = defineProps({
   kind: { type: String, required: true },          // 'series' | 'tag'
   tidy: { type: Object, required: true },          // useColumnTidy 的回傳值
-  askEnglish: { type: Function, required: true },
   busy: { type: Boolean, default: false },
 })
 const emit = defineEmits(['dirty'])
@@ -50,13 +49,13 @@ async function submit(confirmed = false) {
   open.value = true
   const { zh, en, ids } = adding.value
   if (!zh.trim()) { error.value = '請填中文名稱'; return false }
+  if (!en.trim()) { error.value = '請填英文名稱'; return false }
   if (props.kind === 'tag' && tagNameError({ zh, en })) { error.value = tagNameError({ zh, en }); return false }
   if (!ids.length) { error.value = '請至少勾一篇文章'; return false }
   if (props.kind === 'series' && !confirmed) {
     const replaced = replacedSeries(store.records.columns ?? [], ids).filter((row) => row.series !== zh.trim())
     if (replaced.length) { confirming.value = replaced; return false }
   }
-  if (!en.trim() && !(await props.askEnglish(['英文名稱']))) return false
   const to = { zh: zh.trim(), en: en.trim() }
   const result = props.kind === 'series' ? await props.tidy.addSeries({ ids, to }) : await props.tidy.addTag({ ids, to })
   if (result.status === 'saved') { adding.value = null; open.value = false; error.value = ''; return true }
@@ -79,7 +78,7 @@ defineExpose({ save: submit, cancel: () => { adding.value = null; open.value = f
       <h3>新增{{ what }}</h3>
       <div class="add-fields">
         <label><span>中文名稱 <span class="req">必填</span></span><input :id="`${uid}-zh`" v-model="adding.zh" type="text" autocomplete="off" /></label>
-        <label><span>英文名稱</span><input v-model="adding.en" type="text" lang="en" autocomplete="off" /></label>
+        <label><span>英文名稱 <span class="req">必填</span></span><input v-model="adding.en" type="text" lang="en" autocomplete="off" /></label>
       </div>
       <fieldset class="pick">
         <legend>套用到哪幾篇文章 <span class="req">至少一篇</span></legend>

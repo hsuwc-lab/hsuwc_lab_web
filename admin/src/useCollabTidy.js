@@ -28,6 +28,7 @@ export function useCollabTidy({ notify, deps = {} }) {
     return once(async () => {
       state.conflict = null
       if (!String(values.name_zh ?? '').trim()) return fail('請填中文名稱')
+      if (!String(values.name_en ?? '').trim()) return fail('請填英文名稱')   // 英文必填（維護者決定）
       const taken = nameTaken(values.name_zh, opened.id, io.store.records) ?? nameTaken(values.name_en, opened.id, io.store.records)
       if (taken) return { status: 'taken', field: taken }
       const changed = Object.fromEntries(['name_zh', 'name_en', 'group']
@@ -83,6 +84,7 @@ export function useCollabTidy({ notify, deps = {} }) {
     return once(async () => {
       const next = { name_zh: String(values.name_zh ?? '').trim(), name_en: String(values.name_en ?? '').trim(), group: String(values.group ?? '').trim() }
       if (!next.name_zh) return fail('請填中文名稱')
+      if (!next.name_en) return fail('請填英文名稱')
       await io.reload()
       const fields = io.store.records.collab_fields ?? []
       if (fields.some((f) => ['name_zh', 'name_en', 'group'].every((key) => String(f[key] ?? '').trim() === next[key]))) return { status: 'saved' }

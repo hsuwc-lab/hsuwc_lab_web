@@ -14,7 +14,6 @@ import { collabUsage, mergeSteps, mergeBlock, groupOf, nameTaken, draftsUsing, r
 const props = defineProps({
   tidy: { type: Object, required: true },          // useCollabTidy 的回傳值
   drafts: { type: Object, required: true },
-  askEnglish: { type: Function, required: true },  // 英文空白時的提醒（同其他表單）
 })
 const emit = defineEmits(['close', 'open', 'dirty', 'drafts'])
 
@@ -40,6 +39,7 @@ const section = computed(() => ({
   items: items.value, grouped: true, groups: [...COLLAB_CLUSTERS, OTHER], groupOptions: COLLAB_CLUSTERS,
   nameError(item, values) {
     if (!values.zh.trim()) return { message: '請填中文名稱' }
+    if (!values.en.trim()) return { message: '請填英文名稱' }
     const taken = nameTaken(values.zh, item.key, records.value) ?? nameTaken(values.en, item.key, records.value)
     if (!taken) return null
     // 不同學群不能合併：只說明，不出現「合併」
@@ -61,9 +61,6 @@ const openedOf = (key) => records.value.collab_fields.find((f) => f.id === key)
 async function rename(item, values, force = false) {
   const opened = openedOf(item.key)
   const next = { name_zh: values.zh, name_en: values.en, group: values.group }
-  // 英文空白時沿用其他表單的提醒（不擋存檔）；打開時就沒有英文、這次中文也沒改的不問（同 lib/english.js）
-  const askEn = !values.en.trim() && (values.zh.trim() !== (opened.name_zh ?? '').trim() || (opened.name_en ?? '').trim())
-  if (!force && askEn && !(await props.askEnglish(['英文名稱']))) return false
   const result = await props.tidy.rename({ opened, values: next, force })
   if (result.status === 'saved') return true
   if (result.status === 'conflict') { conflict.value = { item, values }; return false }
@@ -151,7 +148,7 @@ async function submitAdd() {
   if (!adding.value) return true
   addOpen.value = true   // 收合著時（離開前詢問的「儲存」）打開，存不進去才看得到原因
   if (!adding.value.name_zh.trim()) { addError.value = '請填中文名稱'; return false }
-  if (!adding.value.name_en.trim() && !(await props.askEnglish(['英文名稱']))) return false
+  if (!adding.value.name_en.trim()) { addError.value = '請填英文名稱'; return false }
   const result = await props.tidy.add(adding.value)
   if (result.status === 'saved') { adding.value = null; addOpen.value = false; addError.value = ''; return true }
   addError.value = result.status === 'taken' ? `已經有「${nameOf(result.field)}」，不用再新增` : props.tidy.state.message
@@ -182,7 +179,7 @@ defineExpose({
         <h2>新增領域</h2>
         <div class="add-fields">
           <label><span>中文名稱 <span class="req">必填</span></span><input id="tidy-add-zh" v-model="adding.name_zh" type="text" autocomplete="off" /></label>
-          <label>英文名稱<input v-model="adding.name_en" type="text" lang="en" autocomplete="off" /></label>
+          <label><span>英文名稱 <span class="req">必填</span></span><input v-model="adding.name_en" type="text" lang="en" autocomplete="off" /></label>
           <label>學群
             <select v-model="adding.group">
               <option value="">（不屬於任何學群）</option>

@@ -54,12 +54,12 @@ test('renameTagOps：合併 AI 與 ai 成 AI，中英文依位置一起換、其
 test('tidyNameError：中文必填、不能有逗號（標籤中文也不能有頓號）；和另一個完全同名（中文或英文）引導合併，只差大小寫不算、自己不算', () => {
   const tags = tagUsage(columns).map((t) => ({ key: t.zh, zh: t.zh, en: t.en }))
   assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: '', en: '' }, tags).message, '請填中文名稱')
-  assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: 'a、b', en: '' }, tags).message, '標籤名稱不能有逗號')
+  assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: 'a、b', en: 'x' }, tags).message, '標籤名稱不能有逗號')
   assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: 'a', en: 'x,y' }, tags).message, '標籤名稱不能有逗號')
-  assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: 'AI', en: '' }, tags).mergeWith.key, 'AI')
-  assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: 'Ai', en: '' }, tags), null)   // 只改自己的大小寫
+  assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: 'AI', en: 'x' }, tags).mergeWith.key, 'AI')
+  assert.equal(tidyNameError('tag', { key: 'ai' }, { zh: 'Ai', en: 'Ai' }, tags), null)   // 只改自己的大小寫
   const series = seriesUsage(columns).map((s) => ({ key: s.key, zh: s.zh, en: s.en }))
-  assert.equal(tidyNameError('series', { key: '水豚日記' }, { zh: 'Capybaras', en: '' }, series).mergeWith.key, '卡皮巴拉')
+  assert.equal(tidyNameError('series', { key: '水豚日記' }, { zh: 'Capybaras', en: 'x' }, series).mergeWith.key, '卡皮巴拉')
   assert.equal(tidyNameError('series', { key: '水豚日記' }, { zh: '', en: 'x' }, series).message, '請填中文名稱')
 })
 
@@ -120,12 +120,52 @@ test('新增系列：勾到的文章換成新系列（只寫有改變的格子�
 
 test('新增系列、標籤的存檔：至少勾一篇；名稱和已有的相同時擋下；寫進去但回應遺失，再按一次不重複加', async () => {
   const { sheet, tidy } = setup()
-  assert.equal((await tidy.addTag({ ids: [], to: { zh: '永續', en: '' } })).status, 'failed')
+  assert.equal((await tidy.addTag({ ids: [], to: { zh: '永續', en: 'Sustainability' } })).status, 'failed')
   assert.equal(tidy.state.message, '請至少勾一篇文章')
-  const taken = await tidy.addSeries({ ids: ['c-3'], to: { zh: '卡皮巴拉', en: '' } })
+  const taken = await tidy.addSeries({ ids: ['c-3'], to: { zh: '卡皮巴拉', en: 'x' } })
   assert.equal(taken.status, 'taken')
   sheet.fail = ['after']
   assert.equal((await tidy.addTag({ ids: ['c-3'], to: { zh: '永續', en: 'Sustainability' } })).status, 'failed')
   assert.equal((await tidy.addTag({ ids: ['c-3'], to: { zh: '永續', en: 'Sustainability' } })).status, 'saved')
   assert.equal(sheet.records('columns').find((c) => c.id === 'c-3').tags, '永續')
+})
+
+test('刪除系列、標籤：從用到的每一篇拿掉；指定文章時只拿掉那幾篇；標籤的英文依位置一起拿掉', async () => {
+  const { removeSeriesOps, removeTagOps } = await import('../../admin/src/lib/columnTidy.js')
+  assert.deepEqual(removeSeriesOps(columns, ['卡皮巴拉']).map((op) => [op.id, op.values]), [
+    ['c-1', { series_zh: '', series_en: '' }], ['c-2', { series_zh: '', series_en: '' }],
+  ])
+  assert.deepEqual(removeSeriesOps(columns, ['卡皮巴拉'], ['c-2']).map((op) => op.id), ['c-2'])
+  assert.deepEqual(removeTagOps(columns, ['健康']).map((op) => [op.id, op.values]), [
+    ['c-1', { tags: 'AI,ai', tags_en: 'AI,' }], ['c-2', { tags: 'AI 倫理', tags_en: '' }],
+  ])
+  assert.deepEqual(removeTagOps(columns, ['健康'], ['c-1']).map((op) => op.id), ['c-1'])
+  assert.deepEqual(removeTagOps(columns, ['AI']).map((op) => op.values), [{ tags: '健康,ai', tags_en: 'Health,' }])   // 不動到「AI 倫理」
+})
+
+test('刪除的存檔：篇數和確認時不同就不寫；只移除一篇時不比篇數；回應遺失再按一次認得出已經刪好；草稿一起拿掉', async () => {
+  const { sheet, tidy, drafts } = setup()
+  drafts.set('columns:c-1', { opened: { ...columns[0] }, values: { title_zh: '一（改）', series_zh: '卡皮巴拉', series_en: 'Capybara', tags: { list: [{ zh: '健康', en: 'Health' }, { zh: 'ai', en: '' }], pending: '' } } })
+  assert.deepEqual(tidy.draftsUsing('tag', ['健康']), ['專欄「一（改）」'])
+  const changed = await tidy.removeTag({ tags: ['健康'], expected: 5 })
+  assert.deepEqual([changed.status, changed.total], ['changed', 2])
+  sheet.fail = ['after']
+  assert.equal((await tidy.removeTag({ tags: ['健康'], expected: 2 })).status, 'failed')
+  assert.equal((await tidy.removeTag({ tags: ['健康'], expected: 2 })).status, 'saved')
+  assert.deepEqual(sheet.records('columns').map((c) => c.tags), ['AI,ai', 'AI 倫理', ''])
+  assert.deepEqual(drafts.get('columns:c-1').values.tags.list, [{ zh: 'ai', en: '' }])
+  assert.equal(drafts.get('columns:c-1').opened.tags, 'AI,ai')
+  // 只把 c-2 從系列移除：c-1 的草稿不動
+  assert.equal((await tidy.removeSeries({ keys: ['卡皮巴拉'], ids: ['c-2'] })).status, 'saved')
+  assert.deepEqual(sheet.records('columns').map((c) => c.series_zh), ['卡皮巴拉', '', '水豚日記'])
+  assert.equal(drafts.get('columns:c-1').values.series_zh, '卡皮巴拉')
+})
+
+test('英文名稱必填：系列、標籤的改名稱與新增', async () => {
+  const series = seriesUsage(columns).map((s) => ({ key: s.key, zh: s.zh, en: s.en }))
+  assert.equal(tidyNameError('series', { key: '水豚日記' }, { zh: '水豚日記', en: ' ' }, series).message, '請填英文名稱')
+  assert.equal(tidyNameError('tag', { key: null }, { zh: '新', en: '' }, []).message, '請填英文名稱')
+  const { tidy } = setup()
+  assert.equal((await tidy.addTag({ ids: ['c-3'], to: { zh: '永續', en: '' } })).status, 'failed')
+  assert.equal(tidy.state.message, '請填英文名稱')
 })

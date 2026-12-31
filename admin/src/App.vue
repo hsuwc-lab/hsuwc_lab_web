@@ -844,8 +844,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       <div v-else class="body">
         <SideMenu :page="page" :editing="activeKey" :unsaved="unsaved" :empty="emptyForms" @open="openEdit" />
         <BatchView v-if="batchTab" :batch="batch" @close="closeBatch" @open="openEdit" />
-        <CollabTidyView v-else-if="tidyId === 'collab'" ref="tidyView" :tidy="collabTidy" :drafts="drafts" :ask-english="askEnglish" @close="closeTidy" @open="openEdit" @dirty="tidyDirty = $event" @drafts="unsaved = knownDrafts(drafts.keys())" />
-        <ColumnTidyView v-else-if="tidyId === 'column'" ref="tidyView" :tidy="columnTidy" :ask-english="askEnglish" @close="closeTidy" @open="openEdit" @dirty="tidyDirty = $event" />
+        <CollabTidyView v-else-if="tidyId === 'collab'" ref="tidyView" :tidy="collabTidy" :drafts="drafts" @close="closeTidy" @open="openEdit" @dirty="tidyDirty = $event" @drafts="unsaved = knownDrafts(drafts.keys())" />
+        <ColumnTidyView v-else-if="tidyId === 'column'" ref="tidyView" :tidy="columnTidy" @close="closeTidy" @open="openEdit" @dirty="tidyDirty = $event" />
         <PendingView v-else-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openEdit" @toast="toast = $event" @restored="onRestored" />
         <SitePreview
           v-else

@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import TidyList from './TidyList.vue'
 import MergeDialog from './MergeDialog.vue'
 import ColumnTidyAdd from './ColumnTidyAdd.vue'
+import ConfirmDialog from './ConfirmDialog.vue'
 import { store } from '../store.js'
 import { recordKey } from '../records.js'
 import { seriesUsage, tagUsage, tidyNameError } from '../lib/columnTidy.js'
@@ -13,7 +14,6 @@ import { tagPairs } from '../../../shared/related.js'
 
 const props = defineProps({
   tidy: { type: Object, required: true },          // useColumnTidy 的回傳值
-  askEnglish: { type: Function, required: true },  // 英文空白時的提醒（同其他表單）
 })
 const emit = defineEmits(['close', 'open', 'dirty'])
 
@@ -23,8 +23,8 @@ const countText = (rows) => {
   return `${rows.length} 篇${drafts ? `，其中 ${drafts} 篇是草稿` : ''}`
 }
 const toItems = (list) => list.map((item) => ({
-  key: item.key, zh: item.zh, en: item.en, total: item.rows.length, count: countText(item.rows), variants: item.enVariants, rowsOf: item.rows,
-  rows: item.rows.map((c) => ({ target: recordKey('columns', c.id), title: c.title_zh || c.title_en || c.id, extra: c.publish ? '' : '草稿' })),
+  key: item.key, zh: item.zh, en: item.en, total: item.rows.length, count: countText(item.rows), variants: item.enVariants, rowsOf: item.rows, deletable: true,
+  rows: item.rows.map((c) => ({ id: c.id, target: recordKey('columns', c.id), title: c.title_zh || c.title_en || c.id, extra: c.publish ? '' : '草稿' })),
 }))
 
 const lists = ref({})   // 兩區各自的 TidyList
@@ -41,6 +41,8 @@ function sectionOf(kind) {
     nameError: (item, values) => tidyNameError(kind, item, values, items),
     editNote: (item, values) => `會影響 ${countText(item.rowsOf).replace(' 篇', ' 篇文章')}${values.zh.trim() !== item.zh ? `，網站上的${what}會一起換成新名稱` : ''}`,
     save: (item, values) => rename(kind, item, values),
+    remove: (item) => askRemove(kind, item),
+    removeRow: (item, row) => askRemoveRow(kind, item, row),
   }
 }
 const series = computed(() => sectionOf('series'))
@@ -52,11 +54,57 @@ const run = (kind, from, to, expected) => (kind === 'series'
 
 // 改名稱（含只統一英文）：英文空白時沿用其他表單的提醒；篇數剛剛變了就不寫，請使用者看過再按一次
 async function rename(kind, item, values) {
-  if (!values.en.trim() && (values.zh.trim() !== item.zh || item.en) && !(await props.askEnglish(['英文名稱']))) return false
   const result = await run(kind, [item.key], { zh: values.zh.trim(), en: values.en.trim() }, item.total)
   if (result.status === 'saved') return true
   if (result.status === 'changed') return `篇數剛剛變了（有人同時在改），現在會影響 ${result.total} 篇，請看過再按一次「儲存」`
   return props.tidy.state.message
+}
+
+// ===== 刪除、把文章移除：從文章拿掉，有文章在用時先警告、列出是哪幾篇，確認後才寫 =====
+const confirming = ref(null)   // { title, text, confirm, run }
+const removeError = ref('')
+const titleOf = (c) => `${c.title_zh || c.title_en || c.id}${c.publish ? '' : '（草稿）'}`
+function askRemove(kind, item, changed = '') {
+  const what = kind === 'series' ? '系列' : '標籤'
+  const drafts = props.tidy.draftsUsing(kind, [item.key])
+  confirming.value = {
+    title: `刪除${what}「${item.zh || item.en}」？`,
+    text: [
+      changed,
+      `有 ${item.rowsOf.length} 篇文章正在使用這個${what}${item.rowsOf.some((c) => !c.publish) ? `（其中 ${item.rowsOf.filter((c) => !c.publish).length} 篇是草稿）` : ''}，刪除後會從這些文章拿掉：`,
+      ...item.rowsOf.map(titleOf),
+      drafts.length && `這台電腦還沒存的草稿也會一起拿掉：${drafts.join('、')}`,
+    ].filter(Boolean).join('\n'),
+    confirm: '刪除',
+    run: async () => {
+      const result = kind === 'series' ? await props.tidy.removeSeries({ keys: [item.key], expected: item.total }) : await props.tidy.removeTag({ tags: [item.key], expected: item.total })
+      if (result.status === 'changed') {
+        const now = (kind === 'series' ? series.value : tags.value).items.find((it) => it.key === item.key)
+        return now ? askRemove(kind, now, `篇數剛剛變了（有人同時在改），現在是 ${result.total} 篇，請看過再按一次「刪除」`) : null
+      }
+      removeError.value = result.status === 'saved' ? '' : props.tidy.state.message
+      return null
+    },
+  }
+  return true   // 「篇數剛剛變了」時換成新的確認視窗，confirmRemove 才不會把它關掉
+}
+function askRemoveRow(kind, item, row) {
+  const what = kind === 'series' ? '系列' : '標籤'
+  confirming.value = {
+    title: `把「${row.title}」從${what}「${item.zh || item.en}」移除？`,
+    text: `只拿掉這一篇的${what}，文章的其他內容不動。`,
+    confirm: '移除',
+    run: async () => {
+      const result = kind === 'series' ? await props.tidy.removeSeries({ keys: [item.key], ids: [row.id] }) : await props.tidy.removeTag({ tags: [item.key], ids: [row.id] })
+      removeError.value = result.status === 'saved' ? '' : props.tidy.state.message
+      return null
+    },
+  }
+}
+async function confirmRemove() {
+  const { run } = confirming.value
+  const next = await run()
+  if (!next) confirming.value = null
 }
 
 // ===== 合併 =====
@@ -98,15 +146,17 @@ defineExpose({ cancel: () => { Object.values(lists.value).forEach((list) => list
         <h1>整理系列與標籤</h1>
         <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
       </div>
-      <p class="lead">改名稱會換掉用到它的每一篇文章（含草稿）；重複的可以勾選後合併成一個。沒有文章使用的系列與標籤會自己消失，不用刪除。</p>
+      <p class="lead">改名稱會換掉用到它的每一篇文章（含草稿）；重複的可以勾選後合併成一個；刪除會從用到的文章拿掉。沒有文章使用的系列與標籤會自己消失。</p>
       <p class="warn" role="note">請不要再用 Google 表單重新送出舊文章，會把舊的系列與標籤寫回來</p>
+      <p v-if="removeError" class="err" role="alert">{{ removeError }}</p>
       <TidyList :ref="(el) => { lists.series = el }" :section="series" :busy="busy" @open="emit('open', $event)" @merge="merging = { kind: 'series', keys: $event, changed: '' }" @dirty="setDirty('series', $event)">
-        <template #top><ColumnTidyAdd :ref="(el) => { adds.series = el }" kind="series" :tidy="tidy" :ask-english="askEnglish" :busy="busy" @dirty="setDirty('addSeries', $event)" /></template>
+        <template #top><ColumnTidyAdd :ref="(el) => { adds.series = el }" kind="series" :tidy="tidy" :busy="busy" @dirty="setDirty('addSeries', $event)" /></template>
       </TidyList>
       <TidyList :ref="(el) => { lists.tag = el }" :section="tags" :busy="busy" @open="emit('open', $event)" @merge="merging = { kind: 'tag', keys: $event, changed: '' }" @dirty="setDirty('tag', $event)">
-        <template #top><ColumnTidyAdd :ref="(el) => { adds.tag = el }" kind="tag" :tidy="tidy" :ask-english="askEnglish" :busy="busy" @dirty="setDirty('addTag', $event)" /></template>
+        <template #top><ColumnTidyAdd :ref="(el) => { adds.tag = el }" kind="tag" :tidy="tidy" :busy="busy" @dirty="setDirty('addTag', $event)" /></template>
       </TidyList>
     </fieldset>
+    <ConfirmDialog v-if="confirming" :key="confirming.text" :title="confirming.title" :text="confirming.text" :confirm="confirming.confirm" :busy="busy" @confirm="confirmRemove" @cancel="confirming = null" />
     <MergeDialog v-if="merging" :what="merging.kind === 'series' ? '系列' : '標籤'" :items="mergeItems" :preview="preview" :changed="merging.changed" :busy="busy" @cancel="merging = null" @confirm="confirmMerge" />
   </main>
 </template>
@@ -118,5 +168,6 @@ defineExpose({ cancel: () => { Object.values(lists.value).forEach((list) => list
 .head h1 { flex: 1; font: 30px/1.25 var(--disp); }
 .x { background: none; border: 0; width: 44px; height: 44px; font-size: 20px; color: var(--ink); }
 .lead { margin: 6px 0 12px; color: var(--mute); max-width: 46em; }
+.err { margin-bottom: 14px; padding: 8px 12px; border-left: 3px solid var(--bad); background: var(--bg); color: var(--bad); font-size: 14px; }
 .warn { margin-bottom: 20px; padding: 8px 12px; border-radius: 4px; background: var(--warn); color: var(--warnt); font-size: 14px; }
 </style>

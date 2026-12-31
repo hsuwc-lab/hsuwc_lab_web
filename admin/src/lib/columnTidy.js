@@ -44,17 +44,19 @@ export function renameSeriesOps(columns, fromKeys, to) {
 }
 
 // 標籤：依位置配對的 tags 與 tags_en 一起換；換完同名的只留第一個；全部沒有英文時 tags_en 是空白
+// to 是 null 時是刪除（拿掉，英文跟著一起拿掉）
 export function swapTags(pairs, fromTags, to) {
   const result = []
   for (const pair of pairs) {
-    const next = fromTags.includes(pair.zh) ? { zh: trim(to.zh), en: trim(to.en) } : pair
-    if (!result.some((p) => p.zh === next.zh)) result.push(next)
+    const next = fromTags.includes(pair.zh) ? (to && { zh: trim(to.zh), en: trim(to.en) }) : pair
+    if (next && !result.some((p) => p.zh === next.zh)) result.push(next)
   }
   return result
 }
 export const tagCells = (pairs) => ({ tags: pairs.map((p) => p.zh).join(','), tags_en: pairs.some((p) => p.en) ? pairs.map((p) => p.en).join(',') : '' })
-export function renameTagOps(columns, fromTags, to) {
-  return columns.flatMap((column) => {
+// ids：只改這幾篇（移除某一篇文章的標籤）；沒給就是用到的每一篇
+export function renameTagOps(columns, fromTags, to, ids) {
+  return columns.filter((c) => !ids || ids.includes(c.id)).flatMap((column) => {
     const pairs = tagPairs(column.tags, column.tags_en)
     if (!pairs.some((p) => fromTags.includes(p.zh))) return []
     // 和原本的配對結果比（不是和原字串比），逗號後的空白這類寫法不同不算修改
@@ -65,10 +67,11 @@ export function renameTagOps(columns, fromTags, to) {
   })
 }
 
-// 名稱檢查：中文必填；標籤不能有逗號（中文也不能有頓號，同新增時）；和另一個完全同名（中文或英文）時引導去合併
+// 名稱檢查：中文、英文都必填（維護者決定）；標籤不能有逗號（中文也不能有頓號，同新增時）；和另一個完全同名（中文或英文）時引導去合併
 // items：[{ key, zh, en }]；回傳 null 或 { message, mergeWith }
 export function tidyNameError(kind, item, values, items) {
   if (!trim(values.zh)) return { message: '請填中文名稱' }
+  if (!trim(values.en)) return { message: '請填英文名稱' }
   if (kind === 'tag' && tagNameError(values)) return { message: tagNameError(values) }
   const names = [trim(values.zh), trim(values.en)].filter(Boolean)
   const other = items.find((it) => it.key !== item.key && [it.zh, it.en].some((name) => name && names.includes(trim(name))))
@@ -95,3 +98,9 @@ export function addTagOps(columns, ids, to) {
     return [{ type: 'update', tab: 'columns', id: column.id, opened: { ...column }, values, label: column.title_zh || column.title_en || column.id }]
   })
 }
+
+// ===== 刪除系列、標籤（從用到的文章拿掉；給 ids 時只拿掉那幾篇，也就是把文章從系列或標籤移除）=====
+export function removeSeriesOps(columns, keys, ids) {
+  return columns.filter((c) => keys.includes(seriesKey(c)) && (!ids || ids.includes(c.id))).flatMap((c) => updateOp(c, { series_zh: '', series_en: '' }))
+}
+export const removeTagOps = (columns, tags, ids) => renameTagOps(columns, tags, null, ids)

@@ -2,6 +2,7 @@
 // 整理名稱的清單（整理跨領域合作、整理專欄的系列與標籤共用）：搜尋、篇數、點篇數展開、原地編輯名稱、勾選合併
 // 這裡只管畫面；名稱是否重複、影響幾篇、存檔都由頁面傳進來的函式決定（CollabTidyView.vue、ColumnTidyView.vue）
 // section：{ id, title, what（「領域」「系列」「標籤」）, empty, items, mergeError?(keys)（不能合併的原因）, grouped, groups（分組的順序）, groupOptions（編輯時可選的學群，沒有就不能改）, editNote(item, values), nameError(item, values), save(item, values), remove?(item) }
+// section.removeRow?(item, row)：展開的文章旁邊放「移除」（把那一篇從這個系列或標籤拿掉）
 // item：{ key, zh, en, group（分在哪一組）, editGroup（編輯時的學群）, total, count（篇數，例如「3 篇」）, detail（游標停在篇數上才顯示的細項）, rows: [{ target, title, extra }], variants, deletable }
 import { computed, nextTick, ref, watch } from 'vue'
 
@@ -101,13 +102,14 @@ defineExpose({ cancelEdit, save, dirty })
               <li v-for="row in item.rows" :key="row.target">
                 <button type="button" class="link" @click="emit('open', row.target)">{{ row.title }}</button>
                 <span v-if="row.extra" class="extra">{{ row.extra }}</span>
+                <button v-if="section.removeRow" type="button" class="link bad remove-row" :disabled="busy" :aria-label="`把「${row.title}」從「${item.zh || item.en}」移除`" @click="section.removeRow(item, row)">移除</button>
               </li>
             </ul>
             <!-- 原地編輯 -->
             <form v-if="editing?.key === item.key" class="edit" @submit.prevent="save" @keydown.esc.stop="cancelEdit">
               <div class="edit-fields">
                 <label><span>中文名稱 <span class="req">必填</span></span><input :id="`tidy-zh-${section.id}`" v-model="editing.values.zh" type="text" autocomplete="off" /></label>
-                <label>英文名稱<input v-model="editing.values.en" type="text" lang="en" autocomplete="off" /></label>
+                <label><span>英文名稱 <span class="req">必填</span></span><input v-model="editing.values.en" type="text" lang="en" autocomplete="off" /></label>
                 <label v-if="section.groupOptions">學群
                   <select v-model="editing.values.group">
                     <option value="">（不屬於任何學群）</option>
@@ -163,6 +165,7 @@ h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08e
 .uses li { padding: 2px 0; }
 .uses .link { text-align: left; }
 .extra { margin-left: 8px; color: var(--mute); }
+.remove-row { margin-left: 12px; font-size: 13px; }
 .edit { margin: 10px 0 4px 34px; padding: 14px 16px; border-left: 3px solid var(--blue); background: var(--bsoft); }
 .edit-fields { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .edit-fields label { flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
