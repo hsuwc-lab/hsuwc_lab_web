@@ -20,7 +20,8 @@ const emit = defineEmits(['open'])
 const recordsOf = (page) => Object.entries(RECORDS).filter(([, record]) => record.page === page).map(([tab, record]) => ({ tab, label: record.label }))
 // 「＋ 新增多筆…」平常收起來（每種資料三個選項太亂），縮排放在「＋ 新增…」下面：
 // 打開了「＋ 新增…」或新增多筆的頁面、或新增多筆有還沒存的內容（不然找不到草稿）時才出現
-const showBatch = (tab) => [recordKey(tab, null), `batch:${tab}`].includes(props.editing) || props.unsaved.includes(`batch:${tab}`)
+// 專欄（noBatch）不提供新增多筆
+const showBatch = (tab) => !RECORDS[tab].noBatch && ([recordKey(tab, null), `batch:${tab}`].includes(props.editing) || props.unsaved.includes(`batch:${tab}`))
 // 點大標：換到那一頁（中間畫面跟著換）；已經在那一頁時，收合或展開底下的項目
 // 在新增多筆的頁面點它所屬頁面的大標，是回到那一頁的畫面，不算「已經在那一頁」
 const folded = ref(false)

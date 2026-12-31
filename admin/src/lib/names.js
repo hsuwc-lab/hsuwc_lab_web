@@ -67,3 +67,38 @@ export function awardPreset(project, members = []) {
     },
   }
 }
+
+// 專欄標籤（清單每一項是 { zh, en }）：input 是打的字（可以一次好幾個，半形、全形逗號或頓號分隔），
+// 或在清單裡新增時填好的 { zh, en }。已經在清單裡的不分大小寫不重複加；現有文章用過的（existing，[{ zh, en }]）
+// 中文或英文不分大小寫相同就視為同一個、沿用原本的寫法與英文。回傳 { list, pending: '' }
+export function addTags(value, input, existing = []) {
+  const list = [...value.list]
+  const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase()
+  const typed = typeof input !== 'object'
+  const items = typed
+    ? String(input ?? '').split(/[,，、]/).map((t) => t.trim()).filter(Boolean).map((zh) => ({ zh, en: '' }))
+    : [{ zh: String(input.zh ?? '').trim(), en: String(input.en ?? '').trim() }]
+  for (const item of items) {
+    if (!item.zh) continue
+    const tag = typed ? existing.find((t) => same(t.zh, item.zh) || (t.en && same(t.en, item.zh))) ?? item : item
+    if (!list.some((t) => same(t.zh, tag.zh))) list.push(tag)
+  }
+  return { list, pending: '' }
+}
+
+// 標籤名稱不能有逗號：tags 與 tags_en 用逗號分隔、依位置配對，名稱裡有逗號會錯位；
+// 中文也不能有頓號（打字新增時頓號是分隔符號）。回傳錯誤訊息，沒問題是 ''
+export function tagNameError({ zh, en } = {}) {
+  return /[,，、]/.test(String(zh ?? '')) || /[,，]/.test(String(en ?? '')) ? '標籤名稱不能有逗號' : ''
+}
+
+// 專欄作者：直接輸入的作者填中文（必填）與英文（選填），存成「中文｜英文」（沒有英文就只有中文）
+// 名字不能有逗號、頓號或「｜」：author_ids 用逗號、頓號分隔，「｜」分開中英文
+export function authorNameError({ zh, en } = {}) {
+  return /[,，、｜|]/.test(`${zh ?? ''}${en ?? ''}`) ? '名字不能有逗號、頓號或「｜」' : ''
+}
+export function addAuthor(value, { zh, en }) {
+  const token = [String(zh ?? '').trim(), String(en ?? '').trim()].filter(Boolean).join('｜')
+  if (!String(zh ?? '').trim() || value.list.includes(token)) return { ...value, pending: '' }
+  return { list: [...value.list, token], pending: '' }
+}

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
-import { getColumn, getColumns, getMember, getProfessorRow, pick, splitList } from '../utils/content.js'
+import { getColumn, getColumns, getColumnTags, getColumnSeries, getColumnAuthors, pick } from '../utils/content.js'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -14,9 +14,10 @@ const crumbs = computed(() => [{ label: t('nav.column'), to: { name: 'column' } 
 const column = computed(() => getColumn(route.params.id))
 
 const title = computed(() => pick(column.value, 'title', locale.value))
-const series = computed(() => pick(column.value, 'series', locale.value))
+const series = computed(() => getColumnSeries(column.value, locale.value))
 const date = computed(() => column.value?.date.replaceAll('-', '.') || '')
-const tags = computed(() => splitList(column.value?.tags))
+// 標籤：連到列表頁時用中文（網址不隨語言改變），顯示用目前語言（content.js 的 getColumnTags）
+const tags = computed(() => getColumnTags(column.value, locale.value))
 
 // 內文：目前語言沒有版本時改用另一種語言，並顯示提示
 const otherLang = computed(() => (locale.value === 'zh' ? 'en' : 'zh'))
@@ -26,14 +27,8 @@ const content = computed(() =>
   (column.value?.[`content_${contentLang.value}`] || '').replaceAll('{{BASE}}', import.meta.env.BASE_URL),
 )
 
-// 作者：author_ids 空白代表教授；有填就依 id 找成員（人名中英文一起顯示）
-const authors = computed(() => {
-  const ids = splitList(column.value?.author_ids)
-  const rows = ids.length
-    ? ids.map((id) => getMember(id)).filter(Boolean)
-    : [getProfessorRow('name')].filter(Boolean)
-  return rows.map((row) => [row.name_zh || row.text_zh, row.name_en || row.text_en].filter(Boolean).join(' '))
-})
+// 作者：空白代表教授；professor、成員 id、直接打的姓名可以混用（content.js 的 getColumnAuthors，人名中英文一起顯示）
+const authors = computed(() => getColumnAuthors(column.value))
 
 // 同系列的其他文章（最多 3 篇）
 const related = computed(() => {
@@ -51,7 +46,7 @@ const related = computed(() => {
   <template v-if="column">
     <PageHeader :title="title" :eyebrow="series" :crumbs="crumbs" share grow-title />
 
-    <div class="container content article" data-edit="sheet:columns">
+    <div class="container content article" :data-edit="`columns:${column.id}`">
       <p class="article-meta">
         <span>{{ t('column.author') }}：{{ authors.join('、') }}</span>
         <span>{{ date }}</span>
@@ -63,7 +58,7 @@ const related = computed(() => {
       <div class="prose" :lang="contentLang === 'zh' ? 'zh-Hant' : 'en'" v-html="content"></div>
 
       <p v-if="tags.length" class="article-tags">
-        <RouterLink v-for="tag in tags" :key="tag" :to="{ name: 'column', query: { tag } }" class="label">{{ tag }}</RouterLink>
+        <RouterLink v-for="tag in tags" :key="tag.key" :to="{ name: 'column', query: { tag: tag.key } }" class="label">{{ tag.label }}</RouterLink>
       </p>
 
       <!-- 分享列在標題帶右下角（PageHeader 的 share），這裡只留原文連結 -->

@@ -8,7 +8,12 @@ import { splitNames } from '../../../shared/related.js'
 // edits：{ 'settings:people_intro': { value_zh, value_en } }，key 是「分頁:rowKey」（和表單的 target 相同）
 // baseline：上次同步的 JSON（外層的 siteData）；專欄內文與照片檔名只有同步後才有，從這裡補
 // placeholders：{ 目標: 提示文字 }，中英文都空白時顯示，否則前台不顯示那段、後台就找不到入口
-// 回傳 { data: { 分頁: [...] }, emptyTargets: [顯示提示文字的目標], offTargets: [沒公開的成員與專題] }
+// 回傳 { data: { 分頁: [...] }, emptyTargets: [顯示提示文字的目標], offTargets: [沒公開的成員、專題與專欄草稿] }
+// 這幾種沒公開的也放進中間畫面：公開與否看哪一欄
+const SHOWN_BY = { members: 'show', undergrad_projects: 'show', columns: 'publish' }
+// 專欄還沒同步過內文時，中間畫面放這段提示（只在中間畫面，不寫進試算表、不上網站）
+const NO_CONTENT = '<p>內文更新後才會出現在這裡</p>'
+
 // 'professor:基本資料|name' → ['professor', '基本資料|name']
 const splitKey = (target) => [target.slice(0, target.indexOf(':')), target.slice(target.indexOf(':') + 1)]
 
@@ -37,11 +42,12 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
       return { ...record, ...edit, ...draft?.values }
     })
     for (const draft of drafts.filter((d) => d.tab === tab && d.isNew)) list.push({ ...draft.values, id: draft.id })
-    // 沒公開的成員、專題照樣顯示（後台才找得到、點得到），記在 offTargets，中間畫面把它變淡並標「未公開」
-    if (tab === 'members' || tab === 'undergrad_projects') {
+    // 沒公開的成員、專題、專欄草稿照樣顯示（後台才找得到、點得到），記在 offTargets，
+    // 中間畫面把它變淡並標「未公開」（專欄標「草稿」）
+    if (SHOWN_BY[tab]) {
       for (const row of list.filter((r) => !keep(r))) offTargets.push(`${tab}:${row.id}`)
       if (tab === 'members') list.filter((m) => !keep(m)).forEach((m) => hiddenMembers.add(m.id))
-      list = list.map((row) => ({ ...row, show: true }))
+      list = list.map((row) => ({ ...row, [SHOWN_BY[tab]]: true }))
     } else if (keep) list = list.filter(keep)
     data[tab] = list
   }
@@ -51,6 +57,12 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
   const visible = (ids) => ids.filter((id) => !hiddenMembers.has(id)).join(',')
   data.undergrad_projects = data.undergrad_projects.map((p) => ({ ...p, members: visible(splitNames(p.members)) }))
   data.projects = data.projects.map((p) => ({ ...p, member_ids: visible(String(p.member_ids ?? '').split(',').map((id) => id.trim()).filter(Boolean)) }))
+  // 專欄作者：不能直接拿掉（作者空白代表教授，會誤顯示成教授寫的），改成對不到任何成員的值，
+  // 和正式網站一樣（正式網站只認得公開的成員，未公開的作者會被略過）
+  data.columns = data.columns.map((c) => ({
+    ...c,
+    author_ids: String(c.author_ids ?? '').split(',').map((id) => id.trim()).filter(Boolean).map((id) => (hiddenMembers.has(id) ? `~${id}` : id)).join(','),
+  }))
 
   // 還沒存的清單：order 照清單的順序重新編號；新的研究領域還沒有 id，先用暫時的（編輯時中間畫面要開 ?area=）
   for (const { tab, section, items } of lists) {
@@ -68,7 +80,8 @@ export function toPreviewData({ records, baseline, edits, placeholders, lists = 
   const baseColumns = new Map((baseline.columns ?? []).map((c) => [c.id, c]))
   data.columns = data.columns.map(({ doc_zh, doc_en, ...column }) => ({
     ...column,
-    content_zh: baseColumns.get(column.id)?.content_zh ?? '',
+    // 兩種語言都還沒有同步過的內文（新文章、剛換了文件）：中文放提示
+    content_zh: baseColumns.get(column.id)?.content_zh || (baseColumns.get(column.id)?.content_en ? '' : NO_CONTENT),
     content_en: baseColumns.get(column.id)?.content_en ?? '',
   }))
 

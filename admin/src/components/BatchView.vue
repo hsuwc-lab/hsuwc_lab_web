@@ -53,7 +53,7 @@ const numbers = (keys) => keys.map((key) => `第 ${props.batch.numberOf(key)} �
       <h1>新增多筆{{ label }}</h1>
       <button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button>
     </div>
-    <p class="lead">一筆一張卡片，填完一次存進試算表。可以「複製上一筆再改」，相同的欄位不用再打一次。</p>
+    <p class="lead">一筆一張卡片，填完一次存進試算表。可以「複製上一筆再改」，相同的欄位不用再輸入一次。</p>
 
     <p v-if="state.restored" class="note">已找回上次沒存的內容</p>
     <p v-if="state.photoLost" class="note warn">有卡片原本選了照片，照片不會存在草稿裡，請重新選</p>

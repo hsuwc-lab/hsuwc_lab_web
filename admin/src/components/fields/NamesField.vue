@@ -78,7 +78,7 @@ async function remove(index) {
     </ol>
 
     <input
-      :id="id" ref="input" type="text" :value="value.pending" placeholder="打姓名搜尋，從名單選；英文頁會顯示英文姓名"
+      :id="id" ref="input" type="text" :value="value.pending" placeholder="輸入姓名搜尋，從名單選；英文頁會顯示英文姓名"
       :disabled="disabled" :aria-invalid="error ? 'true' : undefined"
       @input="set(value.list, $event.target.value)" @keydown.enter="onEnter"
     />

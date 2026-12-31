@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId, memberNames, isAwarded, thesisLinks, newsLinks,
+  splitUrls, isHttpUrl, isYoutubeUrl, splitNames, isMemberId, memberNames, isAwarded, thesisLinks, newsLinks, tagPairs,
 } from '../../shared/related.js'
 
 test('論文網址用換行分隔，去掉空白行與前後空白', () => {
@@ -76,4 +76,41 @@ test('newsLinks：一行一個，略過不完整的；YouTube 標成影片，其
   ])
   assert.deepEqual(newsLinks(''), [])
   assert.deepEqual(newsLinks(undefined), [])
+})
+
+test('tagPairs：中英文標籤依位置配對；英文缺的是空字串；舊資料沒有 tags_en', () => {
+  assert.deepEqual(tagPairs('AI, 健康,教育', 'AI,,Education'), [{ zh: 'AI', en: 'AI' }, { zh: '健康', en: '' }, { zh: '教育', en: 'Education' }])
+  assert.deepEqual(tagPairs('AI，健康', undefined), [{ zh: 'AI', en: '' }, { zh: '健康', en: '' }])
+  assert.deepEqual(tagPairs('', 'x'), [])
+})
+
+test('columnNames：同一個標籤、系列用最新一篇有填英文的名稱（較舊的沒填英文也一樣）', async () => {
+  const { columnNames } = await import('../../shared/related.js')
+  const names = columnNames([
+    { date: '2025-01-01', tags: '健康', tags_en: '', series_zh: '人機共生', series_en: '' },
+    { date: '2025-06-01', tags: '健康,AI', tags_en: 'Health,', series_zh: '人機共生', series_en: 'Symbiosis' },
+    { date: '2025-03-01', tags: '健康', tags_en: 'Wellness', series_zh: '其他', series_en: '' },
+  ])
+  assert.equal(names.tag('健康', 'en'), 'Health')
+  assert.equal(names.tag('健康', 'zh'), '健康')
+  assert.equal(names.tag('AI', 'en'), 'AI')
+  assert.equal(names.series('人機共生', 'en'), 'Symbiosis')
+  assert.equal(names.series('其他', 'en'), '其他')
+})
+
+test('authorNames：空白代表教授；professor、成員 id、直接打的姓名可以混用；找不到的成員 id 略過、不顯示 id', async () => {
+  const { authorNames } = await import('../../shared/related.js')
+  const professor = { text_zh: '許文錦', text_en: 'Wen-Chin Hsu' }
+  const members = [{ id: 'm-2025-chen-pohan-ms', name_zh: '陳品豪', name_en: 'Po-Han Chen' }]
+  assert.deepEqual(authorNames('', { members, professor }), ['許文錦 Wen-Chin Hsu'])
+  assert.deepEqual(authorNames('professor,王小明、m-2025-chen-pohan-ms', { members, professor }), ['許文錦 Wen-Chin Hsu', '王小明', '陳品豪 Po-Han Chen'])
+  assert.deepEqual(authorNames('王小明', { members, professor }), ['王小明'])
+  assert.deepEqual(authorNames('m-2019-gone-ms', { members, professor }), [])
+  assert.deepEqual(authorNames('~m-2025-chen-pohan-ms', { members, professor }), [])   // 中間畫面用來藏未公開成員
+})
+
+test('authorNames：直接輸入的作者可以帶英文名字（中文｜英文），顯示成「中文 英文」', async () => {
+  const { authorNames } = await import('../../shared/related.js')
+  assert.deepEqual(authorNames('professor,王小明｜Xiaoming Wang,李小華', { professor: { text_zh: '許文錦', text_en: 'Wen-Chin Hsu' } }), ['許文錦 Wen-Chin Hsu', '王小明 Xiaoming Wang', '李小華'])
+  assert.deepEqual(authorNames('王小明|Xiaoming Wang'), ['王小明 Xiaoming Wang'])
 })

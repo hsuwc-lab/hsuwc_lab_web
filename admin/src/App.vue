@@ -9,7 +9,6 @@ import { photoName } from './lib/photo.js'
 import { GoogleError } from './lib/errors.js'
 import { SHEET_IDS, loadAll, missingRowMessage, saveList, saveRecords, store, usedMessage } from './store.js'
 import { siteData } from '../../src/utils/siteData.js'
-import { TABS } from '../../shared/schema.js'
 import { FORMS, PAGES, fieldColumns, itemColumns, formOf, formOfTarget, knownDrafts, pageOfPath, splitTarget, toCell, toForm, upgradeDraft } from './forms.js'
 import { toPreviewData } from './lib/previewData.js'
 import { createDrafts } from './lib/drafts.js'
@@ -34,6 +33,7 @@ import RecordPanel from './components/RecordPanel.vue'
 import RecordList from './components/RecordList.vue'
 import CenterAlert from './components/CenterAlert.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import DocsLeftDialog from './components/DocsLeftDialog.vue'
 import { RECORDS, recordKey, splitRecordKey, fieldsOf, columnsOf } from './records.js'
 import { useRecordForm } from './useRecordForm.js'
 import { useBatch } from './useBatch.js'
@@ -48,7 +48,8 @@ function readHash() {
   const id = location.hash.replace(/^#\/?/, '')
   if (id === 'pending') return 'pending'
   // 新增多筆：#/batch/news
-  if (id.startsWith('batch/') && RECORDS[id.slice('batch/'.length)]) return `batch:${id.slice('batch/'.length)}`
+  // 不提供新增多筆的（專欄）網址打不開，回到首頁
+  if (id.startsWith('batch/') && RECORDS[id.slice('batch/'.length)] && !RECORDS[id.slice('batch/'.length)].noBatch) return `batch:${id.slice('batch/'.length)}`
   return PAGES.some((page) => page.id === id) ? id : 'home'
 }
 // 從新增多筆的頁面離開（點左邊選單的頁面）：還有沒存的內容先問一次，選「繼續編輯」就留在原頁
@@ -184,6 +185,8 @@ const askBeforeSave = ({ english = [], samples = [] }) => new Promise((resolve) 
   englishAsk.value = { english, samples, answer: (yes) => { englishAsk.value = null; resolve(yes) } }
 })
 const askEnglish = (english) => askBeforeSave({ english })
+// 刪除或放棄專欄後，留在雲端的 Google 文件（DocsLeftDialog.vue）
+const docsLeft = ref(null)
 const askTitle = (ask) => (ask.english.length && ask.samples.length ? '存檔前請確認' : ask.samples.length ? '內容還是範例' : '尚未填寫英文內容')
 const askText = (ask) => [
   ask.samples.length && `內容還是範例：${ask.samples.join('、')}，請把範例改成這次的內容，或填上「」裡的字。`,
@@ -194,7 +197,7 @@ const askText = (ask) => [
 // ===== 一筆一筆的資料（消息…）：流程在 useRecordForm.js，這裡只接線 =====
 const rec = useRecordForm({
   drafts,
-  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askBeforeSave, addAward: (id) => openAward(id) },
+  notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) }, focus: focusField, lang: (l) => setLang(l), askBeforeSave, docsLeft: (list) => { docsLeft.value = list }, addAward: (id) => openAward(id) },
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
 
@@ -245,7 +248,7 @@ function openRecord({ tab, id }, stay, preset = null) {
     // 試算表裡已經沒有這一筆：有草稿時說明並讓使用者選擇捨棄，不默默刪掉打的字
     const draftKey = recordKey(tab, id)
     toast.value = drafts.get(draftKey)
-      ? { text: `這筆${RECORDS[tab].label}已經被刪除（試算表裡找不到），你打的內容還留在草稿裡`, action: { label: '捨棄草稿', run: () => rec.discardDraft(draftKey) } }
+      ? { text: `這筆${RECORDS[tab].label}已經被刪除（試算表裡找不到），你輸入的內容還留在草稿裡`, action: { label: '捨棄草稿', run: () => rec.discardDraft(draftKey) } }
       : { text: '找不到這一筆，可能已經被刪除' }
     return
   }
@@ -750,16 +753,6 @@ const emptyForms = computed(() => FORMS.filter((item) => {
   return item.fields.every((field) => fieldColumns(field).every((column) => !String(rowOf(field.target)?.[column] ?? '').trim()))
 }).map((item) => item.id))
 
-// 中間畫面點到只能在試算表改的區塊（消息、成員…）：提示並附上那一份試算表的連結
-// 分頁在哪一份試算表照 shared/schema.js（著作、專欄在教授維護）
-const SHEET_NAMES = { student: '學生維護', professor: '教授維護' }
-function onSheetOnly(tab) {
-  const source = TABS[tab]?.from
-  if (!source) return
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_IDS[source]}/edit`
-  toast.value = { text: '這一塊目前請在試算表修改', action: { label: `打開「${SHEET_NAMES[source]}」試算表`, run: () => window.open(url, '_blank', 'noopener') } }
-}
-
 // 等待上線頁還原（或復原）了教授照片：中間畫面不再顯示剛才選的新照片，改回試算表與網站上的樣子
 function onRestored(targets) {
   const photo = FORMS.find((item) => item.kind === 'photo')
@@ -830,7 +823,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           :sheet-errors="store.sheetErrors"
           @edit="openEdit($event, true)"
           @moved="onMoved"
-          @sheet="onSheetOnly"
         />
         <EditPanel
           v-if="editingForm && !batchTab"
@@ -890,6 +882,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       @confirm="englishAsk.answer(true)"
       @cancel="englishAsk.answer(false)"
     />
+    <DocsLeftDialog v-if="docsLeft" :docs="docsLeft" @close="docsLeft = null" />
     <ToastMessage :toast="toast" @close="toast = null" />
     <CenterAlert :alert="alert" @close="alert = null" />
   </div>

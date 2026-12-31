@@ -17,12 +17,19 @@ import UrlsField from './fields/UrlsField.vue'
 import AwardsField from './fields/AwardsField.vue'
 import NamesField from './fields/NamesField.vue'
 import ProjectAwardsField from './fields/ProjectAwardsField.vue'
+import DocField from './fields/DocField.vue'
+import SeriesField from './fields/SeriesField.vue'
+import TagsField from './fields/TagsField.vue'
+import AuthorsField from './fields/AuthorsField.vue'
+import LangJump from './LangJump.vue'
 import PhotoField from './fields/PhotoField.vue'
 import DoiField from './fields/DoiField.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import HonorDialog from './HonorDialog.vue'
 import CascadeDialog from './CascadeDialog.vue'
+import { columnDocErrors } from '../columnDocErrors.js'
+import { docErrorNote, unsavedDocNotes } from '../lib/doc.js'
 import { useFocusBack } from './useFocusBack.js'
 
 const props = defineProps({
@@ -36,13 +43,13 @@ const state = computed(() => props.form.state)
 const record = computed(() => RECORDS[state.value.tab])
 const COMPONENTS = {
   choice: ChoiceField, select: SelectField, date: DateField, check: CheckField,
-  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField, projectAwards: ProjectAwardsField,
+  month: MonthField, pills: PillsField, people: PeopleField, collab: CollabField, urls: UrlsField, awards: AwardsField, names: NamesField, projectAwards: ProjectAwardsField, doc: DocField, series: SeriesField, tags: TagsField, authors: AuthorsField,
 }
 const blank = (value) => !String(value ?? '').trim()
 
 // 這一次要顯示的格子：showIf 為假的不顯示；提示、選項、必填依目前的內容算好
 const fields = computed(() => fieldsOf(state.value.tab)
-  .filter((field) => !field.showIf || field.showIf(state.value.values))
+  .filter((field) => (!field.showIf || field.showIf(state.value.values)) && !(field.zhOnly && props.lang === 'en'))
   .map((field) => ({
     ...field,
     target: 'rec',
@@ -67,10 +74,43 @@ const bilingual = computed(() => fields.value.some((field) => field.languages ==
 const columnOf = (field) => (field.languages === 2 ? `${field.key}_${props.lang}` : field.key)
 function noteOf(field) {
   const values = state.value.values
+  // 專欄的文件：上次更新時讀不到（meta.json 的 column_doc_errors），或已經換了連結
+  if (field.input === 'doc') {
+    const lang = columnOf(field).slice(-2)
+    return docErrorNote(columnDocErrors, state.value.id, lang, values[columnOf(field)], state.value.opened)
+  }
   const warning = state.value.notes?.[field.key] || field.warn?.(values, store.records, state.value.id)
   if (warning) return warning
   if (field.languages !== 2 || props.lang !== 'en') return ''
   return blank(values[`${field.key}_en`]) && !blank(values[`${field.key}_zh`]) ? '英文版會顯示中文' : ''
+}
+
+// 中英文欄位的切換捷徑（LangJump）：切分頁，等畫面換好再把游標放進同一格的另一個語言
+const jumpable = (field) => field.languages === 2 && field.input !== 'series'
+const otherFilled = (field) => Boolean(String(state.value.values[`${field.key}_${props.lang === 'zh' ? 'en' : 'zh'}`] ?? '').trim())
+async function jumpLang(field) {
+  const to = props.lang === 'zh' ? 'en' : 'zh'
+  emit('lang', to)
+  await nextTick()
+  const box = document.querySelector(`.panel [data-field="${CSS.escape(`rec.${field.key}_${to}`)}"]`)
+  box?.querySelector('input, textarea, button')?.focus()
+  box?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+// 專欄的欄位要多傳的東西：Google 文件（建立中、說明、標題有沒有填、建立的動作）、系列（全部的值，中英文一起改）
+function extrasOf(field) {
+  if (field.input === 'doc') {
+    const lang = columnOf(field).slice(-2)
+    return {
+      busy: Boolean(state.value.docBusy[lang]), message: state.value.docMessage[lang] ?? '',
+      titled: Boolean(String(state.value.values.title_zh || state.value.values.title_en || '').trim()),
+      create: () => props.form.createDoc(lang),
+      replace: () => props.form.replaceDoc(lang),
+      unsaved: unsavedDocNotes(state.value.values, state.value.opened, lang),
+    }
+  }
+  if (field.input === 'series') return { values: state.value.values }
+  return {}
 }
 
 // 灰字範例（按 Tab 帶入）：從專題帶來的（state.examples）優先，其次 records.js 的 example；只傳給有範例的格子
@@ -142,8 +182,9 @@ watch(() => props.focus, async (focus) => {
           <PhotoField :form="field" :chosen="Boolean(state.photo)" @photo="form.setPhoto" />
           <button v-if="hasPhoto" type="button" class="link" @click="form.input('photo', '')">移除照片</button>
         </div>
+        <div v-else class="bi-field">
+        <LangJump v-if="jumpable(field)" :lang="lang" :label="field.label" :filled="otherFilled(field)" @jump="jumpLang(field)" />
         <component
-          v-else
           :is="COMPONENTS[field.input] ?? TextField"
           :field="field"
           :column="columnOf(field)"
@@ -152,14 +193,16 @@ watch(() => props.focus, async (focus) => {
           :note="noteOf(field)"
           :disabled="locked(field)"
           :class="{ 'is-imported': state.locked.includes(field.key) }"
-          v-bind="exampleOf(field)"
+          v-bind="{ ...exampleOf(field), ...extrasOf(field) }"
+          @set="(pairs) => Object.entries(pairs).forEach(([at, value]) => form.input(at, value))"
           @input="form.input(columnOf(field), $event)"
           @open="emit('open', $event)"
           @add-award="emit('add-award')"
           @add-member="emit('add-member', $event)"
         />
+        </div>
         <!-- 詳細介紹、研究成果只出現在詳情頁：中間畫面開到這一筆的詳情頁 -->
-        <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">看詳情頁</button>
+        <button v-if="field.detail" type="button" class="link detail" @click="emit('path', record.detailPath(state.id))">{{ record.detailLabel ?? '看詳情頁' }}</button>
       </template>
 
       <div v-if="state.errors.length" class="err" role="alert">
@@ -179,14 +222,14 @@ watch(() => props.focus, async (focus) => {
       <button v-if="!form.isNew.value" type="button" class="btn danger" :disabled="busy" @click="confirming = true">刪除</button>
       <span class="status">{{ form.dirty.value ? '有還沒儲存的變更' : '沒有變更' }}</span>
       <button type="button" class="btn" :disabled="!form.dirty.value || busy" @click="form.discard">放棄</button>
-      <button ref="saveBtn" type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || busy" @click="form.save">{{ state.saving ? '儲存中…' : '儲存' }}</button>
+      <button ref="saveBtn" type="button" class="btn main" :disabled="(!form.dirty.value && !form.isNew.value) || busy || Object.values(state.docBusy).some(Boolean)" @click="form.save">{{ state.saving ? '儲存中…' : '儲存' }}</button>
     </div>
     </fieldset>
 
     <ConfirmDialog
       v-if="confirming"
       :title="`刪除「${record.titleOf(state.opened)}」？`"
-      text="明天凌晨 3 點更新後會從網站消失"
+:text="state.tab === 'columns' ? '明天凌晨 3 點更新後會從網站消失。Google 文件不會一起刪除，刪除後會列出是哪幾份，讓你前往刪除' : '明天凌晨 3 點更新後會從網站消失'"
       confirm="刪除"
       :busy="store.saving"
       @confirm="remove"
@@ -201,6 +244,7 @@ watch(() => props.focus, async (focus) => {
 <style scoped>
 /* 儲存中整個表單鎖住：<fieldset disabled> 讓裡面的輸入框與按鈕一起停用；display: contents 不影響原本的版面 */
 .lock { display: contents; }
+.bi-field { position: relative; }
 .panel { flex: 0 0 420px; display: flex; flex-direction: column; border-left: 1px solid var(--rule); background: var(--bg); min-height: 0; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--rule); }
 .panel-head h2 { flex: 1; font: 21px var(--disp); }

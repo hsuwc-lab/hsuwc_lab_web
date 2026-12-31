@@ -55,6 +55,11 @@ export function makeId(tab, values, usedIds, now = new Date()) {
     return firstFree((n) => `pub-${stamp}-${n}`, used)
   }
   if (tab === 'undergrad_projects') return firstFree((n) => `u-${values.year}-${n}`, used)
+  if (tab === 'columns') {
+    // 和 Google 表單的格式相同（c-送出日期-時間）：看新增的時間，不看發布日期，存好之前改日期不影響 id
+    const stamp = `c-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
+    return used.has(stamp) ? firstFree((n) => `${stamp}-${n + 1}`, used) : stamp
+  }
   if (tab === 'collab_fields') return slugId(values.name_en, used, 'field')
   throw new Error(`不認得的分頁 ${tab}`)
 }

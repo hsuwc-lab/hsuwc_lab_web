@@ -87,3 +87,51 @@ export function newsLinks(text) {
     .filter(isHttpUrl)
     .map((url) => ({ url, host: new URL(url).hostname, isVideo: isYoutubeUrl(url) }))
 }
+
+// 專欄標籤：tags（中文）與 tags_en（英文）依位置配對 → [{ zh, en }]；英文缺的是空字串（前端顯示中文）
+// 舊資料沒有 tags_en 時都沒有英文。半形、全形逗號都可以分隔
+export function tagPairs(tags, tagsEn) {
+  const split = (text) => String(text ?? '').split(/[,，]/).map((part) => part.trim())
+  const en = split(tagsEn)
+  return split(tags).map((zh, index) => ({ zh, en: en[index] ?? '' })).filter((pair) => pair.zh)
+}
+
+// 專欄的標籤與系列在前台顯示的名稱：同一個標籤（系列）用「最新一篇有填英文」的英文名稱，
+// 較舊的文章沒填英文也照樣顯示英文；中文頁一律顯示中文。列表、篩選選單、文章頁都用這一份，才會一致
+// 回傳 { tag(中文名稱, 語言), series(系列的中文名稱, 語言) }
+export function columnNames(columns = []) {
+  const latest = [...columns].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
+  const tagEn = new Map()
+  const seriesEn = new Map()
+  for (const column of latest) {
+    for (const { zh, en } of tagPairs(column.tags, column.tags_en)) if (en && !tagEn.has(zh)) tagEn.set(zh, en)
+    const zh = String(column.series_zh ?? '').trim()
+    const en = String(column.series_en ?? '').trim()
+    if (zh && en && !seriesEn.has(zh)) seriesEn.set(zh, en)
+  }
+  return {
+    tag: (zh, lang) => (lang === 'en' && tagEn.get(zh)) || zh,
+    series: (zh, lang) => (lang === 'en' && seriesEn.get(zh)) || zh,
+  }
+}
+
+// 專欄作者（author_ids）：一格裡可以混著 professor（教授）、成員 id、直接輸入的姓名（不必是研究室成員；
+// 可以帶英文名字，寫成「中文｜英文」，半形「|」也認得），
+// 逗號或頓號分隔；空白代表教授（舊資料與 Google 表單）。回傳顯示用的姓名 [「中文 英文」]
+// members 傳公開的成員：找不到的成員 id 略過、不顯示 id；「~」開頭是後台中間畫面用來藏未公開成員的，也略過
+export function authorNames(text, { members = [], professor = null } = {}) {
+  const person = (zh, en) => [zh, en].filter(Boolean).join(' ')
+  const prof = professor ? person(professor.text_zh, professor.text_en) : ''
+  const tokens = splitNames(text)
+  if (!tokens.length) return prof ? [prof] : []
+  return tokens.flatMap((token) => {
+    if (token === 'professor') return prof ? [prof] : []
+    if (token.startsWith('~')) return []
+    if (isMemberId(token)) {
+      const member = members.find((m) => m.id === token)
+      return member ? [person(member.name_zh, member.name_en)] : []
+    }
+    const [zh, en] = token.split(/[｜|]/).map((part) => part.trim())
+    return [person(zh, en)]
+  })
+}

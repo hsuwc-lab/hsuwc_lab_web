@@ -8,7 +8,9 @@ import { RECORDS, fieldsOf, columnsOf, recordKey } from './records.js'
 import { recordToForm, formToRecord, changedFields, checkRecord, clearHidden, upgradeValues } from './lib/convert.js'
 import { saveOps, findSent, loadAll, store } from './store.js'
 import { saveNew, sentList, reportUnsure } from './saveNew.js'
-import { uploadPhoto } from './google/drive.js'
+import { uploadPhoto, createDoc as driveCreateDoc } from './google/drive.js'
+import { foldersFor } from './config.js'
+import { docName } from './lib/doc.js'
 import { lookupDoi } from './crossref.js'
 import { missingEnglish, recordCells } from './lib/english.js'
 import { leftoverSamples, sampleCells } from './lib/samples.js'
@@ -33,7 +35,7 @@ const pick = (record, columns) => Object.fromEntries(columns.map((column) => [co
 //   addAward(專題 id)（新增專題時勾了「有獲獎」，存好後接著新增獲獎消息） }
 // deps：測試時換成假的試算表（tests/admin/recordForm.test.js）；平常不用傳
 export function useRecordForm({ drafts, notify, deps = {} }) {
-  const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, reload: () => loadAll({ quiet: true }), ...deps }
+  const io = { saveOps, findSent, store, uploadPhoto, lookupDoi, createDoc: driveCreateDoc, reload: () => loadAll({ quiet: true }), ...deps }
   const state = reactive({
     tab: '', id: null,
     opened: null,    // 打開時試算表的那一列（存檔時比對別人有沒有改過）；新增是 null
@@ -59,7 +61,14 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     examples: {},
     // 欄位下方的說明 { 欄位: 文字 }（例如舊專題的成員已換成名單上的成員）
     notes: {},
+    // 專欄的 Google 文件：docKeys 是建立時寫進文件的 key（存進草稿，中英文各一個：建好但回應遺失時再按不會多一份）；
+    // docBusy 建立中（鎖住這個按鈕與儲存）；docMessage 建立失敗、標題空白的說明
+    // createdDocs：這張表單建立過的每一份文件 [{ lang, url }]（換一份之前的也算，存進草稿）；
+    // 放棄、或存好時沒用到的，提醒去刪（貼上的舊文件不算）
+    docKeys: {}, docBusy: {}, docMessage: {}, createdDocs: [],
   })
+  const docJobs = {}   // 建立中的文件（Promise），連按兩次拿到同一個結果
+  let opening = 0      // 每次打開表單加一：建立途中換了表單，晚到的結果不填進別篇
   let saving = null  // 進行中的存檔（Promise）：重複按「儲存」拿到同一個結果，只寫一次
   let query = null   // 進行中的 DOI 查詢 { controller }：改了 DOI、換了表單就取消，晚到的結果不填
   const isNew = computed(() => Boolean(state.tab) && !state.id)
@@ -103,6 +112,13 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.cascade = null
     state.examples = draft ? (draft.examples ?? {}) : examples
     state.notes = {}
+    opening++
+    state.docKeys = draft?.docKeys ?? {}
+    // 舊草稿的 createdDocs 是 { 語言: 網址 }
+    const created = draft?.createdDocs ?? []
+    state.createdDocs = Array.isArray(created) ? created : Object.entries(created).map(([lang, url]) => ({ lang, url }))
+    state.docBusy = {}
+    state.docMessage = {}
     // 專題成員只能從名單選：舊資料直接打的名字，名單上剛好一位同名就換成他（算有變更，存檔後生效）
     const names = fieldsOf(tab).find((field) => field.input === 'names')
     if (names && !draft) {
@@ -123,7 +139,7 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   }
 
   function remember() {
-    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked, examples: state.examples })
+    if (dirty.value || state.newId || state.sent?.length) drafts.set(key.value, { opened: state.opened, values: state.values, id: state.newId, sent: state.sent, basis: state.basis, locked: state.locked, examples: state.examples, docKeys: state.docKeys, createdDocs: state.createdDocs })
     else drafts.remove(key.value)
     notify.unsaved()
   }
@@ -238,10 +254,18 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     state.basis = ''
     state.locked = []
     stopQuery()
+    // 專欄：這張表單建立的 Google 文件不會跟著刪（後台不刪文件），列出來提醒使用者去刪；
+    // 還在建立中的，建好時另外提醒（opening 加一，晚到的結果不填進表單）
+    const left = docsLeftOf(state.createdDocs, state.values)
+    state.createdDocs = []
+    state.docKeys = {}
+    state.docBusy = {}
+    opening++
     state.values = recordToForm(state.tab, state.opened ?? state.initial)
     state.restored = false
     state.notes = {}
     remember()
+    if (left.length) notify.docsLeft?.(left)
     if (unsure.length) await checkUnsure(unsure)
   }
   const checkUnsure = (entries) => reportUnsure({ entries, io, notify })
@@ -258,6 +282,11 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
   function afterSave(id) {
     if (!state.id) drafts.remove(recordKey(state.tab, null))
     state.notes = {}
+    // 這張表單建立、但存進去的不是它的文件（換過一份）：提醒去刪；之後再建立要用新的 key
+    const unused = state.createdDocs.filter((doc) => doc.url !== state.values[`doc_${doc.lang}`])
+    if (unused.length) notify.docsLeft?.(docsLeftOf(unused, state.values))
+    state.createdDocs = []
+    state.docKeys = {}
     state.id = id
     state.newId = ''
     state.sent = null
@@ -284,12 +313,20 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     const { tab } = state
     stopQuery()   // 查詢中的 DOI 先取消：晚到的結果不能填進正在存（或存好）的表單
     clearMessages()
+    // 專欄的 Google 文件還在建立：等建好（連結填進表單）再存
+    if (Object.values(state.docBusy).some(Boolean)) {
+      state.message = 'Google 文件還在建立，建好後再按一次儲存'
+      return false
+    }
     const fieldErrors = checkRecord(tab, state.values, { records: io.store.records, own: own.value })
     if ((state.values.awards ?? []).some((award) => !String(award.title_zh ?? '').trim() || !award.date)) fieldErrors.awards = '每個得獎都要填獎項名稱與日期'
     const first = Object.keys(fieldErrors)[0]
     if (first) {
       state.fieldErrors = fieldErrors
-      if (first.endsWith('_en') || first.endsWith('_zh')) notify.lang(first.endsWith('_en') ? 'en' : 'zh')
+      // 錯誤在另一個語言的格子時切過去；只在中文分頁顯示的格子（zhOnly：專欄的發布日期、作者…）一律切回中文
+      const zhOnly = fieldsOf(tab).some((field) => field.zhOnly && columnsOf(field).concat(field.key).includes(first))
+      if (zhOnly) notify.lang('zh')
+      else if (first.endsWith('_en') || first.endsWith('_zh')) notify.lang(first.endsWith('_en') ? 'en' : 'zh')
       notify.focus(`rec.${first}`)
       return false
     }
@@ -395,6 +432,9 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
       return false
     }
     if (result.status === 'saved') {
+      // 專欄：這篇的 Google 文件不會跟著刪（後台不刪文件），列出來提醒使用者去刪
+      const left = state.tab === 'columns' ? docsLeftOf([{ lang: 'zh', url: state.opened?.doc_zh }, { lang: 'en', url: state.opened?.doc_en }], state.opened ?? {}) : []
+      if (left.length) notify.docsLeft?.(left)
       // 一併刪除的消息，草稿也一起清掉
       for (const op of extra.filter((o) => o.type === 'delete')) drafts.remove(recordKey(op.tab, op.id))
       drafts.remove(key.value)
@@ -437,11 +477,66 @@ export function useRecordForm({ drafts, notify, deps = {} }) {
     return [{ tab: state.tab, id: state.id ?? 'new', values: formToRecord(state.tab, state.values), isNew: isNew.value }]
   })
 
+  // 專欄：在「專欄」資料夾建立 Google 文件，連結填進 doc_zh／doc_en 並存進草稿
+  // 回傳 { id, url }；標題空白、失敗、途中換了表單時回傳 null（說明放在 state.docMessage）
+  function createDoc(lang) {
+    if (docJobs[lang]) return docJobs[lang]
+    if (state.saving) return Promise.resolve(null)
+    const title = String(state.values.title_zh || state.values.title_en || '').trim()
+    if (!title) {
+      state.docMessage = { ...state.docMessage, [lang]: '先填標題' }
+      return Promise.resolve(null)
+    }
+    if (!state.docKeys[lang]) {
+      state.docKeys = { ...state.docKeys, [lang]: globalThis.crypto.randomUUID() }
+      remember()
+    }
+    const mine = opening
+    state.docBusy = { ...state.docBusy, [lang]: true }
+    state.docMessage = { ...state.docMessage, [lang]: '' }
+    docJobs[lang] = (async () => {
+      try {
+        const doc = await io.createDoc({ name: docName({ title, lang }), folderId: foldersFor(location.hostname).columnDocs, key: state.docKeys[lang] })
+        // 建立途中放棄或換到別篇：文件照樣建好了，不填進表單，提醒它還留在雲端（不默默留下）
+        if (mine !== opening) {
+          notify.docsLeft?.(docsLeftOf([{ lang, url: doc.url }], { title_zh: title }))
+          return null
+        }
+        state.docBusy = { ...state.docBusy, [lang]: false }
+        state.createdDocs = [...state.createdDocs, { lang, url: doc.url }]
+        input(`doc_${lang}`, doc.url)
+        notify.toast({ text: '文件建好了，寫完回來按儲存' })
+        return doc
+      } catch (error) {
+        if (mine === opening) state.docMessage = { ...state.docMessage, [lang]: error.message ?? '建立文件失敗，請再試一次' }
+        return null
+      } finally {
+        if (mine === opening) state.docBusy = { ...state.docBusy, [lang]: false }
+        delete docJobs[lang]
+      }
+    })()
+    return docJobs[lang]
+  }
+
+  // 要提醒去刪的 Google 文件：docs 是 [{ lang, url }] → [{ label: '中文文件：標題', url }]
+  function docsLeftOf(docs, values) {
+    const title = values.title_zh || values.title_en || '（沒有標題）'
+    return docs.filter((doc) => String(doc.url ?? '').trim()).map((doc) => ({ label: `${doc.lang === 'zh' ? '中文' : '英文'}文件：${title}`, url: doc.url }))
+  }
+
+  // 「換一份」：清掉這個語言的文件連結，下次建立用新的 key（不然會找回原本那一份）
+  function replaceDoc(lang) {
+    if (state.saving || state.docBusy[lang]) return
+    const { [lang]: _, ...rest } = state.docKeys
+    state.docKeys = rest
+    input(`doc_${lang}`, '')
+  }
+
   // 捨棄一份草稿（那一筆已經不在試算表時，由使用者選擇捨棄，不默默刪掉打的字）
   function discardDraft(draftKey) {
     drafts.remove(draftKey)
     notify.unsaved()
   }
 
-  return { state, isNew, key, dirty, open, close, input, discardDraft, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, removeWith, cancelCascade: () => { state.cascade = null }, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
+  return { state, isNew, key, dirty, open, close, input, discardDraft, createDoc, replaceDoc, setPhoto, importDoi, answerHonors, unlock, doiDuplicate, discard, dropDraft, save, remove, removeWith, cancelCascade: () => { state.cascade = null }, useMine: () => rebase(true), useTheirs: () => rebase(false), previewDrafts }
 }

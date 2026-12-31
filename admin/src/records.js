@@ -3,15 +3,20 @@
 //   input：text 一行、long 多行、url、choice 按鈕單選、select 下拉選單、date 日期、month 年月、check 勾選、
 //          pills 按鈕複選、people 成員複選、collab 跨領域合作（後三種在表單裡是陣列，存成半形逗號分隔）、
 //          year 民國年（offset 1911：試算表存西元）、urls 多個網址（陣列，存成換行分隔）、photo 照片、
-//          doi DOI＋「帶入」按鈕（著作）、projectAwards 專題的獲獎消息（不是試算表的欄）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
+//          doi DOI＋「帶入」按鈕（著作）、doc 專欄內文的 Google 文件（中英文各一份，fields/DocField.vue）、
+//          authors 專欄作者（{ list: ['professor' | 成員 id | 姓名], pending }，fields/AuthorsField.vue）、
+//          series 專欄系列（中英文一起選，fields/SeriesField.vue）、tags 專欄標籤（{ list, pending }，fields/TagsField.vue）、projectAwards 專題的獲獎消息（不是試算表的欄）、names 專題成員（表單裡是 { list: [成員 id 或姓名], pending: 輸入框還沒加入的字 }）、awards 論文得獎（不是試算表的欄，存檔時新增成獲獎消息，見 useRecordForm.js）
 //   languages：2 = 中英文各一格（key_zh、key_en）；1 = 只有一格，寫在 column（沒寫就是 key）
 //   required：true 或 (values) => boolean；showIf 為假時不顯示、不檢查；clearWhenHidden：隱藏時存成空白
 //   hint：文字或 (values, records) => 文字；options：(records, values) => [{ value, label }]
 //   suggest：(records, 欄位) => 用過的值（一行輸入框可以從清單選）；tidy：打字時整理（例如 DOI 去掉網址）
+//   noBatch（整種資料的設定）：不提供新增多筆（專欄）
 //   copyOnly（整種資料的設定）：新增多筆「複製上一筆」只複製這幾格
+//   zhOnly：只在中文分頁顯示（沒有分中英文、英文在別處填的格子，例如專欄的發布日期、系列、標籤、作者、原文連結）
 //   lockedWhenSaved：存檔後不能改（成員的身分：id 含身分）；virtual：不是試算表的欄
 //   example：(values, 格子) => 灰字範例（空白時顯示，按 Tab 才帶入，見 fields/TextField.vue）
 //   warn：(values, records, id) => 提醒文字（不擋存檔）；check：(values, records, own) => 錯誤訊息（擋存檔；own 是自己的 id：編輯中的那一筆與送出過的，lib/doi.js 的 ownPublications）；detail：旁邊放「看詳情頁」
+//   columns：一格寫好幾欄時列出來（專欄標籤寫 tags 與 tags_en）
 //   column＋accepts：好幾格寫同一欄時（得獎的專題、得獎的學位論文都寫 related_id），讀回來時靠 accepts 分給對的那一格
 // 選項文字讀前台的 src/locales/zh.json，不另寫一份
 import zh from '../../src/locales/zh.json' with { type: 'json' }
@@ -246,6 +251,37 @@ export const RECORDS = {
     ],
     defaults: (records, now) => ({ year: String(now.getFullYear()), show: true }),
   },
+  columns: {
+    label: '專欄',
+    page: 'column',
+    path: () => '/column',
+    detailPath: (id) => `/column/${id ?? 'new'}`,
+    detailLabel: '看文章頁',
+    titleOf: (record) => record?.title_zh || record?.title_en || '（沒有標題）',
+    sort: (a, b) => String(b.date).localeCompare(String(a.date)),
+    metaOf: (record) => [record.date, record.publish ? '' : '草稿'],
+    // 一篇一篇寫，內文在各自的 Google 文件：不提供新增多筆
+    noBatch: true,
+    fields: [
+      { key: 'title', label: '標題', input: 'text', languages: 2, required: true },
+      { key: 'date', label: '發布日期', input: 'date', languages: 1, required: true, zhOnly: true },
+      {
+        key: 'doc', label: '內文（Google 文件）', input: 'doc', languages: 2, detail: true,
+        // 公開的文章要有內文；草稿不擋。連結格式在 lib/convert.js 的 checkRecord 檢查（中英文各自）
+        check: (values) => (values.publish && !String(values.doc_zh ?? '').trim() && !String(values.doc_en ?? '').trim() ? '公開前至少要有一份 Google 文件' : ''),
+      },
+      { key: 'summary', label: '摘要', input: 'long', languages: 2 },
+      // 發布日期、系列、標籤、作者、原文連結：英文分頁不顯示（系列與標籤的英文在新增時一起填，作者的英文名字在加入時填）
+      { key: 'series', label: '系列', input: 'series', languages: 2, zhOnly: true },
+      // 寫兩欄：tags（中文）與 tags_en（英文），依位置配對（shared/related.js 的 tagPairs）
+      { key: 'tags', label: '標籤', input: 'tags', languages: 1, columns: ['tags', 'tags_en'], zhOnly: true },
+      // 預設是教授；可以增加或刪除，直接打姓名（不必是研究室成員）。只有教授時試算表存空白（lib/convert.js）
+      { key: 'author_ids', label: '作者', input: 'authors', languages: 1, zhOnly: true },
+      { key: 'original_url', label: '原文連結', input: 'url', languages: 1, zhOnly: true },
+      { key: 'publish', label: '公開這篇文章', input: 'check', languages: 1, hint: '未勾選時會存為草稿，不正式公開。' },
+    ],
+    defaults: (records, now) => ({ date: today(now), publish: false }),
+  },
 }
 
 export const fieldsOf = (tab) => RECORDS[tab].fields
@@ -253,6 +289,7 @@ export const fieldsOf = (tab) => RECORDS[tab].fields
 // 一格寫試算表的哪幾欄
 export function columnsOf(field) {
   if (field.virtual) return []
+  if (field.columns) return field.columns
   return field.languages === 2 ? [`${field.key}_zh`, `${field.key}_en`] : [field.column ?? field.key]
 }
 

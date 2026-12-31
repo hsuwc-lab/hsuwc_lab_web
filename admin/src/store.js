@@ -35,7 +35,7 @@ function checkAll(rowsByTab, data) {
   const errors = []
   for (const [name, rows] of Object.entries(rowsByTab)) {
     const missing = missingFields(rows, TABS[name].fields)
-    if (missing.length) errors.push(`${name}：試算表找不到欄位 ${missing.join('、')}（標題列被改名或打錯？）`)
+    if (missing.length) errors.push(`${name}：試算表找不到欄位 ${missing.join('、')}（標題列被改名或輸入錯誤？）`)
   }
   return [...errors, ...validate(data).errors]
 }
