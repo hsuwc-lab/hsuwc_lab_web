@@ -122,6 +122,7 @@ async function confirmMerge(keep) {
 
 // ===== 新增領域 =====
 const adding = ref(null)   // { name_zh, name_en, group }
+const addOpen = ref(false)   // 表單打開著（收合時 adding 還在）
 const addError = ref('')
 const addDirty = computed(() => Boolean(adding.value && Object.values(adding.value).some((v) => v.trim())))
 const listDirty = ref(false)
@@ -132,28 +133,34 @@ async function startAdd() {
     adding.value = { name_zh: '', name_en: '', group: '' }
     addError.value = ''
   }
+  addOpen.value = true
   await nextTick()
   document.getElementById('tidy-add-zh')?.focus()
 }
+function collapseAdd() {
+  addOpen.value = false
+}
 function cancelAdd() {
   adding.value = null
+  addOpen.value = false
   addError.value = ''
   nextTick(() => document.getElementById('tidy-add-btn')?.focus())
 }
 // 回傳是否存好（離開前詢問的「儲存」也用它）
 async function submitAdd() {
   if (!adding.value) return true
+  addOpen.value = true   // 收合著時（離開前詢問的「儲存」）打開，存不進去才看得到原因
   if (!adding.value.name_zh.trim()) { addError.value = '請填中文名稱'; return false }
   if (!adding.value.name_en.trim() && !(await props.askEnglish(['英文名稱']))) return false
   const result = await props.tidy.add(adding.value)
-  if (result.status === 'saved') { adding.value = null; addError.value = ''; return true }
+  if (result.status === 'saved') { adding.value = null; addOpen.value = false; addError.value = ''; return true }
   addError.value = result.status === 'taken' ? `已經有「${nameOf(result.field)}」，不用再新增` : props.tidy.state.message
   return false
 }
 
 const busy = computed(() => props.tidy.state.saving)
 defineExpose({
-  cancel: () => { list.value?.cancelEdit(); adding.value = null },
+  cancel: () => { list.value?.cancelEdit(); adding.value = null; addOpen.value = false },
   save: async () => (await submitAdd()) && ((await list.value?.save()) ?? true),
 })
 </script>
@@ -169,9 +176,9 @@ defineExpose({
       <p class="lead">你可以將舊領域換成新的名稱，也可以合併相同學群中的多個領域，有使用到的計畫與著作會一起更新</p>
       <p v-if="removeError" class="err" role="alert">{{ removeError }}</p>
       <!-- 直接新增領域：新增後沒有計畫或著作用到前，前台左欄不會出現（左欄只列至少有一筆的） -->
-      <!-- 按了之後按鈕照樣留著；表單打開時再按一次只把游標放回中文名稱，不清掉已經填的 -->
-      <button id="tidy-add-btn" type="button" class="btn add-btn" :aria-expanded="Boolean(adding)" aria-controls="tidy-add" @click="startAdd">＋ 新增領域</button>
-      <form v-if="adding" id="tidy-add" class="add" @submit.prevent="submitAdd" @keydown.esc.stop="cancelAdd">
+      <!-- 按了變成「－ 收合領域」，再按收回來；收合只是藏起來，填到一半的留著（「取消」才清掉），沒存的內容不會默默不見 -->
+      <button id="tidy-add-btn" type="button" class="btn add-btn" :aria-expanded="addOpen" aria-controls="tidy-add" @click="addOpen ? collapseAdd() : startAdd()">{{ addOpen ? '－ 收合領域' : '＋ 新增領域' }}</button>
+      <form v-if="adding" v-show="addOpen" id="tidy-add" class="add" @submit.prevent="submitAdd" @keydown.esc.stop="cancelAdd">
         <h2>新增領域</h2>
         <div class="add-fields">
           <label><span>中文名稱 <span class="req">必填</span></span><input id="tidy-add-zh" v-model="adding.name_zh" type="text" autocomplete="off" /></label>
