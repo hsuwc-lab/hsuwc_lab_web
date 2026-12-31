@@ -137,3 +137,10 @@ test('英文名稱必填：領域的新增與改名稱', async () => {
   assert.equal(tidy.state.message, '請填英文名稱')
   assert.deepEqual(calls, [])
 })
+
+test('改名稱：只改大小寫可以存（同名檢查排除自己）', async () => {
+  const { sheet, tidy } = setup()
+  const opened = sheet.records('collab_fields').find((f) => f.id === 'health')
+  assert.equal((await tidy.rename({ opened, values: { ...opened, name_en: 'HEALTH' } })).status, 'saved')
+  assert.equal(sheet.records('collab_fields').find((f) => f.id === 'health').name_en, 'HEALTH')
+})

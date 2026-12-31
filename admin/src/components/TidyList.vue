@@ -5,6 +5,7 @@
 // section.removeRow?(item, row)：展開的文章旁邊放「移除」（把那一篇從這個系列或標籤拿掉）
 // item：{ key, zh, en, group（分在哪一組）, editGroup（編輯時的學群）, total, count（篇數，例如「3 篇」）, detail（游標停在篇數上才顯示的細項）, rows: [{ target, title, extra }], variants, deletable }
 import { computed, nextTick, ref, watch } from 'vue'
+import { nameEdited } from '../lib/tidyEdit.js'
 
 const props = defineProps({
   section: { type: Object, required: true },
@@ -34,7 +35,7 @@ watch(() => props.section.items, (items) => { checked.value = checked.value.filt
 const editing = ref(null)   // { key, values: { zh, en, group } }
 const editingItem = computed(() => props.section.items.find((item) => item.key === editing.value?.key))
 const startOf = (item) => ({ zh: item.zh ?? '', en: item.en ?? '', group: item.editGroup ?? '' })
-const dirty = computed(() => Boolean(editing.value && editingItem.value && ['zh', 'en', 'group'].some((k) => norm(editing.value.values[k]) !== norm(startOf(editingItem.value)[k]))))
+const dirty = computed(() => Boolean(editing.value && editingItem.value && nameEdited(startOf(editingItem.value), editing.value.values)))
 watch(dirty, (now) => emit('dirty', now), { immediate: true })
 // 名稱沒改也可以存：用來統一不同的英文名稱
 const canSave = computed(() => dirty.value || editingItem.value?.variants?.length > 1)

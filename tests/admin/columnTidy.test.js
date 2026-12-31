@@ -175,3 +175,9 @@ test('合併系列、標籤：保留的沒有英文名稱就擋下', async () =>
   assert.equal(mergeKeepError({ zh: '水豚日記', en: '' }), '保留的「水豚日記」還沒有英文名稱，請先按「編輯」補上英文再合併')
   assert.equal(mergeKeepError({ zh: '卡皮巴拉', en: 'Capybaras' }), '')
 })
+
+test('改名稱：標籤只改大小寫可以存', async () => {
+  const { sheet, tidy } = setup()
+  assert.equal((await tidy.renameTag({ fromTags: ['ai'], to: { zh: 'Ai', en: 'Ai' }, expected: 1 })).status, 'saved')
+  assert.equal(sheet.records('columns').find((c) => c.id === 'c-1').tags, 'AI,健康,Ai')
+})
