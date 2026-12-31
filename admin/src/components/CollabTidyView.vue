@@ -35,7 +35,7 @@ const items = computed(() => collabUsage(records.value).map(({ field, projects, 
 })))
 
 const section = computed(() => ({
-  id: 'collab', title: '跨領域合作', empty: '還沒有跨領域合作的領域。新增計畫或著作時就可以加',
+  id: 'collab', title: '跨領域合作', what: '領域', empty: '還沒有跨領域合作的領域。新增計畫或著作時就可以加',
   items: items.value, grouped: true, groups: [...COLLAB_CLUSTERS, OTHER], groupOptions: COLLAB_CLUSTERS,
   nameError(item, values) {
     if (!values.zh.trim()) return { message: '請填中文名稱' }

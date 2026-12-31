@@ -39,7 +39,9 @@ import { useRecordForm } from './useRecordForm.js'
 import { useBatch } from './useBatch.js'
 import BatchView from './components/BatchView.vue'
 import CollabTidyView from './components/CollabTidyView.vue'
+import ColumnTidyView from './components/ColumnTidyView.vue'
 import { useCollabTidy } from './useCollabTidy.js'
+import { useColumnTidy } from './useColumnTidy.js'
 import { useCenterAlert } from './centerAlert.js'
 
 const isTest = SHEET_IDS.isTest   // 不是正式網址時連的是測試複本；登入前後都提醒
@@ -177,7 +179,7 @@ const dirty = computed(() => {
 // 儲存中（含上傳照片）：欄位表單、清單表單、教授照片在這裡；一筆資料與新增多筆在各自的 state.saving
 // 儲存中整個表單鎖住，也不能關閉、換項目、換頁、登出：存好時表單會換成試算表的內容，途中改的會默默不見
 const formSaving = ref(false)
-const busy = computed(() => formSaving.value || rec.state.saving || batch.state.saving || collabTidy.state.saving)
+const busy = computed(() => formSaving.value || rec.state.saving || batch.state.saving || collabTidy.state.saving || columnTidy.state.saving)
 const focusAt = ref(null)   // 要把游標放進哪一格：{ at: 'target.欄位', n }
 const conflict = ref(null)  // { conflicts, current }
 const toast = ref(null)
@@ -208,8 +210,9 @@ const rec = useRecordForm({
 })
 const listing = ref('')   // 右側「全部消息」：分頁名稱
 
-// ===== 整理跨領域合作：流程在 useCollabTidy.js，畫面在 CollabTidyView.vue =====
+// ===== 整理跨領域合作、專欄的系列與標籤：流程在 useCollabTidy.js、useColumnTidy.js，畫面在 CollabTidyView.vue、ColumnTidyView.vue =====
 const collabTidy = useCollabTidy({ notify: { toast: (t) => { toast.value = t } } })
+const columnTidy = useColumnTidy({ drafts, notify: { toast: (t) => { toast.value = t }, unsaved: () => { unsaved.value = knownDrafts(drafts.keys()) } } })
 const tidyView = ref(null)
 const tidyDirty = ref(false)   // 正在原地編輯名稱、還沒存
 watch(tidyId, () => { tidyDirty.value = false })
@@ -842,6 +845,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
         <SideMenu :page="page" :editing="activeKey" :unsaved="unsaved" :empty="emptyForms" @open="openEdit" />
         <BatchView v-if="batchTab" :batch="batch" @close="closeBatch" @open="openEdit" />
         <CollabTidyView v-else-if="tidyId === 'collab'" ref="tidyView" :tidy="collabTidy" :drafts="drafts" :ask-english="askEnglish" @close="closeTidy" @open="openEdit" @dirty="tidyDirty = $event" @drafts="unsaved = knownDrafts(drafts.keys())" />
+        <ColumnTidyView v-else-if="tidyId === 'column'" ref="tidyView" :tidy="columnTidy" :ask-english="askEnglish" @close="closeTidy" @open="openEdit" @dirty="tidyDirty = $event" />
         <PendingView v-else-if="route === 'pending'" :changes="pending" :baseline="siteData" @edit="openEdit" @toast="toast = $event" @restored="onRestored" />
         <SitePreview
           v-else

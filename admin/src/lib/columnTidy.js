@@ -1,0 +1,76 @@
+// 整理專欄的系列與標籤：篇數、改名稱、合併、統一英文名稱
+// 純函式（tests/admin/columnTidy.test.js）；存檔流程在 useColumnTidy.js
+// 系列與標籤沒有自己的分頁，名稱寫在每一篇文章裡：改名稱與合併都是修改用到它的每一篇（全部在 columns，一次寫入）
+// 名稱只認完全相同的（只差大小寫的分開列出，和前台的篩選相同），方便把它們合併
+import { tagPairs } from '../../../shared/related.js'
+import { tagNameError } from './names.js'
+
+const trim = (text) => String(text ?? '').trim()
+const seriesKey = (column) => trim(column.series_zh) || trim(column.series_en)   // 和前台的篩選相同
+const newestFirst = (columns) => [...columns].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
+const byCode = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+// 一組名稱的使用情形：英文用最新一篇有填的；不同的英文有兩種以上才列在 enVariants（存檔後會統一）
+function usage(columns, keysOf) {
+  const map = new Map()
+  for (const column of newestFirst(columns)) {
+    for (const { key, zh, en } of keysOf(column)) {
+      const item = map.get(key) ?? { key, zh, en: '', variants: [], rows: [] }
+      if (en && !item.en) item.en = en
+      if (en && !item.variants.includes(en)) item.variants.push(en)
+      if (!item.rows.includes(column)) item.rows.push(column)
+      map.set(key, item)
+    }
+  }
+  return [...map.values()]
+    .map(({ variants, rows, ...item }) => ({
+      ...item, enVariants: variants.length > 1 ? variants : [], rows: columns.filter((c) => rows.includes(c)),
+      published: rows.filter((c) => c.publish).length, drafts: rows.filter((c) => !c.publish).length,
+    }))
+    .sort((a, b) => b.rows.length - a.rows.length || byCode(a.zh, b.zh))
+}
+export const seriesUsage = (columns) => usage(columns, (c) => (seriesKey(c) ? [{ key: seriesKey(c), zh: trim(c.series_zh), en: trim(c.series_en) }] : []))
+export const tagUsage = (columns) => usage(columns, (c) => tagPairs(c.tags, c.tags_en).map(({ zh, en }) => ({ key: zh, zh, en })))
+
+// 只寫有改變的格子
+function updateOp(column, values) {
+  const changed = Object.fromEntries(Object.entries(values).filter(([field, value]) => trim(column[field]) !== value))
+  return Object.keys(changed).length ? [{ type: 'update', tab: 'columns', id: column.id, opened: { ...column }, values: changed, label: column.title_zh || column.title_en || column.id }] : []
+}
+
+// 系列：fromKeys 換成 to（改名稱是一個，合併是好幾個）；中英文一起換，英文統一
+export function renameSeriesOps(columns, fromKeys, to) {
+  return columns.filter((c) => fromKeys.includes(seriesKey(c))).flatMap((c) => updateOp(c, { series_zh: trim(to.zh), series_en: trim(to.en) }))
+}
+
+// 標籤：依位置配對的 tags 與 tags_en 一起換；換完同名的只留第一個；全部沒有英文時 tags_en 是空白
+export function swapTags(pairs, fromTags, to) {
+  const result = []
+  for (const pair of pairs) {
+    const next = fromTags.includes(pair.zh) ? { zh: trim(to.zh), en: trim(to.en) } : pair
+    if (!result.some((p) => p.zh === next.zh)) result.push(next)
+  }
+  return result
+}
+export const tagCells = (pairs) => ({ tags: pairs.map((p) => p.zh).join(','), tags_en: pairs.some((p) => p.en) ? pairs.map((p) => p.en).join(',') : '' })
+export function renameTagOps(columns, fromTags, to) {
+  return columns.flatMap((column) => {
+    const pairs = tagPairs(column.tags, column.tags_en)
+    if (!pairs.some((p) => fromTags.includes(p.zh))) return []
+    // 和原本的配對結果比（不是和原字串比），逗號後的空白這類寫法不同不算修改
+    const before = tagCells(pairs)
+    const after = tagCells(swapTags(pairs, fromTags, to))
+    const values = Object.fromEntries(['tags', 'tags_en'].filter((f) => before[f] !== after[f]).map((f) => [f, after[f]]))
+    return Object.keys(values).length ? updateOp({ ...column, tags: before.tags, tags_en: before.tags_en }, values).map((op) => ({ ...op, opened: { ...column } })) : []
+  })
+}
+
+// 名稱檢查：中文必填；標籤不能有逗號（中文也不能有頓號，同新增時）；和另一個完全同名（中文或英文）時引導去合併
+// items：[{ key, zh, en }]；回傳 null 或 { message, mergeWith }
+export function tidyNameError(kind, item, values, items) {
+  if (!trim(values.zh)) return { message: '請填中文名稱' }
+  if (kind === 'tag' && tagNameError(values)) return { message: tagNameError(values) }
+  const names = [trim(values.zh), trim(values.en)].filter(Boolean)
+  const other = items.find((it) => it.key !== item.key && [it.zh, it.en].some((name) => name && names.includes(trim(name))))
+  return other ? { message: `已經有「${other.zh || other.en}」，要合併嗎？`, mergeWith: other } : null
+}

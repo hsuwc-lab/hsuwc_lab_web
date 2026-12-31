@@ -1,7 +1,7 @@
 <script setup>
 // 整理名稱的清單（整理跨領域合作、整理專欄的系列與標籤共用）：搜尋、篇數、點篇數展開、原地編輯名稱、勾選合併
 // 這裡只管畫面；名稱是否重複、影響幾篇、存檔都由頁面傳進來的函式決定（CollabTidyView.vue、ColumnTidyView.vue）
-// section：{ id, title, empty, items, grouped, groups（分組的順序）, groupOptions（編輯時可選的學群，沒有就不能改）, editNote(item, values), nameError(item, values), save(item, values), remove?(item) }
+// section：{ id, title, what（「領域」「系列」「標籤」）, empty, items, grouped, groups（分組的順序）, groupOptions（編輯時可選的學群，沒有就不能改）, editNote(item, values), nameError(item, values), save(item, values), remove?(item) }
 // item：{ key, zh, en, group（分在哪一組）, editGroup（編輯時的學群）, total, count, rows: [{ target, title, extra }], variants, deletable }
 import { computed, nextTick, ref, watch } from 'vue'
 
@@ -35,6 +35,8 @@ const editingItem = computed(() => props.section.items.find((item) => item.key =
 const startOf = (item) => ({ zh: item.zh ?? '', en: item.en ?? '', group: item.editGroup ?? '' })
 const dirty = computed(() => Boolean(editing.value && editingItem.value && ['zh', 'en', 'group'].some((k) => norm(editing.value.values[k]) !== norm(startOf(editingItem.value)[k]))))
 watch(dirty, (now) => emit('dirty', now), { immediate: true })
+// 名稱沒改也可以存：用來統一不同的英文名稱
+const canSave = computed(() => dirty.value || editingItem.value?.variants?.length > 1)
 const error = ref('')
 async function startEdit(item) {
   editing.value = { key: item.key, values: startOf(item) }
@@ -49,9 +51,9 @@ function cancelEdit() {
   nextTick(() => document.querySelector(`[data-tidy-edit="${CSS.escape(`${props.section.id}:${key}`)}"]`)?.focus())
 }
 const nameError = computed(() => (editing.value && editingItem.value ? props.section.nameError(editingItem.value, editing.value.values) : null))
-const note = computed(() => (dirty.value ? props.section.editNote(editingItem.value, editing.value.values) : ''))
+const note = computed(() => (canSave.value ? props.section.editNote(editingItem.value, editing.value.values) : ''))
 async function save() {
-  if (nameError.value?.message || !dirty.value) return
+  if (nameError.value?.message || !canSave.value) return
   const result = await props.section.save(editingItem.value, { ...editing.value.values })
   if (result === true) editing.value = null
   else if (typeof result === 'string') error.value = result
@@ -84,7 +86,7 @@ defineExpose({ cancelEdit, dirty })
               <button type="button" class="link" :data-tidy-edit="`${section.id}:${item.key}`" :disabled="busy" @click="startEdit(item)">編輯</button>
               <button v-if="item.deletable && section.remove" type="button" class="link bad" :disabled="busy" @click="section.remove(item)">刪除</button>
             </div>
-            <p v-if="item.variants?.length > 1" class="variants">目前有 {{ item.variants.length }} 種英文名稱：{{ item.variants.join('、') }}，存檔後會統一</p>
+            <p v-if="item.variants?.length > 1" class="variants">這個{{ section.what }}目前有 {{ item.variants.length }} 種英文名稱：{{ item.variants.join('、') }}，存檔後會統一</p>
             <ul v-if="expanded.has(item.key)" class="uses">
               <li v-for="row in item.rows" :key="row.target">
                 <button type="button" class="link" @click="emit('open', row.target)">{{ row.title }}</button>
@@ -111,7 +113,7 @@ defineExpose({ cancelEdit, dirty })
               <p v-if="error" class="err" role="alert">{{ error }}</p>
               <div class="edit-actions">
                 <button type="button" class="btn" :disabled="busy" @click="cancelEdit">取消</button>
-                <button type="submit" class="btn main" :disabled="busy || !dirty || Boolean(nameError?.message)">{{ busy ? '儲存中…' : '儲存' }}</button>
+                <button type="submit" class="btn main" :disabled="busy || !canSave || Boolean(nameError?.message)">{{ busy ? '儲存中…' : '儲存' }}</button>
               </div>
             </form>
           </li>
