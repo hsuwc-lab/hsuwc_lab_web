@@ -18,9 +18,9 @@ const emit = defineEmits(['input'])
 const id = computed(() => `f-${props.field.target}-${props.column}`)
 const input = ref(null)
 const professor = computed(() => store.records.professor?.find((row) => row.section === '基本資料' && row.key === 'name'))
-// 每一位顯示的名字：教授「許文錦（教授）」、成員 id 換成姓名（舊資料）、直接打的照原樣
+// 每一位顯示的名字：教授顯示姓名（許文錦）、成員 id 換成姓名（舊資料）、直接打的照原樣
 const nameOf = (token) => (token === 'professor'
-  ? `${professor.value?.text_zh || '教授'}（教授）`
+  ? professor.value?.text_zh || '教授'
   : authorNames(token, { members: store.records.members ?? [] })[0] ?? '找不到的成員')
 
 function add() {
@@ -54,7 +54,7 @@ async function remove(index) {
       />
       <button type="button" class="btn small" :disabled="disabled || !value.pending.trim()" @click="add">加入</button>
     </div>
-    <button v-if="!value.list.includes('professor')" type="button" class="link" :disabled="disabled" @click="emit('input', { ...value, list: ['professor', ...value.list] })">＋ 加回{{ professor?.text_zh || '' }}教授</button>
+    <button v-if="!value.list.includes('professor')" type="button" class="link" :disabled="disabled" @click="emit('input', { ...value, list: ['professor', ...value.list] })">＋ 加回{{ professor?.text_zh || '教授' }}</button>
     <p v-if="error" class="field-err">{{ error }}</p>
   </div>
 </template>

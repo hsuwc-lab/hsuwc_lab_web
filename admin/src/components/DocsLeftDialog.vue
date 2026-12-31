@@ -1,11 +1,13 @@
 <script setup>
 // 刪除或放棄專欄後：後台不會刪除 Google 文件，列出留在雲端的是哪幾份，每份可以打開去刪（文件裡「檔案 → 移至垃圾桶」）
+// 按過「前往刪除」的那一份反灰（後台看不到文件有沒有真的刪掉，只標「已前往」）
 import { onMounted, ref } from 'vue'
 
 defineProps({
   docs: { type: Array, required: true },   // [{ label: '中文文件：標題', url }]
 })
 const emit = defineEmits(['close'])
+const visited = ref([])
 
 const dialog = ref(null)
 onMounted(() => dialog.value?.showModal())
@@ -17,8 +19,9 @@ onMounted(() => dialog.value?.showModal())
     <p class="sub">後台不會刪除 Google 文件。不需要的話，請打開文件，在選單按「檔案 → 移至垃圾桶」：</p>
     <ul class="rows">
       <li v-for="doc in docs" :key="doc.url">
-        <span class="name">{{ doc.label }}</span>
-        <a :href="doc.url" target="_blank" rel="noopener noreferrer" class="btn small">前往刪除 ↗</a>
+        <span class="name" :class="{ done: visited.includes(doc.url) }">{{ doc.label }}</span>
+        <span v-if="visited.includes(doc.url)" class="btn small is-done" aria-disabled="true">已前往</span>
+        <a v-else :href="doc.url" target="_blank" rel="noopener noreferrer" class="btn small" @click="visited = [...visited, doc.url]">前往刪除 ↗</a>
       </li>
     </ul>
     <div class="actions">
@@ -35,5 +38,7 @@ h2 { font: 21px var(--disp); }
 .rows { border-top: 1px solid var(--rule); }
 .rows li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--rule); }
 .name { flex: 1; min-width: 0; }
+.name.done { color: var(--mute); }
+.is-done { opacity: 0.45; cursor: default; }
 .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 </style>
