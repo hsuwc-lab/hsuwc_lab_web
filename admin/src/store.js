@@ -105,9 +105,9 @@ export async function saveRecords({ items, force = false }) {
 }
 
 // 刪除時要檢查誰還引用它（lib/refs.js）：要多讀的分頁，可能在另一份試算表
-const REF_TABS = { members: ['projects', 'undergrad_projects', 'columns', 'news'], undergrad_projects: ['news'] }
-const TAB_NAMES = { projects: '計畫', undergrad_projects: '專題', columns: '專欄', news: '消息' }
-const DELETE_NAMES = { members: '該成員資料', undergrad_projects: '該專題資料' }
+const REF_TABS = { members: ['projects', 'undergrad_projects', 'columns', 'news'], undergrad_projects: ['news'], collab_fields: ['projects', 'publications'] }
+const TAB_NAMES = { projects: '計畫', undergrad_projects: '專題', columns: '專欄', news: '消息', publications: '著作' }
+const DELETE_NAMES = { members: '該成員資料', undergrad_projects: '該專題資料', collab_fields: '這個領域' }
 
 // 存一組操作（lib/ops.js）：新增、修改、刪除，全部在同一份試算表，合成一次 batchUpdate：要嘛全部寫進去、要嘛都不寫
 //   操作可以帶 label（畫面上的名稱，說明用）
