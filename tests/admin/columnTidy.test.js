@@ -103,3 +103,29 @@ test('草稿：這台電腦的專欄草稿用到舊名稱的，存好後一起�
   assert.deepEqual([draft.values.series_zh, draft.values.series_en, draft.values.title_zh], ['水豚', 'Capybara', '一（改）'])
   assert.deepEqual([draft.opened.series_zh, draft.opened.tags], ['水豚', 'AI,健康'])
 })
+
+test('新增系列：勾到的文章換成新系列（只寫有改變的格子），列出原本有別的系列的；新增標籤：加在原本標籤的後面、英文依位置配對', async () => {
+  const { addSeriesOps, addTagOps, replacedSeries } = await import('../../admin/src/lib/columnTidy.js')
+  assert.deepEqual(addSeriesOps(columns, ['c-1', 'c-3'], { zh: '新系列', en: 'New' }).map((op) => [op.id, op.values]), [
+    ['c-1', { series_zh: '新系列', series_en: 'New' }], ['c-3', { series_zh: '新系列', series_en: 'New' }],
+  ])
+  assert.deepEqual(replacedSeries(columns, ['c-1', 'c-3']), [{ id: 'c-1', title: '一', series: '卡皮巴拉' }, { id: 'c-3', title: '三', series: '水豚日記' }])
+  assert.deepEqual(addTagOps(columns, ['c-1', 'c-3'], { zh: '永續', en: 'Sustainability' }).map((op) => [op.id, op.values]), [
+    ['c-1', { tags: 'AI,健康,ai,永續', tags_en: 'AI,Health,,Sustainability' }],
+    ['c-3', { tags: '永續', tags_en: 'Sustainability' }],
+  ])
+  // 已經有這個標籤的文章不重複加
+  assert.deepEqual(addTagOps(columns, ['c-2'], { zh: '健康', en: '' }), [])
+})
+
+test('新增系列、標籤的存檔：至少勾一篇；名稱和已有的相同時擋下；寫進去但回應遺失，再按一次不重複加', async () => {
+  const { sheet, tidy } = setup()
+  assert.equal((await tidy.addTag({ ids: [], to: { zh: '永續', en: '' } })).status, 'failed')
+  assert.equal(tidy.state.message, '請至少勾一篇文章')
+  const taken = await tidy.addSeries({ ids: ['c-3'], to: { zh: '卡皮巴拉', en: '' } })
+  assert.equal(taken.status, 'taken')
+  sheet.fail = ['after']
+  assert.equal((await tidy.addTag({ ids: ['c-3'], to: { zh: '永續', en: 'Sustainability' } })).status, 'failed')
+  assert.equal((await tidy.addTag({ ids: ['c-3'], to: { zh: '永續', en: 'Sustainability' } })).status, 'saved')
+  assert.equal(sheet.records('columns').find((c) => c.id === 'c-3').tags, '永續')
+})

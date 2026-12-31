@@ -5,6 +5,7 @@
 import { computed, ref } from 'vue'
 import TidyList from './TidyList.vue'
 import MergeDialog from './MergeDialog.vue'
+import ColumnTidyAdd from './ColumnTidyAdd.vue'
 import { store } from '../store.js'
 import { recordKey } from '../records.js'
 import { seriesUsage, tagUsage, tidyNameError } from '../lib/columnTidy.js'
@@ -27,8 +28,10 @@ const toItems = (list) => list.map((item) => ({
 }))
 
 const lists = ref({})   // 兩區各自的 TidyList
-const dirty = ref({ series: false, tag: false })
-const setDirty = (kind, value) => { dirty.value = { ...dirty.value, [kind]: value }; emit('dirty', dirty.value.series || dirty.value.tag) }
+// 兩區各自的編輯與新增，有一個還沒存就算（離開前先詢問）
+const dirty = ref({ series: false, tag: false, addSeries: false, addTag: false })
+const setDirty = (kind, value) => { dirty.value = { ...dirty.value, [kind]: value }; emit('dirty', Object.values(dirty.value).some(Boolean)) }
+const adds = ref({})   // 兩區各自的 ColumnTidyAdd
 
 function sectionOf(kind) {
   const items = toItems(kind === 'series' ? seriesUsage(columns.value) : tagUsage(columns.value))
@@ -80,12 +83,12 @@ async function confirmMerge(keep) {
 }
 
 const busy = computed(() => props.tidy.state.saving)
-// 離開前詢問的「儲存」：兩區各自在編輯的都存，全部存好才離開
+// 離開前詢問的「儲存」：兩區各自在編輯、新增的都存，全部存好才離開
 async function save() {
-  for (const list of Object.values(lists.value)) if (list && !(await list.save())) return false
+  for (const part of [...Object.values(adds.value), ...Object.values(lists.value)]) if (part && !(await part.save())) return false
   return true
 }
-defineExpose({ cancel: () => Object.values(lists.value).forEach((list) => list?.cancelEdit()), save })
+defineExpose({ cancel: () => { Object.values(lists.value).forEach((list) => list?.cancelEdit()); Object.values(adds.value).forEach((add) => add?.cancel()) }, save })
 </script>
 
 <template>
@@ -97,8 +100,12 @@ defineExpose({ cancel: () => Object.values(lists.value).forEach((list) => list?.
       </div>
       <p class="lead">改名稱會換掉用到它的每一篇文章（含草稿）；重複的可以勾選後合併成一個。沒有文章使用的系列與標籤會自己消失，不用刪除。</p>
       <p class="warn" role="note">請不要再用 Google 表單重新送出舊文章，會把舊的系列與標籤寫回來</p>
-      <TidyList :ref="(el) => { lists.series = el }" :section="series" :busy="busy" @open="emit('open', $event)" @merge="merging = { kind: 'series', keys: $event, changed: '' }" @dirty="setDirty('series', $event)" />
-      <TidyList :ref="(el) => { lists.tag = el }" :section="tags" :busy="busy" @open="emit('open', $event)" @merge="merging = { kind: 'tag', keys: $event, changed: '' }" @dirty="setDirty('tag', $event)" />
+      <TidyList :ref="(el) => { lists.series = el }" :section="series" :busy="busy" @open="emit('open', $event)" @merge="merging = { kind: 'series', keys: $event, changed: '' }" @dirty="setDirty('series', $event)">
+        <template #top><ColumnTidyAdd :ref="(el) => { adds.series = el }" kind="series" :tidy="tidy" :ask-english="askEnglish" :busy="busy" @dirty="setDirty('addSeries', $event)" /></template>
+      </TidyList>
+      <TidyList :ref="(el) => { lists.tag = el }" :section="tags" :busy="busy" @open="emit('open', $event)" @merge="merging = { kind: 'tag', keys: $event, changed: '' }" @dirty="setDirty('tag', $event)">
+        <template #top><ColumnTidyAdd :ref="(el) => { adds.tag = el }" kind="tag" :tidy="tidy" :ask-english="askEnglish" :busy="busy" @dirty="setDirty('addTag', $event)" /></template>
+      </TidyList>
     </fieldset>
     <MergeDialog v-if="merging" :what="merging.kind === 'series' ? '系列' : '標籤'" :items="mergeItems" :preview="preview" :changed="merging.changed" :busy="busy" @cancel="merging = null" @confirm="confirmMerge" />
   </main>

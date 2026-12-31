@@ -4,7 +4,7 @@
 import { reactive } from 'vue'
 import { saveOps, loadAll, store } from './store.js'
 import { RECORDS } from './records.js'
-import { renameSeriesOps, renameTagOps, seriesUsage, tagUsage, swapTags, tagCells } from './lib/columnTidy.js'
+import { renameSeriesOps, renameTagOps, seriesUsage, tagUsage, swapTags, tagCells, addSeriesOps, addTagOps, tidyNameError } from './lib/columnTidy.js'
 import { tagPairs } from '../../shared/related.js'
 
 export function useColumnTidy({ drafts, notify, deps = {} }) {
@@ -56,9 +56,36 @@ export function useColumnTidy({ drafts, notify, deps = {} }) {
     })
   }
 
+  // 新增系列、標籤：寫進勾到的那幾篇文章（全部在 columns，一次寫入）
+  // 先重新讀；已經套用好（上次寫進去了但回應遺失）時沒有要改的，當成存好；名稱和已有的相同時回報 taken
+  function add(kind, ids, to) {
+    if (running) return running
+    state.saving = true
+    state.message = ''
+    running = (async () => {
+      const fail = (message) => { state.message = message; return { status: 'failed', message } }
+      if (!ids.length) return fail('請至少勾一篇文章')
+      await io.reload()
+      const columns = io.store.records.columns ?? []
+      const ops = kind === 'series' ? addSeriesOps(columns, ids, to) : addTagOps(columns, ids, to)
+      if (!ops.length) { notify.toast?.({ text: '已新增' }); return { status: 'saved' } }
+      const items = (kind === 'series' ? seriesUsage(columns) : tagUsage(columns)).map(({ key, zh, en }) => ({ key, zh, en }))
+      const error = tidyNameError(kind, { key: null }, to, items)
+      if (error?.mergeWith) return { status: 'taken', field: error.mergeWith }
+      if (error) return fail(error.message)
+      const result = await io.saveOps({ ops })
+      if (result.status !== 'saved') return fail(result.status === 'conflict' ? '有文章剛被別人改過，請再按一次' : (result.message ?? result.errors?.join('、') ?? '沒有存好，請再按一次'))
+      notify.toast?.({ text: '已新增' })
+      return { status: 'saved' }
+    })().finally(() => { state.saving = false; running = null })
+    return running
+  }
+
   const renameSeries = ({ fromKeys, to, expected }) => save('series', fromKeys, to, expected)
   const renameTag = ({ fromTags, to, expected }) => save('tag', fromTags, to, expected)
-  return { state, renameSeries, renameTag, draftsUsing }
+  const addSeries = ({ ids, to }) => add('series', ids, to)
+  const addTag = ({ ids, to }) => add('tag', ids, to)
+  return { state, renameSeries, renameTag, addSeries, addTag, draftsUsing }
 }
 
 // 表單的值：系列是 series_zh／series_en 兩格；標籤是 { list: [{ zh, en }], pending }

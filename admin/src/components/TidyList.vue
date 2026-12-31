@@ -74,6 +74,8 @@ defineExpose({ cancelEdit, save, dirty })
 <template>
   <section class="tidy-section" :aria-labelledby="`tidy-${section.id}`">
     <h2 :id="`tidy-${section.id}`">{{ section.title }}</h2>
+    <!-- 標題下方：頁面自己的內容（例如「＋ 新增系列」與表單） -->
+    <slot name="top" />
     <p v-if="!section.items.length" class="empty">{{ section.empty }}</p>
     <template v-else>
       <input v-model="query" type="search" class="search" :placeholder="`搜尋${section.title}名稱`" :aria-label="`搜尋${section.title}名稱`" />

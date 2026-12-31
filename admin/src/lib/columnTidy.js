@@ -74,3 +74,24 @@ export function tidyNameError(kind, item, values, items) {
   const other = items.find((it) => it.key !== item.key && [it.zh, it.en].some((name) => name && names.includes(trim(name))))
   return other ? { message: `已經有「${other.zh || other.en}」，要合併嗎？`, mergeWith: other } : null
 }
+
+// ===== 新增系列、標籤（沒有自己的分頁，新增時一起選要套用到哪幾篇文章）=====
+// 系列：勾到的文章換成新系列（一篇只能有一個系列）；只寫有改變的格子
+export function addSeriesOps(columns, ids, to) {
+  return columns.filter((c) => ids.includes(c.id)).flatMap((c) => updateOp(c, { series_zh: trim(to.zh), series_en: trim(to.en) }))
+}
+// 勾到的文章裡，原本有別的系列的（換之前先確認）
+export function replacedSeries(columns, ids) {
+  return columns.filter((c) => ids.includes(c.id) && seriesKey(c)).map((c) => ({ id: c.id, title: c.title_zh || c.title_en || c.id, series: seriesKey(c) }))
+}
+// 標籤：加在原本標籤的後面（英文依位置配對）；已經有這個標籤的文章不重複加
+export function addTagOps(columns, ids, to) {
+  return columns.filter((c) => ids.includes(c.id)).flatMap((column) => {
+    const pairs = tagPairs(column.tags, column.tags_en)
+    if (pairs.some((p) => p.zh === trim(to.zh))) return []
+    const after = tagCells([...pairs, { zh: trim(to.zh), en: trim(to.en) }])
+    const before = tagCells(pairs)
+    const values = Object.fromEntries(['tags', 'tags_en'].filter((f) => before[f] !== after[f]).map((f) => [f, after[f]]))
+    return [{ type: 'update', tab: 'columns', id: column.id, opened: { ...column }, values, label: column.title_zh || column.title_en || column.id }]
+  })
+}
