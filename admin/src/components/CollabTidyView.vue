@@ -128,8 +128,10 @@ const listDirty = ref(false)
 const setListDirty = (value) => { listDirty.value = value; emit('dirty', value || addDirty.value) }
 watch(addDirty, (value) => emit('dirty', value || listDirty.value))
 async function startAdd() {
-  adding.value = { name_zh: '', name_en: '', group: '' }
-  addError.value = ''
+  if (!adding.value) {
+    adding.value = { name_zh: '', name_en: '', group: '' }
+    addError.value = ''
+  }
   await nextTick()
   document.getElementById('tidy-add-zh')?.focus()
 }
@@ -167,8 +169,9 @@ defineExpose({
       <p class="lead">你可以將舊領域換成新的名稱，也可以合併相同學群中的多個領域，有使用到的計畫與著作會一起更新</p>
       <p v-if="removeError" class="err" role="alert">{{ removeError }}</p>
       <!-- 直接新增領域：新增後沒有計畫或著作用到前，前台左欄不會出現（左欄只列至少有一筆的） -->
-      <button v-if="!adding" id="tidy-add-btn" type="button" class="btn add-btn" @click="startAdd">＋ 新增領域</button>
-      <form v-else class="add" @submit.prevent="submitAdd" @keydown.esc.stop="cancelAdd">
+      <!-- 按了之後按鈕照樣留著；表單打開時再按一次只把游標放回中文名稱，不清掉已經填的 -->
+      <button id="tidy-add-btn" type="button" class="btn add-btn" :aria-expanded="Boolean(adding)" aria-controls="tidy-add" @click="startAdd">＋ 新增領域</button>
+      <form v-if="adding" id="tidy-add" class="add" @submit.prevent="submitAdd" @keydown.esc.stop="cancelAdd">
         <h2>新增領域</h2>
         <div class="add-fields">
           <label><span>中文名稱 <span class="req">必填</span></span><input id="tidy-add-zh" v-model="adding.name_zh" type="text" autocomplete="off" /></label>
@@ -202,7 +205,7 @@ defineExpose({
 .head h1 { flex: 1; font: 30px/1.25 var(--disp); }
 .x { background: none; border: 0; width: 44px; height: 44px; font-size: 20px; color: var(--ink); }
 .lead { margin: 6px 0 18px; color: var(--mute); max-width: 46em; }
-.add-btn { margin-bottom: 20px; }
+.add-btn { margin-bottom: 16px; }
 .add { margin-bottom: 24px; padding: 16px 18px; border-left: 3px solid var(--blue); background: var(--bsoft); }
 .add h2 { font: 18px var(--disp); margin-bottom: 10px; }
 .add-fields { display: flex; flex-wrap: wrap; gap: 10px 16px; }
