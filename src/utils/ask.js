@@ -7,6 +7,7 @@ import { reportUrl } from '../../shared/askLinks.js'
 import { toDocs } from '../../shared/askDocs.js'
 import { faqData } from '../../shared/askData.js'
 import meta from '../data/meta.json'
+import { chatIntent, splitFaqRows, withoutGreeting } from '../../shared/askChat.js'
 
 // 開頭的問題按鈕最多幾個（規格：最多 5 個，太多會把輸入框擠到很下面）
 const FEATURED_LIMIT = 5
@@ -33,14 +34,28 @@ function isUsable(row) {
   return hasQuestion && (hasAnswer || faqDataOf(row, 'zh') !== null)
 }
 
-// 可以顯示的問答，依 order 排序
+// 可以顯示的問題（type 不是 chat），依 order 排序；只有這些會進問答比對的索引
 // 「用到時才讀 siteData.faq」：後台的中間畫面會換掉 siteData，不能在載入時就存成常數
 export function getFaqs() {
-  return siteData.faq.filter(isUsable).sort(byOrder)
+  return splitFaqRows(siteData.faq).questions.filter(isUsable).sort(byOrder)
 }
 
 export function getFaq(id) {
   return getFaqs().find((row) => row.id === id)
+}
+
+// 可以顯示的閒聊（type 為 chat）：同樣要有「訪客說的話」，而且有回答或有資料
+export function getChatRows() {
+  return splitFaqRows(siteData.faq).chats.filter(isUsable).sort(byOrder)
+}
+
+export function getChatRow(id) {
+  return getChatRows().find((row) => row.id === id)
+}
+
+// 切換語言、深淺色或閒聊（shared/askChat.js）；都不是就回傳 null，照一般問題比對
+export function siteChatIntent(text) {
+  return chatIntent(text, getChatRows())
 }
 
 export function getFeaturedFaqs() {
@@ -79,28 +94,12 @@ function siteIndex() {
 }
 
 // 訪客打的一句話 → 比對結果（格式見 shared/ask.js 的 ask）
+// 開頭的招呼先去掉：「嗨，請問有收博士生嗎」只比對「請問有收博士生嗎」
 export function askSite(text) {
-  return ask(text, siteIndex())
+  return ask(withoutGreeting(text, getChatRows()), siteIndex())
 }
 
 // 「把這個問題告訴我們」的連結；settings ask_report_url 空白或格式不對時是空字串（不顯示）
 export function askReportLink(question, lang) {
   return reportUrl(getSetting('ask_report_url', lang), question)
-}
-
-// 「隨便給我看點什麼」：從專欄、著作、專題隨機挑一筆（shared/askDocs.js 的格式）；except 是上一筆，「再換一個」時不會挑到同一筆
-// 一筆都沒有時回傳 null（AskPanel 就照一般問題處理）
-const RANDOM_KINDS = ['columns', 'publications', 'undergrad']
-const randomPool = () => toDocs(siteData).filter((doc) => RANDOM_KINDS.includes(doc.kind))
-
-// 可以挑的有幾筆：只有一筆時不顯示「再換一個」
-export function randomDocCount() {
-  return randomPool().length
-}
-
-export function randomDoc(except, random = Math.random) {
-  const docs = randomPool()
-  const candidates = docs.length > 1 ? docs.filter((doc) => `${doc.kind}:${doc.id}` !== except) : docs
-  if (!candidates.length) return null
-  return candidates[Math.floor(random() * candidates.length) % candidates.length]
 }

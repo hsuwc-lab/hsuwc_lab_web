@@ -10,7 +10,7 @@ import { useRouter } from 'vue-router'
 import CopyButton from '../CopyButton.vue'
 import MapButton from '../MapButton.vue'
 import { TOUR_WHO } from '../../../shared/askTours.js'
-import { goToStop, siteTourStops } from '../../utils/askTours.js'
+import { goToStop, siteTourStops, startTour } from '../../utils/askTours.js'
 import { askState } from '../../utils/askState.js'
 import { getSetting } from '../../utils/content.js'
 
@@ -47,9 +47,10 @@ function goTo(index) {
 }
 
 function start(who) {
-  askState.tour = { who, index: 0, paused: false }
+  startTour(router, who)
   emit('start')
-  goTo(0)
+  emit('moved')
+  focusStop()
 }
 
 // 結束或最後一站的「完成」：清掉導覽，水豚會自己走回圓圈後面（AskWalker 看到 index 變成 -1）

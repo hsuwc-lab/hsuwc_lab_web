@@ -12,12 +12,11 @@ import AskPanelCapybara from './AskPanelCapybara.vue'
 import AskResult from './AskResult.vue'
 import AskTour from './AskTour.vue'
 import AskWalker from './AskWalker.vue'
-import { goToStop, siteTourStops } from '../../utils/askTours.js'
+import { goToStop, siteTourStops, startTour } from '../../utils/askTours.js'
 import { openFocusTarget } from '../../utils/askUi.js'
 import { addMessage, askState } from '../../utils/askState.js'
-import { askSite, faqQuestion, getFaq, getFeaturedFaqs, randomDoc } from '../../utils/ask.js'
+import { askSite, faqQuestion, getFaq, getFeaturedFaqs, siteChatIntent } from '../../utils/ask.js'
 import { theme, toggleTheme } from '../../utils/theme.js'
-import { chatIntent } from '../../../shared/askChat.js'
 
 const emit = defineEmits(['close'])
 const { t, locale } = useI18n()
@@ -63,26 +62,26 @@ function send() {
   if (askState.tour) askState.tour.paused = true
   addMessage({ from: 'me', text: question })
   // 打招呼、閒聊與指令先判斷（整句都是那些話才算），其他照一般問題比對
-  const intent = chatIntent(question)
+  const intent = siteChatIntent(question)
   if (intent) replyChat(intent, question)
   else reply(askSite(question), question)
   text.value = ''
 }
 
-// ── 打招呼、閒聊與指令（判斷在 shared/askChat.js，回答的畫面在 AskChat.vue）──────
-// 打招呼、說牠可愛、想摸摸牠時，右下角按鈕的水豚兩耳一起抖一下
-const WIGGLE = ['hello', 'cute', 'pet']
+// ── 閒聊、切換語言與深淺色（判斷在 shared/askChat.js，回答的畫面在 AskChat.vue）──────
 const route = useRoute()
 
 function replyChat(intent, question) {
   if (intent.type === 'chat') {
-    if (WIGGLE.includes(intent.id)) askState.wiggle++
-    reply({ type: 'chat', id: intent.id }, question)
+    // 任何一種閒聊，右下角按鈕的水豚都兩耳一起抖一下
+    askState.wiggle++
+    reply({ type: 'chat', id: intent.row.id }, question)
   } else {
     runCommand(intent.id, question)
   }
 }
 
+// 只剩切換語言與深淺色寫在程式裡：它們是網站的功能，不是內容
 function runCommand(id, question) {
   if (id === 'dark' || id === 'light') {
     const already = theme.value === id
@@ -96,12 +95,6 @@ function runCommand(id, question) {
     }
     // 停在同一頁，只換網址裡的語言（同導覽列的「中文｜EN」）；切換後對話會清空（AskButton 的 resetAsk），所以不另外回答
     router.push({ name: route.name, params: { ...route.params, lang }, query: route.query, hash: route.hash })
-  } else if (id === 'random') {
-    // 隨機挑的那一筆存進對話，畫面重新算時才不會一直換；網站上一筆都沒有時照一般問題處理
-    const doc = randomDoc()
-    reply(doc ? { type: 'command', id, doc } : askSite(question), question)
-  } else {
-    reply({ type: 'command', id }, question)   // help：「我可以做三件事」
   }
 }
 
@@ -141,6 +134,16 @@ function onTourStart() {
   picking.value = false
   returning.value = false
   scene.value = 'away'
+}
+
+// 回答下方的身分按鈕（閒聊「帶我逛網站」附的 data: tour）：直接開始導覽
+// 導覽途中按了就改走新的路線、從第一站開始；面板的水豚已經離開座位，不用再演一次起身
+function beginTour(who) {
+  const wasTouring = Boolean(askState.tour)
+  startTour(router, who)
+  if (!wasTouring) onTourStart()
+  picking.value = false
+  onTourMoved()
 }
 
 // 換站：720px 以下縮成一小條，讓出畫面看頁面
@@ -271,6 +274,7 @@ onBeforeUnmount(() => {
               v-else-if="message.result.type === 'chat' || message.result.type === 'command'"
               :result="message.result"
               @tour="picking = true"
+              @start-tour="beginTour"
               @pick="answerFaq"
             />
             <AskResult
@@ -279,6 +283,8 @@ onBeforeUnmount(() => {
               :question="message.question"
               @pick="answerFaq"
               @none="noneOfThese(message.question)"
+              @tour="picking = true"
+              @start-tour="beginTour"
             />
           </li>
         </ol>

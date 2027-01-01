@@ -8,18 +8,19 @@
 //   answer 另有相關資料時加一行「另外找到 N 筆相關內容」，點了才展開
 // 前台的面板與後台的「試問看看」都用這個元件，所以只顯示、不改對話：
 // 訪客選了某一題或按「都不是」，用 emit 通知外層，由外層決定接下來放什麼
+// 附上的網站資料（AskData）有按鈕時（開頭的問題、帶我逛網站、選身分），同樣往外傳
 //
 // 問答內容一律以純文字顯示（{{ }} 會把 < > 當成文字），不用 v-html
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CopyButton from '../CopyButton.vue'
-import MapButton from '../MapButton.vue'
 import { askReportLink, faqAnswer, faqDataOf, faqQuestion, getFaq } from '../../utils/ask.js'
 import { getSetting } from '../../utils/content.js'
-import { ASK_LINKS, linkCodes } from '../../../shared/askLinks.js'
+import { ASK_LINKS } from '../../../shared/askLinks.js'
 import { kindPages } from '../../../shared/askDocs.js'
 import AskDocList from './AskDocList.vue'
 import AskData from './AskData.vue'
+import AskLinks from './AskLinks.vue'
 import { VISITOR_GUIDE } from '../../utils/visitorGuide.js'
 import { chooseLeadKey } from '../../utils/askUi.js'
 
@@ -27,7 +28,8 @@ const props = defineProps({
   result: { type: Object, required: true },   // ask() 的結果
   question: { type: String, default: '' },    // 訪客原本打的字（帶進回報表單）
 })
-const emit = defineEmits(['pick', 'none'])
+// pick：選了某一題；none：「都不是」；tour：按了「帶我逛網站」；start-tour：選了身分（AskData 的按鈕）
+const emit = defineEmits(['pick', 'none', 'tour', 'start-tour'])
 const { t, locale } = useI18n()
 
 // 比對結果裡只有 id；要顯示的文字從問答資料拿（依目前語言，沒填時用另一語言）
@@ -61,15 +63,8 @@ const pages = computed(() => (props.result.type === 'none' ? kindPages(props.res
 const isFound = computed(() => props.result.type === 'found' && docs.value.length > 0)
 const isNone = computed(() => !answer.value && !choices.value.length && !isFound.value && !pages.value.length)
 
-// 答案下方的連結：頁面用 RouterLink；email、map 直接顯示 Email 與地址（沒填就不顯示）
+// 找不到時的 Email
 const email = computed(() => getSetting('email', locale.value))
-const address = computed(() => getSetting('address', locale.value))
-const mapUrl = computed(() => getSetting('map_url', locale.value))
-const pageLinks = computed(() => linkCodes(answer.value?.links)
-  .filter((code) => typeof ASK_LINKS[code] === 'object')
-  .map((code) => ({ code, to: ASK_LINKS[code] })))
-const showEmail = computed(() => linkCodes(answer.value?.links).includes('email') && email.value)
-const showMap = computed(() => linkCodes(answer.value?.links).includes('map') && address.value)
 
 const reportLink = computed(() => askReportLink(props.question, locale.value))
 </script>
@@ -80,20 +75,8 @@ const reportLink = computed(() => askReportLink(props.question, locale.value))
       <p class="ask-lead">{{ t('ask.youAsked') }}{{ faqQuestion(answer, locale) }}</p>
       <p v-if="faqAnswer(answer, locale)" class="ask-text">{{ faqAnswer(answer, locale) }}</p>
       <!-- 答案下方附上的網站資料（問答的 data 欄）；沒有資料時不顯示，畫面上不會出現「共 0 項」 -->
-      <AskData v-if="hasData" :row="answer" />
-      <ul v-if="pageLinks.length" class="ask-links">
-        <li v-for="link in pageLinks" :key="link.code">
-          <RouterLink :to="link.to">{{ t(`ask.links.${link.code}`) }} →</RouterLink>
-        </li>
-      </ul>
-      <p v-if="showEmail" class="ask-contact">
-        <span class="ask-selectable">{{ email }}</span>
-        <CopyButton :text="email" />
-      </p>
-      <p v-if="showMap" class="ask-contact">
-        <span>{{ address }}</span>
-        <MapButton v-if="mapUrl" :href="mapUrl" />
-      </p>
+      <AskData v-if="hasData" :row="answer" @pick="emit('pick', $event)" @tour="emit('tour')" @start-tour="emit('start-tour', $event)" />
+      <AskLinks :row="answer" />
       <button v-if="!showOthers" type="button" class="ask-text-button" @click="notThis">{{ t('ask.notThis') }}</button>
       <template v-if="docs.length">
         <button type="button" class="ask-text-button ask-docs-toggle" :aria-expanded="showDocs" @click="showDocs = !showDocs">

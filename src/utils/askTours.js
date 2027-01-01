@@ -1,6 +1,7 @@
 // 網站導覽在前台的部分：每一站有沒有內容、換到那一站
 // 路線本身在 shared/askTours.js（純函式，可以用 npm test 測）
 import { tourStops } from '../../shared/askTours.js'
+import { askState } from './askState.js'
 import {
   getColumns, getNews, getSetting, getSettingText, getThesisGroups, getUndergradAwards, getUndergradProjectGroups,
 } from './content.js'
@@ -30,4 +31,11 @@ export function siteTourStops(who) {
 // 換到某一站：push（不是 replace），按瀏覽器的上一頁會回到上一站的頁面；聯絡方式不換頁
 export function goToStop(router, stop) {
   if (stop?.to) router.push(stop.to)
+}
+
+// 開始導覽（或改選身分）：從這個身分路線的第一站開始
+// 選身分的按鈕有兩個地方（按「帶我逛網站」後的 AskTour，以及閒聊「帶我逛網站」回答下方的 AskData），都用這一個
+export function startTour(router, who) {
+  askState.tour = { who, index: 0, paused: false }
+  goToStop(router, siteTourStops(who)[0])
 }

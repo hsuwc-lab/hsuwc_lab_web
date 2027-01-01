@@ -124,21 +124,13 @@
     "news": "News & Awards", "undergrad": "Undergraduate Projects", "columns": "Perspectives"
   },
   "chat": {
-    "hello": "Hello! What are you looking for?", "morning": "Good morning!", "afternoon": "Good afternoon!", "night": "Good night, and rest well.",
-    "thanks": "You're welcome! Feel free to ask me anything else.", "bye": "Bye! Come back for coffee anytime.",
-    "who": "I'm the lab's capybara. I show people around and answer questions.", "cute": "Thank you!", "drink": "Coffee. I can't write without it.",
-    "weather": "The weather is always lovely here at {lab} web.", "writing": "Tidying up my research notes. Good timing, I was about to take a break.",
-    "pet": "Sure, but gently, please.", "food": "Oranges. They also go nicely on my head.", "age": "That's a secret, but I've read every paper here.",
-    "code": "A little, but oranges keep falling on my keyboard.", "joke": "Why are capybaras good at research? They stay calm no matter what the reviewers say.",
-    "newyear": "Happy New Year! May your papers and experiments go well.",
-    "help": { "lead": "I can do three things:", "answer": "Answer questions", "find": "Find papers, projects, and people", "tour": "Show you around the site" },
-    "another": "Show another", "done": "Done.",
+    "done": "Done.",
     "already": { "dark": "Dark mode is already on.", "light": "Light mode is already on.", "english": "This page is already in English.", "chinese": "This page is already in Chinese." }
   },
   "data": {
     "total": { "items": "{n} in total | {n} in total", "papers": "{n} paper in total | {n} papers in total" }, "recent": "Recent ones:", "joiner": ". ",
     "memberCount": "{label}: {n}", "graduates": "Graduates (M.S. and Ph.D.): {n}", "listJoiner": ", ", "groupJoiner": "; ",
-    "change": "Another one", "updated": "Site content last updated on {date}."
+    "another": "Show another", "change": "Another one", "updated": "Site content last updated on {date}."
   },
   "tour": {
     "start": "Show me around", "who": "What would you like to see?", "cancel": "Cancel",

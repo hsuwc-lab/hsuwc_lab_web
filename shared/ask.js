@@ -211,8 +211,8 @@ export function ask(text, index) {
     .sort((a, b) => b.score - a.score)
   const othersThan = (faq) => ranked.map((r) => r.faq).filter((f) => f !== faq).slice(0, 3)
 
-  // 和某一題的某種問法一字不差（不管空白）：直接回答
-  const whole = normalize(text).replaceAll(' ', '')
+  // 和某一題的某種問法一字不差（不管空白、開頭的「請問」）：直接回答
+  const whole = withoutPolite(normalize(text)).replaceAll(' ', '')
   const same = whole && index.faqs.find((f) => f.raw.some((p) => p.replaceAll(' ', '') === whole))
   if (same) return { type: 'answer', faq: same, others: othersThan(same), docs, kinds }
 
@@ -221,6 +221,13 @@ export function ask(text, index) {
   if (ranked.length) return { type: 'choose', faqs: ranked.slice(0, 3).map((r) => r.faq), docs, kinds }
   if (docs.length) return { type: 'found', docs, kinds }
   return { type: 'none', kinds }
+}
+
+// 開頭的客套話：「請問有收博士生嗎」和問法「有收博士生嗎」是同一句
+// 只用在「一字不差」的比對；拆詞時這些本來就是雜訊詞（askVocabulary.js 的 NOISE）
+const POLITE = /^(想請問|請問一下|請問|不好意思|請教一下|請教)\s*/
+function withoutPolite(text) {
+  return text.replace(POLITE, '')
 }
 
 // 第一名夠不夠確定，可以直接回答

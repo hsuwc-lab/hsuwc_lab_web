@@ -3,6 +3,7 @@
 // 前台與後台（預覽會列出什麼）共用；純函式，shared/ 不可 import Vue 或 Node 專用模組
 //
 // faqData(code, data, { lang, random, except }) → 要顯示的內容，或 null（沒有資料：畫面上不顯示「共 0 項」）
+//   問題與閒聊都能用；menu、tour 是按鈕（畫面在 AskData.vue），不看資料
 //   data：siteData 的格式，再加上 meta（meta.json）
 //   列出來的每一筆是 { doc, label?, tagKey?, period? }：doc 是 shared/askDocs.js 的一筆，畫面用 docView 顯示標題與連結
 import { toDocs } from './askDocs.js'
@@ -15,6 +16,7 @@ const LIMIT = 3
 export const DATA_CODES = [
   'awards-professor', 'awards-all', 'awards-undergrad', 'publications', 'projects',
   'courses', 'office-hours', 'research-areas', 'members', 'news', 'recommend', 'updated',
+  'menu', 'random', 'tour',
 ]
 
 // 首頁精選獎項也是這樣：學生的獎在標題前加身分標籤
@@ -128,6 +130,17 @@ function updated(data, lang) {
   return date ? { date } : null
 }
 
+// 隨便看看：從專欄、著作、專題隨機挑一筆（只挑公開的，toDocs 已經擋掉沒公開的）
+// except 是上一筆（「kind:id」），「再換一個」時不會挑到同一筆；一筆都沒有時當成沒有資料
+const RANDOM_KINDS = ['columns', 'publications', 'undergrad']
+function randomPick(data, { random = Math.random, except } = {}) {
+  const pool = toDocs(data).filter((doc) => RANDOM_KINDS.includes(doc.kind))
+  if (!pool.length) return null
+  const candidates = pool.length > 1 ? pool.filter((doc) => `${doc.kind}:${doc.id}` !== except) : pool
+  const doc = candidates[Math.floor(random() * candidates.length) % candidates.length]
+  return { items: [{ doc }], more: false, canChange: pool.length > 1 }
+}
+
 export function faqData(code, data = {}, { lang = 'zh', random, except } = {}) {
   switch (code) {
     case 'awards-professor': return awards(data, (n) => n.award_to === 'professor')
@@ -142,6 +155,10 @@ export function faqData(code, data = {}, { lang = 'zh', random, except } = {}) {
     case 'news': return latestNews(data)
     case 'recommend': return recommend(data, { random, except })
     case 'updated': return updated(data, lang)
+    // menu：「帶我逛網站」與開頭的問題按鈕；tour：選身分的四個按鈕。都是按鈕，不看資料，一定有
+    case 'menu': return { menu: true }
+    case 'tour': return { tour: true }
+    case 'random': return randomPick(data, { random, except })
     default: return null
   }
 }

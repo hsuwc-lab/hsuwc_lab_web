@@ -113,8 +113,10 @@ test('最後更新：讀 content_updated_at，日期用台灣時間、依語言�
   assert.equal(formatUpdated('不是日期', 'zh'), '')
 })
 
-test('每個代碼沒有資料時回傳 null（畫面就不顯示「共 0 項」）', () => {
-  for (const code of DATA_CODES) assert.equal(faqData(code, {}, { lang: 'zh' }), null, code)
+test('每個代碼沒有資料時回傳 null（畫面就不顯示「共 0 項」）；menu、tour 是按鈕，一定有', () => {
+  for (const code of DATA_CODES.filter((c) => !['menu', 'tour'].includes(c))) assert.equal(faqData(code, {}, { lang: 'zh' }), null, code)
+  assert.deepEqual(faqData('menu', {}, { lang: 'zh' }), { menu: true })
+  assert.deepEqual(faqData('tour', {}, { lang: 'zh' }), { tour: true })
   // 只有 updated_at、沒有 content_updated_at（第三段之前的 meta.json）
   assert.equal(faqData('updated', { meta: { updated_at: '2026-12-31T00:00:00Z' } }, { lang: 'zh' }), null)
   // 只有沒公開的成員、也沒有校友
@@ -138,4 +140,23 @@ test('舊 JSON 缺欄位不報錯', () => {
   }
   for (const code of DATA_CODES) faqData(code, old, { lang: 'en' })
   assert.equal(faqData('awards-all', old, { lang: 'zh' }).total, 1)
+})
+
+test('隨便看看：從專欄、著作、專題隨機一筆；再換一個不會換到同一筆；只有一筆時不能換', () => {
+  const pool = {
+    publications: [pub('p1', 2020)],
+    columns: [{ id: 'c1', title_zh: '專欄', publish: true }],
+    undergrad_projects: [{ id: 'u1', title_zh: '專題', show: true }],
+    news: [news('n1', '2026-01-01')],   // 消息不在隨機的範圍
+  }
+  for (const random of [0, 0.4, 0.99]) {
+    const result = faqData('random', pool, { lang: 'zh', random: () => random, except: 'publications:p1' })
+    assert.notEqual(`${result.items[0].doc.kind}:${result.items[0].doc.id}`, 'publications:p1')
+    assert.ok(['columns', 'undergrad'].includes(result.items[0].doc.kind))
+    assert.equal(result.canChange, true)
+  }
+  const one = faqData('random', { publications: [pub('p1', 2020)] }, { lang: 'zh', except: 'publications:p1' })
+  assert.equal(one.items[0].doc.id, 'p1')
+  assert.equal(one.canChange, false)
+  assert.equal(faqData('random', { news: [news('n1', '2026-01-01')] }, { lang: 'zh' }), null)
 })

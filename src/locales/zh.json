@@ -124,21 +124,13 @@
     "news": "消息與獲獎", "undergrad": "歷屆專題", "columns": "教授專欄"
   },
   "chat": {
-    "hello": "Hello！想找什麼呢？", "morning": "早安！", "afternoon": "午安！", "night": "晚安，早點休息喔。",
-    "thanks": "不客氣！還有任何想知道的都可以問我喔。", "bye": "掰掰，歡迎再來找我喝咖啡！",
-    "who": "我是這個研究室的水豚，負責帶路和回答問題。", "cute": "謝謝你！", "drink": "咖啡。寫東西的時候少不了它。",
-    "weather": "{lab} web 裡的天氣一直都很好。", "writing": "在整理研究筆記。你來得正好，我剛好想休息一下。",
-    "pet": "可以，請輕一點。", "food": "橘子。放在頭上也可以。", "age": "這是秘密，不過我讀過這裡的每一篇論文。",
-    "code": "會一點，不過橘子常常掉到鍵盤上。", "joke": "為什麼水豚適合做研究？因為不管審查意見怎麼寫，牠都很淡定。",
-    "newyear": "新年快樂！祝你論文順利、實驗成功。",
-    "help": { "lead": "我可以做三件事：", "answer": "回答問題", "find": "找論文、計畫和成員", "tour": "帶你逛網站" },
-    "another": "再換一個", "done": "換好了。",
+    "done": "換好了。",
     "already": { "dark": "現在就是深色模式。", "light": "現在就是淺色模式。", "english": "現在就是英文頁。", "chinese": "現在就是中文頁。" }
   },
   "data": {
     "total": { "items": "共 {n} 項", "papers": "共 {n} 篇" }, "recent": "近期的有：", "joiner": "，",
     "memberCount": "{label} {n} 位", "graduates": "碩博士畢業生 {n} 位", "listJoiner": "、", "groupJoiner": "；",
-    "change": "換一篇", "updated": "網站內容最後更新於 {date}。"
+    "another": "再換一個", "change": "換一篇", "updated": "網站內容最後更新於 {date}。"
   },
   "tour": {
     "start": "帶我逛網站", "who": "你想看哪一方面？", "cancel": "取消",

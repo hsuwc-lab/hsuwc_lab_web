@@ -8,12 +8,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { analyze, ask, buildIndex } from '../../shared/ask.js'
+import { splitFaqRows } from '../../shared/askChat.js'
 
 const read = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
 const lines = (text) => String(text ?? '').split('\n').filter(Boolean)
 
 // 和 check.mjs 一樣：每一題的所有問法（中英文的問題＋其他問法）；沒公開的題目也一起測
-const faqs = read('faq-draft.json').map((f) => ({
+// 閒聊（type 為 chat）不進問答的索引（shared/askChat.js 的 splitFaqRows）
+const faqs = splitFaqRows(read('faq-draft.json')).questions.map((f) => ({
   id: f.id,
   phrases: [f.question_zh, ...lines(f.phrases_zh), f.question_en, ...lines(f.phrases_en)],
 }))

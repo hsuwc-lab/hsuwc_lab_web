@@ -18,8 +18,8 @@ const file = process.argv[2] ? pathToFileURL(resolve(process.argv[2])) : new URL
 const { buildIndex, ask } = await import(file)
 
 const lines = (text) => String(text ?? '').split('\n').filter(Boolean)
-// 沒公開的題目也一起測，所以不看 show
-const faqs = read('faq-draft.json').map((f) => ({
+// 沒公開的題目也一起測，所以不看 show；閒聊（type 為 chat）不進問答的索引，不算
+const faqs = read('faq-draft.json').filter((f) => f.type !== 'chat').map((f) => ({
   id: f.id, phrases: [f.question_zh, ...lines(f.phrases_zh), f.question_en, ...lines(f.phrases_en)],
 }))
 const index = buildIndex({ faqs, docs: read('docs.json') })

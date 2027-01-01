@@ -95,9 +95,10 @@ function goHome() {
   walk(HOME_X, {}, () => emit('home'))
 }
 
-watch(() => props.index, (index, previous) => {
+// 第幾站或總站數變了就走過去。總站數也要看：導覽途中改選身分時，可能都是「第 1 站」，但路線的站數不同、位置也不同
+watch(() => [props.index, props.count], ([index, count], [previousIndex, previousCount]) => {
   if (index < 0) return goHome()
-  if (previous < 0) measure()   // 新的一趟導覽：站數可能不同，重新分配位置
+  if (previousIndex < 0 || count !== previousCount) measure()   // 新的一趟導覽或換了路線：重新分配位置
   goToStop(index)
 })
 
