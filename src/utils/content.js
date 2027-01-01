@@ -1,8 +1,11 @@
 import { computed } from 'vue'
 import { siteData } from './siteData.js'
-import { memberNames, isAwarded, thesisLinks, tagPairs, columnNames, authorNames } from '../../shared/related.js'
+import { memberNames, isAwarded, thesisLinks, tagPairs, columnNames, authorNames, GRADUATE_DEGREES, hasThesis, paperLink } from '../../shared/related.js'
 import { countStat, parseStats } from '../../shared/stats.js'
 import { COLLAB_CLUSTERS } from '../../shared/clusters.js'
+
+// hasThesis、paperLink 搬到 shared/related.js（小幫手整理搜尋資料的 shared/askDocs.js 也要用），這裡照樣提供給前台元件
+export { hasThesis, paperLink }
 
 // 取出某列資料在指定語言的欄位；該語言空白時改用另一種語言
 // 例：pick(row, 'title', 'en') 會先找 title_en，沒有就找 title_zh
@@ -73,8 +76,7 @@ export function getAcademicLinks(lang) {
 // 全部身分的排序：博士生 → 碩士生 → 交換生 → 專題生
 const DEGREE_ORDER = { phd: 0, ms: 1, exchange: 2, undergrad: 3 }
 
-// 碩博士：首頁團隊與歷屆畢業生都只列這兩種
-const GRADUATE_DEGREES = ['phd', 'ms']
+// 碩博士（GRADUATE_DEGREES，在 shared/related.js）：首頁團隊與歷屆畢業生都只列這兩種
 
 // 排序規則：先比身分，同身分再比入學年（早的在前）
 function byDegree(a, b) {
@@ -108,15 +110,6 @@ export function classYear(classOf, lang) {
   return lang === 'zh' ? classOf : classOf + 1911
 }
 
-// 這位成員有沒有學位論文可列：碩博士校友，且中英文題目至少有一個
-export function hasThesis(member) {
-  return (
-    member.status === 'alumni' &&
-    member.show &&
-    GRADUATE_DEGREES.includes(member.degree) &&
-    Boolean(member.thesis_title_zh || member.thesis_title_en)
-  )
-}
 
 // 學位論文：依畢業級別分組（新到舊）；同屆博士在前，同學位依英文姓名（沒有就用中文姓名）
 // 成員頁判斷某屆要不要顯示「學位論文 →」、論文頁列清單都用這個，規則只寫在這裡
@@ -190,11 +183,6 @@ export function getFeaturedPublications() {
   return getPublications().filter((item) => item.featured === true)
 }
 
-// 「閱讀論文」連結：有 doi 用 doi.org，否則用 url，都沒有回傳空字串
-export function paperLink(publication) {
-  if (publication.doi) return `https://doi.org/${publication.doi}`
-  return publication.url || ''
-}
 
 // 把「已經排好序」的陣列，依 getKey 的結果分組：[{ key, items: [...] }]
 export function groupBy(list, getKey) {

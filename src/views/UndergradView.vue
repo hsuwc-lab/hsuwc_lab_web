@@ -41,7 +41,8 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
   <PageHeader :title="t('undergrad.title')" eyebrow="Undergraduate" :lead="intro" lead-edit="settings:undergrad_intro" pre-line share />
 
   <div class="container content">
-    <section v-if="awards.length" class="undergrad-section">
+    <!-- id="awards"、id="projects"：小幫手的網站導覽直接帶到這兩個區塊（畫面不變） -->
+    <section v-if="awards.length" id="awards" class="undergrad-section">
       <h2 class="undergrad-heading">{{ t('undergrad.awards') }}</h2>
       <ul class="news-list">
         <NewsRow v-for="item in shownAwards" :key="item.id" :item="item" :heading-level="3" />
@@ -57,7 +58,7 @@ const videoUrl = (project) => (isYoutubeUrl(project.video_url) ? project.video_u
       <RichText :text="joinText" :heading-level="3" data-edit="settings:undergrad_text" />
     </section>
 
-    <section class="undergrad-section">
+    <section id="projects" class="undergrad-section">
       <h2 class="undergrad-heading">{{ t('undergrad.projects') }}</h2>
 
       <p v-if="!groups.length" class="empty">{{ t('undergrad.none') }}</p>

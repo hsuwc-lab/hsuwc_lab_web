@@ -109,5 +109,54 @@
   "funder": "補助單位", "projectNo": "計畫編號", "description": "計畫介紹", "outcomes": "研究成果",
   "members": "參與成員",
   "back": "回到研究計畫", "notFound": "找不到這個計畫", "otherArea": "其他領域"
+},
+"ask": {
+  "title": "FAQ 小幫手", "close": "關閉", "greeting": "你好！可以問我問題，也可以找論文、計畫和成員。",
+  "inputLabel": "輸入你的問題", "placeholder": "輸入問題…", "send": "送出",
+  "youAsked": "你想問的是：",
+  "notThis": "不是這個？", "otherChoices": "其他可能：", "whichOne": "你想問的是哪一個？", "isThisOne": "你想問的是這個嗎？", "guideSeparator": "：", "noneOfThese": "都不是",
+  "notFound": "我找不到這個問題的答案。", "tryAgain": "可以換個說法再問一次。", "seePages": "或許可以參考這些頁面：",
+  "emailUs": "也歡迎寄 Email 給老師：", "report": "把這個問題告訴我們 ↗",
+  "alsoFound": "另外找到 {n} 筆相關內容", "relatedFound": "網站上另外找到 {n} 筆相關內容：", "found": "網站上找到 {n} 筆相關內容：",
+  "kindPage": "可以到這一頁看看：", "showMore": "再看 {n} 筆",
+  "kinds": {
+    "publications": "研究著作", "projects": "研究計畫", "theses": "學位論文", "members": "成員",
+    "news": "消息與獲獎", "undergrad": "歷屆專題", "columns": "教授專欄"
+  },
+  "chat": {
+    "done": "換好了。",
+    "already": { "dark": "現在就是深色模式。", "light": "現在就是淺色模式。", "english": "現在就是英文頁。", "chinese": "現在就是中文頁。" }
+  },
+  "data": {
+    "total": { "items": "共 {n} 項", "papers": "共 {n} 篇" }, "recent": "近期的有：", "joiner": "，",
+    "memberCount": "{label} {n} 位", "graduates": "碩博士畢業生 {n} 位", "listJoiner": "、", "groupJoiner": "；",
+    "another": "再換一個", "change": "換一篇", "updated": "網站內容最後更新於 {date}。"
+  },
+  "tour": {
+    "start": "帶我逛網站", "who": "你想看哪一方面？", "cancel": "取消",
+    "whoOptions": { "collab": "我是想合作的學者", "grad": "我想讀研究所", "undergrad": "我想做專題", "browse": "隨便看看" },
+    "count": "第 {n} 站，共 {total} 站", "prev": "上一站", "stop": "結束", "next": "下一站", "done": "完成",
+    "expand": "點一下展開", "resume": "繼續導覽",
+    "stops": {
+      "home": { "title": "首頁", "text": "先認識老師、研究團隊與研究室的成就。" },
+      "profile": { "title": "教授介紹", "text": "先認識老師的專長和開設的課程。" },
+      "research": { "title": "研究成果", "text": "頁面左邊可以勾選有興趣的領域，看看做過哪些題目。" },
+      "theses": { "title": "學位論文", "text": "看看學長姐寫過什麼題目。" },
+      "people-join": { "title": "想加入實驗室？", "text": "這裡有加入的方式，準備好就寄信給老師吧！" },
+      "people": { "title": "研究團隊", "text": "現在的成員與歷屆畢業生都在這裡。" },
+      "column": { "title": "教授專欄", "text": "老師寫的文章都在這裡。" },
+      "news": { "title": "消息與獲獎", "text": "最新的消息與獲獎紀錄。" },
+      "undergrad-awards": { "title": "專題獲獎", "text": "學長姐的專題得過這些獎。" },
+      "undergrad-join": { "title": "加入專題", "text": "這裡寫了加入專題前要知道的事。" },
+      "undergrad-projects": { "title": "歷屆專題", "text": "看看歷屆學長姐做過哪些題目。" },
+      "contact": { "title": "聯絡方式", "text": "準備好了就寄信給老師吧！" }
+    }
+  },
+  "links": {
+    "profile": "教授介紹", "research": "研究成果", "publications": "研究著作", "column": "教授專欄",
+    "undergrad": "大學部專題研究", "undergrad-join": "加入專題", "people": "研究團隊", "people-join": "想加入實驗室？",
+    "theses": "學位論文", "news": "消息與獲獎"
+  },
+  "loadFailed": "小幫手暫時打不開，請稍後再試，或直接寄 Email 給老師："
 }
 }

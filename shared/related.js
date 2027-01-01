@@ -135,3 +135,23 @@ export function authorNames(text, { members = [], professor = null } = {}) {
     return [person(zh, en)]
   })
 }
+
+// 碩博士：首頁團隊、歷屆畢業生、學位論文都只列這兩種（交換生、專題生不算）
+export const GRADUATE_DEGREES = ['phd', 'ms']
+
+// 這位成員有沒有學位論文可列：碩博士校友，且中英文題目至少有一個
+// 成員頁、學位論文頁與小幫手的搜尋都用這一份
+export function hasThesis(member) {
+  return (
+    member.status === 'alumni' &&
+    member.show &&
+    GRADUATE_DEGREES.includes(member.degree) &&
+    Boolean(member.thesis_title_zh || member.thesis_title_en)
+  )
+}
+
+// 「閱讀論文」連結：有 doi 用 doi.org，否則用 url，都沒有回傳空字串
+export function paperLink(publication) {
+  if (publication.doi) return `https://doi.org/${publication.doi}`
+  return publication.url || ''
+}

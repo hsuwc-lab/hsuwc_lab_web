@@ -109,5 +109,54 @@
   "funder": "Funded by", "projectNo": "Project No.", "description": "About the Project", "outcomes": "Outcomes",
   "members": "Team Members",
   "back": "Back to Projects", "notFound": "Project not found", "otherArea": "Other Areas"
+},
+"ask": {
+  "title": "FAQ helper", "close": "Close", "greeting": "Hi! Ask me a question, or look for papers, projects, and people.",
+  "inputLabel": "Type your question", "placeholder": "Ask a question…", "send": "Send",
+  "youAsked": "You asked: ",
+  "notThis": "Not this one?", "otherChoices": "Maybe one of these:", "whichOne": "Which one did you mean?", "isThisOne": "Did you mean this?", "guideSeparator": ": ", "noneOfThese": "None of these",
+  "notFound": "I couldn't find an answer to that.", "tryAgain": "Try asking in a different way.", "seePages": "These pages might help:",
+  "emailUs": "You're also welcome to email the professor:", "report": "Tell us about this question ↗",
+  "alsoFound": "{n} related item found | {n} related items found", "relatedFound": "Also found {n} related item on the site: | Also found {n} related items on the site:", "found": "Found {n} related item on the site: | Found {n} related items on the site:",
+  "kindPage": "You can find it on this page:", "showMore": "Show {n} more",
+  "kinds": {
+    "publications": "Publications", "projects": "Research Projects", "theses": "Theses", "members": "Members",
+    "news": "News & Awards", "undergrad": "Undergraduate Projects", "columns": "Perspectives"
+  },
+  "chat": {
+    "done": "Done.",
+    "already": { "dark": "Dark mode is already on.", "light": "Light mode is already on.", "english": "This page is already in English.", "chinese": "This page is already in Chinese." }
+  },
+  "data": {
+    "total": { "items": "{n} in total | {n} in total", "papers": "{n} paper in total | {n} papers in total" }, "recent": "Recent ones:", "joiner": ". ",
+    "memberCount": "{label}: {n}", "graduates": "Graduates (M.S. and Ph.D.): {n}", "listJoiner": ", ", "groupJoiner": "; ",
+    "another": "Show another", "change": "Another one", "updated": "Site content last updated on {date}."
+  },
+  "tour": {
+    "start": "Show me around", "who": "What would you like to see?", "cancel": "Cancel",
+    "whoOptions": { "collab": "I'm a researcher interested in collaborating", "grad": "I want to join as a graduate student", "undergrad": "I want to do an undergraduate project", "browse": "Just looking around" },
+    "count": "Stop {n} of {total}", "prev": "Previous", "stop": "End", "next": "Next", "done": "Done",
+    "expand": "Tap to expand", "resume": "Continue the tour",
+    "stops": {
+      "home": { "title": "Home", "text": "Meet the professor, the team, and the lab's achievements." },
+      "profile": { "title": "About the Professor", "text": "Get to know the professor's expertise and courses." },
+      "research": { "title": "Publications & Projects", "text": "Check the research areas on the left to see what we've worked on." },
+      "theses": { "title": "Theses", "text": "See what our graduates have written about." },
+      "people-join": { "title": "Join Our Lab", "text": "Here's how to join. Email the professor when you're ready!" },
+      "people": { "title": "People", "text": "Current members and alumni." },
+      "column": { "title": "Perspectives", "text": "Essays written by the professor." },
+      "news": { "title": "News & Awards", "text": "The latest news and awards." },
+      "undergrad-awards": { "title": "Awards", "text": "Awards our undergraduate projects have won." },
+      "undergrad-join": { "title": "Join a Project", "text": "What to know before joining a project." },
+      "undergrad-projects": { "title": "Past Projects", "text": "Projects by past undergraduate students." },
+      "contact": { "title": "Contact", "text": "Email the professor when you're ready!" }
+    }
+  },
+  "links": {
+    "profile": "About the Professor", "research": "Publications & Projects", "publications": "Publications", "column": "Perspectives",
+    "undergrad": "Undergraduate Research", "undergrad-join": "Join a Project", "people": "People", "people-join": "Join Our Lab",
+    "theses": "Theses", "news": "News & Awards"
+  },
+  "loadFailed": "The helper can't open right now. Please try again later, or email the professor:"
 }
 }
